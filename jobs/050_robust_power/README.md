@@ -24,6 +24,11 @@ The first four rows use 16 paired frames per node, the last uses 64 and scores m
 
 ## Cluster curves
 
+**Superseded for submission.** Use the [focused 049–051 array](../051_stalls/README.md#running-job-051-on-pbs) once. Keep Job 048 running. The original 050 plan below is retained for interpreting existing submissions.
+
+<details>
+<summary>Historical full array and reproduction instructions</summary>
+
 Use the separate Job 050 array from the checkout root on the cluster, once the new directory is present there. The first command only prints the plan. Run the second once to submit the array and dependent analysis. No direct `qsub` is needed.
 
 ```bash
@@ -37,6 +42,8 @@ The plan uses 464 array indices and one dependent merge. Each task requests one 
 * The 14-bit references are DEC-38 +24 and 048. The 15-bit controls are the paper's 250-user powers with full review, 049 and 049 with the extra search budget alone. Add just two new tables, `unaware` (fixed against informed) and `exact` (the finite flat-chip optimum), each with and without review. At a common load and energy the paper-power and fixed-table full receivers isolate the change of powers.
 * Results and scheduler logs stay under `results/dec50_robust_power/cluster`. The analysis produces `summary.txt`, `nodes.csv`, `curves.pdf` and `curves.png` in the printed release directory. Code and configuration must stay fixed through the array. The worker verifies the submitted release hash, skips verified completed outputs and rejects incomplete records. The analysis gives the original 5% miss and 2% false reference plus alternative targets, per-frame tails, activity error and timing. Treat these thresholds as guides. Run `bash jobs/050_robust_power/curves.sh merge` to recheck and merge a complete campaign locally.
 * For a portable checkout, `bash jobs/050_robust_power/curves.sh bundle` creates `results/dec50_robust_power/cluster/curves.tar.gz`. Extract this into an empty directory on the cluster and run the same two commands there. The bundle includes only sources needed for the cluster run. The routine `smoke` command runs one sparse task and analysis locally without submission.
+
+</details>
 
 ## Question and measurements
 

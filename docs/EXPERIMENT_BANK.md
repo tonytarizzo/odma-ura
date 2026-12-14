@@ -22,7 +22,7 @@ historical unless the current handover repeats them. Preserved historical notes 
 | [048](../jobs/048_interference/README.md) | Does polar structure help predict interference? | Signed likelihoods, moment identities and paired curves on the original transmitter |
 | [049](../jobs/049_joint_design/README.md) | Which parts of the code and search matter? | Matched changes to the encoder, wider searches and limits on quadratic count estimation |
 | [050](../jobs/050_robust_power/README.md) | Can one power allocation serve different loads? | Fixed and informed designs, an exact finite optimum for an ideal objective, transfer across receivers |
-| [051](../jobs/051_stalls/README.md) | Can we identify and recover from stalls? | Development replays, receiver comparisons, assumption audit and updated contribution map |
+| [051](../jobs/051_stalls/README.md) | Can we identify and recover from stalls? | Finite interference criteria, same-placement correction, parity-aware interleaving, paired blind receivers and [contribution map](../jobs/051_stalls/contributions.tex) |
 
 Each linked ledger contains its own commands. See [current assumptions](CURRENT_STATE.md#operating-assumptions) before comparing papers or crossing estimates.
 

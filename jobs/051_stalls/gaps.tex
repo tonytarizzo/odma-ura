@@ -1,0 +1,314 @@
+% Included in the research note. All guarantees below concern a local channel.
+\clearpage
+\section*{\hypertarget{theorems}{When can interference reverse the evidence?}}
+For a chip carrying a desired sign let \(Y=aX+S+Z\), where \(X\in\{-1,1\}\),
+\(a>0\), and \(Z\) is independent zero-mean Gaussian noise with variance \(v>0\).
+Let \(S\) be the sum of independent finite-alphabet rivals, independent of \(X,Z\).
+Write \(f\) for the density of \(S+Z\). An increasing log likelihood ratio
+\(L(y)=\log[f(y-a)/f(y+a)]\) means a larger sample cannot lower the odds of
+\(X=+1\). A receiver can then use one threshold for any prior odds.
+
+\lead{Theorem.} Fix a family of finite rival alphabets. Form \(D\) from
+all positive differences between two symbols of the \emph{same} alphabet,
+taking their union over the family. Put \(\Delta=2a\). The following are equivalent.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \(L\) is nondecreasing for every positive variance and every finite
+list of these alphabets, allowing repetitions and arbitrary independent symbol probabilities.
+\item For each \(d\in D\), \(\Delta/d\) is a positive integer. For \(b,c\in D\)
+with \(b>c\), \(b/c\) is a positive integer as well.
+\end{enumerate}
+
+\subhead{Proof of sufficiency}
+Write \(p(x)\) for the mass of \(S\), zero off its support. For \(x<y\)
+we claim
+\[
+ p(x)p(y-\Delta)\ \ge\ p(x-\Delta)p(y).
+\]
+Take an ordered pair of configurations on the right. Subtract the first from
+the second coordinate by coordinate, then sort the coordinates by decreasing
+absolute difference, breaking ties by their original index. The walk from zero
+has total \(y-x+\Delta>\Delta\). At each nonzero step its current height
+and \(\Delta\) are both multiples of the step size. Thus it hits \(\Delta\)
+before passing it. Exchange the two symbols at every coordinate up to the
+first hit. The sums now equal \(x,y-\Delta\). This map preserves weight by
+independence. The order of the steps is unchanged and the first visit to
+\(-\Delta\) locates the inverse exchange. Summing proves the claim.
+
+Take two received values \(u<w\) and denote the Gaussian density by \(\phi\).
+Expand the determinant of the two shifted densities, pairing \(x,y\) with
+\(y,x\). Each discrete minor above is multiplied by
+\(\phi(u-x)\phi(w-y)-\phi(u-y)\phi(w-x)\ge0\), since the ratio of
+the two products is \(\exp((w-u)(y-x)/v)\). This proves the likelihood order.
+The same proof works for any positive log-concave smoothing density.
+
+\subhead{Necessity and an explicit failure}
+If \(b\) does not divide \(\Delta\), take \(\lceil\Delta/b\rceil\)
+copies of gap \(b\). Otherwise, for a failing pair \(b>c\), take
+\(\Delta/b-1\) copies of \(b\) and \(\lceil b/c\rceil\) of \(c\).
+In both cases the sum \(R\) is larger than \(\Delta\) by less than the
+smallest used gap. No subset sums to \(\Delta\). Use the two symbols defining
+each gap with equal probabilities and center the sum. It has an atom at
+\(R/2\) and none at \(R/2-\Delta\). At \(y=(R-\Delta)/2>0\), \(L(y)\)
+tends to \(-\infty\) as \(v\) decreases to zero, yet \(L(0)=0\) by symmetry.
+The strict violation survives sufficiently small positive probabilities
+on unused symbols. \hfill\(\square\)
+
+\clearpage
+\section*{Which finite overlaps can reverse the evidence?}
+The repetition theorem is deliberately worst-case. A real site has a
+fixed list of rival alphabets. One weaker rival may be harmless even
+when many copies of its alphabet would destroy the guarantee.
+
+\lead{Finite theorem.} In each alphabet select at most one positive
+difference. The likelihood is nondecreasing for all independent priors and
+all positive Gaussian variances if and only if \emph{every} such selection
+with sum above \(\Delta\) contains a subset summing to \(\Delta\).
+A failing selection gives exactly the symmetric counterexample on the
+previous page. Ignore unselected rivals by fixing them to constants and
+translate the observation to center the resulting interference.
+
+\subhead{The missing step in the sufficiency proof}
+Fix one selection and sort the gaps from largest to smallest. Every
+positive subsequence reaching or passing \(\Delta\) hits it exactly.
+Otherwise stop at the first overshoot. The excess is smaller than the
+last step, hence smaller than every selected step up to this point.
+Deleting any term drops below the threshold, contradicting the subset rule.
+
+For a positive ordered list write \(H(t)\) if every subsequence of sum
+at least \(t\) has a prefix of sum \(t\), allowing the empty prefix.
+We prove that \(H(t)\) implies the same property for signed walks
+by induction on the length. For \(t=0\) the claim is immediate.
+If \(t>0\), the first step size \(d\) satisfies \(d\le t\).
+The tail inherits \(H(t)\) by omission and \(H(t-d)\) by prepending
+\(d\). This handles a positive or omitted first step.
+
+For a negative first step we need \(H(t+d)\) on the tail. Take any
+positive tail subsequence reaching \(t+d\). It hits \(t-d\) and then
+\(t\). Delete the block between these two visits, of total weight \(d\).
+The remaining subsequence still reaches \(t\), so it hits \(t\) exactly
+by \(H(t)\). This hit follows the deletion point since the earlier prefix
+sums to \(t-d<t\). Restoring the block gives an exact hit of \(t+d\).
+Induction now handles every sign. Apply this to the absolute coordinate
+differences of the two configurations. The same prefix exchange proves
+all likelihood minors, without any divisibility assumption. \hfill\(\square\)
+
+\subhead{A two-rival test for the actual powers}
+For ternary rivals with all amplitudes strictly within a factor of two,
+the test reduces to a scan. A stronger rival fails alone. In its absence,
+a weaker rival of amplitude \(b\) fails with any second rival of amplitude
+\(c\le a\). Choose gaps \(2b\) and \(2c\) if \(c<a\), or \(2b\) and \(a\)
+if \(c=a\). Each gap lies below \(2a\) and the sum is larger.
+Conversely the empty set, a single weaker rival and any collection of
+equal-to-target rivals always pass. This is a statement about all priors
+on \(\{-b,0,b\}\). A failure does not force a reversal at the fitted odds.
+
+\clearpage
+\section*{What the theorem costs in a power table}
+\lead{A missing device makes a difference.}
+An always-present binary rival of amplitude \(b\) gives gap \(2b\).
+If absence is possible, its three symbols \(-b,0,b\) give both \(b\)
+and \(2b\). For several such amplitudes in decreasing order, the theorem
+therefore requires the largest to divide \(a\) and consecutive amplitude
+ratios to be \emph{even} integers. Indeed each larger amplitude must be
+comparable by divisibility to twice the next smaller one. This also suffices.
+An alphabet of four or more distinct real symbols can never qualify. In a
+qualifying triple the two consecutive gaps both divide their sum, so they
+are equal. Four symbols would violate this on one of their triples.
+
+\subhead{A quantitative obstruction}
+If all three classes can overlap, even protecting only the strongest target
+requires successive packet energies to decrease by at least factors of four.
+With our peak \(P_{\max}=1.440032\), the attainable mean with equal thirds
+is at most \(P_{\max}(1+1/4+1/16)/3\simeq 0.630\). With the actual
+10,922, 10,922 and 10,924 masks in decreasing energy order the bound is
+slightly lower. The geometric ladder attains the bound for this target.
+At mean one, protecting the strongest requires at least
+\((4/P_{\max}-1)/3\simeq59.3\%\) of the mass in the strongest class since all lower
+energies are at most a quarter of the peak limit. Protecting \emph{every} class
+in a completely shared design requires equal powers. Just one stronger
+binary rival gives a larger gap than the weak target shift.
+
+\subhead{An attainable price for separate placements}
+Require monotonicity at every variable chip for arbitrary independent priors
+and positive variances. A shared variable site between distinct classes
+would violate the last observation, even in a finite bank. Assign the \(n\)
+sites to disjoint variable-site pools of sizes \(n_i\). Let \(P_i\) of the
+\(P\) placements have packet energy \(e_i\), with \(m=255\) variable sites
+and one constant sign. Let \(d_{ij}\) count those variable incidences on
+site \(j\). At a uniformly tagged class-\(i\) variable chip the mean ratio of
+thermal noise and variable-rival power to desired power is
+\[
+ C_i=\frac{256v}{e_i}+\frac{K-1}{P\,mP_i}\sum_j d_{ij}^2 .
+\]
+The tagged site has probability \(d_{ij}/(mP_i)\) and each independent
+rival hits it as a variable with probability \(d_{ij}/P\).
+For \(mP_i=q_i n_i+r_i\), convexity gives a sharp minimum
+\(n_i q_i^2+r_i(2q_i+1)\) for the sum of squares. Assign successive
+blocks of \(m\) cyclic sites, or deal fresh permutations and repair
+boundary duplicates. Both realize these degrees with distinct sites per row.
+
+To minimize \(\max_i C_i\), find the least candidate threshold for which
+the smallest required pool sizes sum to at most \(n\). The minimized
+contact costs are nonincreasing with pool size, so this is exact.
+At 250 users and 2.20 dB it gives \(11{,}553/9{,}835/8{,}612\) sites
+from weak to strong, with maximum \(2.99803\). Each row has room for its
+fixed sign in its own pool. This realizes the likelihood guarantee including
+that sign. The proxy counts its energy in the normalization but excludes
+its interference. The full experiment charges all 256 chips.
+
+\clearpage
+\section*{A sharp test at the received noise level}
+A failure of the universal criterion may occur only at much lower noise
+than a receiver encounters. For one ternary rival with occupancy \(q\),
+conditional sign mean \(s\), amplitude \(0<b\le2a\), and Gaussian
+background variance \(v\), put
+\[
+ z=by/v+\eta,\quad \eta=\operatorname{atanh}s,\quad h=ab/v,\qquad
+ C=\frac{(1-q)\exp(b^2/(2v))}{q\sqrt{1-s^2}}.
+\]
+Assume \(q>0,\ |s|<1\). In the remaining cases the support diameter is
+at most \(2a\), so monotonicity follows directly by pairing shifted atoms.
+Summing the three Gaussian terms gives
+\[
+ L(y)=2ay/v+\log\frac{C+\cosh(z-h)}{C+\cosh(z+h)} .
+\]
+\lead{Corollary.} This likelihood decreases somewhere exactly when
+\[
+ b\sinh h>a(C+\cosh h).
+\]
+Indeed \(v L'(y)/2\) has the sign of the following polynomial at \(w=\cosh z\),
+\[
+ a(w^2+2Cw\cosh h+C^2+\sinh^2 h)-b\sinh h(Cw+\cosh h).
+\]
+It is increasing on \([1,\infty)\) since \(b\le2a\). Testing \(w=1\)
+proves the result. In the decreasing case, \(L(y)-L(y_0)\) is odd about
+\(y_0=-v\eta/b\), with exactly two turning points. Replace \(L(y)\)
+by \(L(y_0)\) where \((y-y_0)(L(y)-L(y_0))<0\).
+This gives a nondecreasing function. Its maximum absolute error is
+half the drop between the two turning points. Every nondecreasing
+approximation incurs at least that much error at one of them.
+
+\begin{center}
+\includegraphics[width=.97\linewidth]{\outdir/folds.pdf}
+\end{center}
+{\small\color{muted}Weak target and strong rival from the fixed table,
+\(q=0.98\), \(s=0\) or \(0.55\), thermal noise at 3.50 dB. A biased
+rival moves the center away from zero. The shaded area marks the change.}
+
+At 2.20 dB, with fair signs and only thermal background, the weak/strong
+pair needs \(q>0.8413\) to exhibit the reversal. For an always-present
+rival, chip errors fall from 33.95\% with the sign rule to 31.47\%
+with the exact decision. At 3.50 dB the change is 34.84\% to 28.20\%.
+Those are Gaussian integrals for this pair alone. Unknown occupancy,
+other rivals and list pruning intervene before any packet is recovered.
+
+\clearpage
+\section*{A tight noise boundary for two rivals}
+The finite theorem permits a reversal on many overlaps. How much noise
+prevents it for \emph{every} choice of probabilities?
+
+\lead{Two-rival theorem.} Fix \(v>0\). Suppose two rival alphabets
+each have diameter at most \(2a\). The likelihood ratio is nondecreasing
+for every product prior exactly when, for every choice of half-gaps
+\(b,c\) (including zero),
+\[
+ \sum_{\epsilon,\eta\in\{-1,1\}}
+ (a+\epsilon b+\eta c)\exp[-(a+\epsilon b+\eta c)^2/(2v)]\ge 0 .
+\]
+Thus checking symmetric two-point priors at a single sample suffices.
+
+\subhead{Proof}
+Write \(F_+,F_-\) for the conditional densities. If the slope is negative
+at \(y\), fix \(R=F_+(y)/F_-(y)\). Varying one prior at a time, minimize
+\(F'_+(y)-R F'_-(y)\) subject to \(F_+(y)-R F_-(y)=0\) and normalization.
+This linear program retains a negative value at a vertex with at most
+two symbols. Repeat for the other rival. This reduction works for any
+finite number of independent rivals.
+
+Center each pair of symbols, translating the observation accordingly.
+Then transfer the translated observation \(y\) to zero by multiplying
+each symbol weight at \(s\) by \(e^{ys/v}\). In each conditional density
+the remaining factors are common across configurations. The log derivative
+at the original sample is the new one at zero minus \(y/v\), so the
+log ratio slope is unchanged. Ignoring normalizations, write the product
+weight of \(u=(\epsilon b,\eta c)\) as \(w_u=e^{\lambda_1\epsilon+\lambda_2\eta}\).
+Put \(s_u=u_1+u_2\) and \(\phi=\phi_v\). At zero the derivative numerator
+multiplied by \(v\) is
+\[
+ \sum_{u,t}w_u w_t (2a+s_u-s_t)\phi(a+s_u)\phi(a-s_t).
+\]
+Pair \((u,t)\) with \((-t,-u)\). The kernel agrees and the weights are
+reciprocal. If both signs differ the weight is one. Otherwise
+\(2a+s_u-s_t\ge0\), so the paired sum is minimized at unit weights.
+Degenerate pairs follow by continuity or by duplicating one symbol.
+For fair weights the sign is precisely that of the displayed test by
+symmetry. A negative test itself gives a counterexample. \hfill\(\square\)
+
+\subhead{Implication for the fixed power table}
+For two ternary rivals no stronger than their target, the first possible
+reversal occurs just above 5.2774 dB for a strong target, and 7.6429 dB
+for a middle target. The witnesses are a weak plus a middle rival and
+two weak rivals respectively, each with fair binary signs. We solve the
+test numerically at thermal variance. Adding independent Gaussian noise
+preserves the order by the determinant argument. Thus all lower energies
+and larger Gaussian backgrounds are covered, including every planned
+cluster node. A weak target with only weak rivals is always ordered.
+
+\clearpage
+\section*{How often does the effect occur?}
+\lead{Prediction.} At the measured energies, a chip with at most two
+rivals no stronger than its target cannot have decreasing fitted likelihood
+under the independent signed model. At larger degrees the all-noise
+criterion still applies, but the two-rival noise boundary need not.
+
+\subhead{What the first search actually sees}
+Use the 24 development observations before any cancellation.
+Inspect every variable chip on every shortlisted placement.
+Hold the fitted probabilities, signed messages and Gaussian background
+fixed while varying one scalar sample. Omit the 6,426 queries with
+a fixed-sign rival to use the simple ternary test throughout.
+A one-rival obstruction means some stronger rival is present.
+A pair obstruction means the universal test fails only after taking
+at least two rivals. The last two columns count negative slopes at
+the actual samples in these two groups.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+Users & Queries & One & Pair & Negative, one & Negative, pair\\
+\midrule
+250 & 538,178 & 234,343 & 142,141 & 4,972 & 0\\
+300 & 629,034 & 297,037 & 185,334 & 4,417 & 0\\
+320 & 660,577 & 318,390 & 201,889 & 4,647 & 0\\
+\midrule
+Total & 1,827,789 & 849,770 & 529,364 & 14,036 & 0\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The two-rival noise theorem covers 186,230 of the pair queries
+with exactly two rivals. The remaining 343,134 have three or more
+rivals. Their absence of measured reversals is an observation.
+We used central differences with step \(10^{-4}\) and \(5\,10^{-5}\)
+in local background standard deviations and counted derivatives below
+\(-10^{-6}\). A negative derivative at another point may go unobserved.
+These highly dependent queries do not count as independent trials.
+
+\subhead{Independent checks of the mathematical tests}
+For 17,150 binary schedules we verified the offending subsets or
+enumerated signed walks. Of 4,940 further finite alphabet cases,
+1,298 passed. Independent expansion of all 128,835 discrete likelihood
+minors in these cases gave nonnegative coefficients. The other 3,642
+gave strict Gaussian counterexamples. For the two-rival noise boundary
+we also checked 36,864 random prior and sample combinations just
+0.001 dB below the respective limits. Direct evaluation of the fair
+witnesses 0.001 dB above them gave a strict decrease.
+
+\subhead{Interpretation}
+Is it enough to convolve just the stronger rivals and represent the
+rest by their signed mean and variance? In complete development runs
+with identical detection, first-sign conditioning and review, this
+changed misses from 2.45 to 2.05\% at 250, 10.17 to 21.67\% at 300
+and 22.73 to 53.20\% at 320. At 320 severe failures increased from
+two to five out of eight, and mean time from 33.08 to 44.66 seconds.
+The test finds where the slope can change sign. Losing the shape of
+the remaining likelihoods can still damage the search.

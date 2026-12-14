@@ -16,10 +16,20 @@ CURVE = {campaign.DEC: [250, 265, 275, 285, 300], campaign.OLD: [225, 235, 245, 
 
 
 def schedule(panel, names):
-    if panel == "dev":
-        loads = [250, 300, 320]*8
+    if panel == "prefix":
+        return {s: job for part in ("range", "crowded") for s, job in schedule(part, names).items()
+                if job[0] in (300, 320) and s == job[2]}
+    if panel == "crowded":
+        loads = [300, 320]*40
+        grid = {k: dict.fromkeys(names, [campaign.STRESS[k]]) for k in (300, 320)}
+        return {5110001+i: (k, grid[k], 5110001+i if i < 48 else 5110991+(i-48)//16) for i, k in enumerate(loads)}
+    if panel == "fresh":
+        return campaign.exercise(5106001, [250]*24, {250: dict.fromkeys(names, [210, 215])})
+    if panel in ("dev", "rank"):
+        start, repeats = (5100101, 8) if panel == "dev" else (5112001, 16)
+        loads = [250, 300, 320]*repeats
         grid = {k: dict.fromkeys(names, [campaign.STRESS[k]]) for k in set(loads)}
-        return campaign.exercise(5100101, loads, grid)
+        return campaign.exercise(start, loads, grid)
     if panel == "curve":
         loads = [250, 250, 249, 250, 250, 250, 251, 250, 250, 250]*2
         main = {n: CURVE.get(n, [180, 195, 205, 215, 225, 235, 250]) for n in names}
@@ -48,10 +58,44 @@ def evaluate(model, setup, seed, k, name, db, bank_seed):
     return row
 
 
+def checked(row, obs, labels, name):
+    from collections import Counter
+    from challenge import extend
+
+    action = Counter(dict(row["action"]))
+    t = perf_counter()
+    fixed, calls, check = extend(obs, action, row["calls"])
+    child = dict(row, arm=name, seconds=row["seconds"]+perf_counter()-t, calls=calls, correction=check,
+                 action=sorted(fixed.items()), final=radio.score(labels, fixed))
+    verify(child)
+    return child
+
+
 def block(task):
     seed, k, profile, arms, bank_seed = task
-    if all(name in CONTROLS for name in arms):
-        return campaign.study.block(task)
+    patch, first = profile+".patch", profile+".matched+cascade"
+    if patch in arms and first in arms:
+        if arms[first] != arms[patch] or first not in CONTROLS:
+            raise ValueError("The patch requires the same grid as its parent")
+        start = perf_counter()
+        model = geometry(bank_seed, profile)
+        setup = perf_counter()-start
+        waveforms.check(model)
+        base = first.partition("+")[0]
+        out = []
+        for db in arms[first]:
+            row = campaign.trials.evaluate((model, setup), seed, k, db, base)
+            obs, labels = radio.transmit(model, 0, seed, k, db/100)
+            row = dict(campaign.trials.branch(obs, labels, row, first), bank_seed=bank_seed)
+            verify(row)
+            out.extend((row, checked(row, obs, labels, patch)))
+        rest = {n: grid for n, grid in arms.items() if n not in (first, patch)}
+        return out + (block((seed, k, profile, rest, bank_seed)) if rest else [])
+    control = {name: grid for name, grid in arms.items() if name in CONTROLS or name == "unaware.dec24"}
+    if control:
+        old = campaign.study.block((seed, k, profile, control, bank_seed))
+        new = {name: grid for name, grid in arms.items() if name not in control}
+        return old + (block((seed, k, profile, new, bank_seed)) if new else [])
     start = perf_counter()
     model = geometry(bank_seed, profile)
     setup = perf_counter()-start

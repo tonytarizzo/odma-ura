@@ -1,10 +1,12 @@
 # Current state of ODMA–polar unsourced access
 
-**14 December 2026.** We are testing why successive cancellation stops early in crowded frames. [Job 051](../jobs/051_stalls/README.md) records the measurements. The [experiment bank](EXPERIMENT_BANK.md) indexes the study and the [research guide](README.md) links the mathematical reports.
+**14 December 2026.** At 250 users, the new blind receiver and Job 049 reach essentially the same required energy. The practical improvement is a short check for a wrong message on a real placement. Very crowded frames can still fail to start cancellation.
+
+[Research map by direction](../results/dec51_stalls/research-map.pdf) · [Full report](../results/dec51_stalls/report.pdf) · [Job 051, sources and PBS](../jobs/051_stalls/README.md) · [Experiment bank](EXPERIMENT_BANK.md) · [Research guide](README.md)
 
 ## Operating assumptions
 
-The reference is the Gaussian case in [Ozates, Kazemi and Duman, Sections II–IV](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2). Their separate fading experiments require their own comparison.
+The reference is the Gaussian case in [Özates, Kazemi and Duman, Sections II–IV](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2). Their separate fading experiments require their own comparison.
 
 | Question | Published Gaussian comparison | Current experiments |
 |---|---|---|
@@ -17,7 +19,21 @@ The reference is the Gaussian case in [Ozates, Kazemi and Duman, Sections II–I
 
 ## Evidence and limits
 
-Blind operation is measured. The authors already proposed energy estimation. Our contribution here is the full count-aware decision and its measured costs and failure modes. The local reconstruction still has a threshold discrepancy relative to the published curve. Treat it as a separate control.
+- **Current cluster plan.** Continue 048, which already measures 049. Submit only the [focused 051 array](../jobs/051_stalls/README.md#running-job-051-on-pbs) for the remaining comparisons. It reuses completed 048 controls at 250 without writing to the earlier campaign.
+- **Prefix follow-up.** On the same 32 frames at 300 and 320, one-rival 051 with 15 bits and the original powers missed 6.58% and 1.04%. The 14-bit figures were 3.11% and 1.66%. Neither paired interval rules out zero difference. The original powers and the 050 powers give quite different results even at the same prefix length. See the [matched experiment](../jobs/051_stalls/README.md#does-the-extra-placement-bit-cause-the-stalls).
+
+- **Energy.** The 5% missed and 2% false references give 2.120 dB for 051 on 16 paired frames per node at 250 users. The savings are 0.496 [0.35, 0.70] dB against blind DEC-38 +24, including the transmitter change, and 0.001 [−0.20, 0.20] dB against 049. The published 2.70 dB figure and the 3.2 dB local reconstruction are distinct, unpaired references.
+- **Same transmitter.** With the original 14-bit design the 051 receiver saves 0.378 [0.15, 0.50] dB against blind DEC-38 +24 at 250. On 32 independent draws each at 300 and 320 users, it missed 3.11% and 3.89%, while the 15-bit system missed 10.20% and 10.88%. Using just one explicit rival on 14 bits gave 3.11% and 1.66%. One severe failure separates the two 14-bit variants at 320. Keep both in the cluster comparison without per-frame switching.
+- **Correction.** Start with 049 and the extended final check near 250. On 24 new seeds at 2.10 and 2.15 dB it corrected 17 of 75 false copies, adding 0.135 seconds per decision. It protects a fully correct action under the stated noise model. Severe stalls still need another approach.
+- **Mathematics.** The [interference tests](../jobs/051_stalls/gaps.tex) give necessary and sufficient conditions for ordered chip likelihoods, including the exact finite list of rival alphabets. With no stronger rival, up to two overlapping rivals cannot reverse a chip's likelihood at the planned noise levels. Forcing the property at all noise levels by disjoint placements destroys the strong class's first-round advantage.
+- **Which assumption next?** A [multiset angle check](../jobs/051_stalls/light.py) already bounds nonempty returns under spherical Gaussian noise alone at 0.02% for any noise scale. It preserved all 251 nonempty main answers, including nine severe failures. Load estimation and active-frame decoding still require calibrated variance. Test their sensitivity to noise and received-power errors before attempting joint estimation. Keep fading and synchronization errors separate.
+- **Before comparing with the paper.** Explain the reconstruction gap and account for the different list loss and search cost. See [the reconstruction notes](../jobs/044_polar_matched/reference.md).
+
+## What to relax next
+
+The mean packet energy is one under the uniform source. The 045 normalized energy levels are 0.640014, 0.920020 and 1.440032. The last sets the packet ceiling and dividing it by 256 gives the chip ceiling, including any pilots. These comparison limits come from the 250-user waveform. Table I of the [reference paper](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=3) allows a peak of 1.58 at 300. Keep a matched reference and vary the ceiling separately at fixed mean energy. A real radio will also need a power, bandwidth and pulse-shape specification.
+
+Prioritize joint noise and activity estimation on the existing channel. Compare against calibrated decoding on paired frames, including silence, errors in the counts, false outputs, severe stalls, energy and runtime. Keep fading for after that test. Record the true number sent, the estimate of activity and the number of copies returned separately. An estimate that two packets are missing is no reason to invent two messages.
 
 See [the original design](explorations/unknown_load/README.md) for the frozen service, historical diagnostics and staged research questions.
 

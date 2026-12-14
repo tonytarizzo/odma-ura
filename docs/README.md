@@ -3,6 +3,7 @@
 | Looking for | Start here |
 |---|---|
 | Current assumptions, conclusions and gaps | [Current state](CURRENT_STATE.md) |
+| Findings, possible contributions and limits by direction | [Research map](../results/dec51_stalls/research-map.pdf) and [source](../jobs/051_stalls/contributions.tex) |
 | The original list of open questions | [Unknown-load study design](explorations/unknown_load/README.md#what-to-fix-and-what-to-open) |
 | Experiments, configurations and reproduction | [Experiment bank](EXPERIMENT_BANK.md) and the README beside each job |
 | Detailed history and corrections | [Tractability log](logs/POLAR_TRACTABILITY_LOG.md) |

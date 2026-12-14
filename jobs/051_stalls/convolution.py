@@ -11,23 +11,24 @@ import numpy as np
 from receiver import JOB, OUT, feedback
 
 SOURCE = JOB/"convolve.cpp"
-BINARY = OUT/"build"/"marginal.so"
+BINARY = OUT/"build"/"messages.so"
 
 
 def compile_kernel(dest):
     global BINARY
-    BINARY = Path(dest)/"marginal.so"
+    BINARY = Path(dest)/"messages.so"
     BINARY.parent.mkdir(exist_ok=True, parents=True)
     flags = ["-std=c++17", "-O3", "-ffp-contract=off", "-fPIC", "-shared"]
     if sys.platform == "darwin":
         sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
         flags.extend(["-nostdinc++", "-isystem", sdk+"/usr/include/c++/v1"])
-    subprocess.run([os.environ.get("CXX", "c++"), *flags, SOURCE, JOB/"left.cpp", "-o", BINARY], check=True)
+    subprocess.run([os.environ.get("CXX", "c++"), *flags, SOURCE, JOB/"left.cpp", JOB/"refine.cpp", "-o", BINARY], check=True)
 
 
 @lru_cache(maxsize=1)
 def kernel():
-    if BINARY.stat().st_mtime_ns < max(f.stat().st_mtime_ns for f in (SOURCE, JOB/"left.cpp", JOB.parent/"046_unknown_load/fast_scl.cpp")):
+    sources = (SOURCE, JOB/"left.cpp", JOB/"refine.cpp", JOB.parent/"046_unknown_load/fast_scl.cpp")
+    if not BINARY.exists() or BINARY.stat().st_mtime_ns < max(f.stat().st_mtime_ns for f in sources):
         raise RuntimeError("Rebuild with uv run python jobs/051_stalls/convolution.py")
     f = ctypes.CDLL(str(BINARY)).marginal
     index = np.ctypeslib.ndpointer(np.int32, flags="C_CONTIGUOUS")
@@ -68,15 +69,18 @@ class AllSigned(feedback.Feedback):
         self.removed[self.lookup[p]] = True
         super().identify(p)
 
+    def components(self, t, at):
+        return self.removed, self.y[at]-self.background[at], self.rest[at]
+
     def llr(self, p, discrete):
         if not discrete:
             raise ValueError("Discrete channel required")
         t = self.lookup[p]
         at = self.site[t]
-        u = self.y[at]-self.background[at]
+        removed, u, v = self.components(t, at)
         out = np.empty((3, len(at)))
         bad = kernel()(len(at), t, at, self.ptr, self.order, self.group, self.levels, self.prob, self.signed,
-                       self.removed, u, self.rest[at], out)
+                       removed, u, v, out)
         if bad:
             raise FloatingPointError(f"Density too small at chip {bad-1}")
         self.positive = (out[0]-out[1]).sum()

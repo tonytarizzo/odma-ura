@@ -1,0 +1,814 @@
+\documentclass[11pt,a4paper]{article}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\ReportShortTitle}{Recovering from cancellation stalls}
+\input{docs/reports/report_style.tex}
+\usepackage{graphicx}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\smallskip\lead{#1}\par}
+\newcommand{\linebreakbar}{\par\noindent{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\outdir}{results/dec51_stalls}
+\newcommand{\lightfinding}{At two users a matched check reduced 8/192 to 5/192 on a larger test.}
+\newcommand{\timefinding}{On 24 rotated tests bounded detection cut mean time from 25.50 to 22.27 seconds.}
+\newcommand{\papercite}{\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{\"Ozates, Kazemi and Duman, Fig.\ 3}}
+\raggedbottom
+\begin{document}
+\ifdefined\MapOnly\else
+{\small\color{muted}JOB 051 \quad / \quad RESEARCH NOTE \hfill 14 December 2026}\par
+{\LARGE\bfseries Why does cancellation stop?}\par
+{\large 100 useful bits \quad / \quad 30,000 real samples \quad / \quad unknown activity}
+\linebreakbar
+\lead{Two different failures need different remedies.}
+Once most packets are decoded, a wrong payload on a real placement
+can leave a recognizable pattern. A short final check corrected
+110 false messages on 528 held-out receiver outputs. Earlier in a
+crowded frame, undecoded signals can hide that pattern almost entirely.
+There the priority is to start a chain of correct cancellations.
+
+\subhead{Energy comparison at 250 active devices}
+The table gives the first persistent crossing of 5\% missed copies
+and 2\% false among outputs. Savings are relative to the receiver in
+each row. Times include dictionary construction, all failed lists and
+retries at the first passing grid node. Each node uses 16 paired frames.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrc@{}}
+\toprule
+Receiver & dB & 051 saves & Paired 95\% (dB) & Mean / p95 s\\
+\midrule
+Blind DEC-38 +24 & 2.616 & 0.496 & [0.35, 0.70] & 13.16 / 17.27\\
+048 & 2.405 & 0.285 & [0.10, 0.50] & 9.08 / 12.96\\
+049 & 2.121 & 0.001 & [$-0.20$, 0.20] & 18.55 / 41.45\\
+050 fixed table & 2.211 & 0.091 & [$-0.10$, 0.20] & 15.16 / 26.89\\
+051 one rival & 2.147 & 0.027 & [$-0.10$, 0.20] & 13.45 / 19.10\\
+\lead{051 all signed rivals} & \textbf{2.120} & & & 14.44 / 23.12\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\includegraphics[width=\linewidth]{\outdir/curves.pdf}
+{\footnotesize\color{muted}Points show frame averages. Dashed lines mark
+reference risks. Individual grids differ. Lines connect measurements
+and use a linear scale near zero and a logarithmic scale above 0.5\%.}
+
+\lead{No resolved energy advantage over 049.} The result against
+DEC-38 includes a change of transmitter. The reference in
+\papercite{} is near 2.70 dB, with true count and a different list metric.
+The closest local reconstruction still needs roughly 3.2 dB.
+The 0.58 dB gap to the figure is an unpaired comparison.
+
+{\small\hyperlink{receiver}{Receiver}\hfill\hyperlink{correction}{Final check}\hfill
+\hyperlink{idle}{Idle guarantee}\hfill\hyperlink{transfer}{Across loads}\hfill
+\hyperlink{theorems}{Proofs}\hfill\hyperlink{map}{Research map}}
+
+
+\clearpage
+\section*{\hypertarget{receiver}{Protocol and receiver}}
+\lead{The input contract.} Each device independently draws a uniform
+100-bit message. Only the device's bits and public configuration enter
+its transmission. We add the resulting real unit-gain signals and
+independent Gaussian samples of variance \(v=1/(200\,10^{d/10})\)
+for nominal mean \(E_b/N_0=d\) dB. No fading, offsets, channel estimation,
+pilots, feedback or retransmissions. The observation carries the public
+model, samples and \(v\). No transmitted identities, simulator seed,
+realized count, power histogram or frame normalization reach the receiver.
+
+The original 14-bit bank has 16,384 placements and 86 remaining payload
+bits. The two 15-bit banks have 32,768 placements and 85 remaining
+bits. These payloads receive CRC16 and a length-256 polar code. Each
+chip has magnitude \(\sqrt{e_p/256}\). Mean energy over the dictionary
+is one. Peak packet energy is at most 1.440032 and peak chip energy
+is at most \(1.440032/256\). The normalized original levels are
+0.64001, 0.92002, 1.44003. Job 049 uses 0.69000, 0.93006, 1.38000 (bridge) and Job
+050 fixes 0.66158, 0.91161, 1.42687. All compared terminals spend the
+entire packet budget within the same 30,000 sites.
+
+\subhead{How a decision is made}
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item A noise-calibrated energy test routes sparse traffic to a scan.
+Otherwise invert the mean energy relation including the coherent
+first sign, round, add six search places and cap at 320. The blind
+DEC-38 control uses 24 extra places.
+\item Estimate the occupancy of every placement. Recompute noisy
+evidence with its own contribution removed. Fit a common offset to
+remaining power. Keep the leading \(h+5\) for remaining budget \(h\).
+Use other sites on each placement to infer a sign and update its odds.
+This is the 048 approximation with the 049 code-specific contraction.
+\item For the proposed decoder, convolve every shortlisted rival at
+each site. A rival contributes \(0,\pm b\) with probabilities
+\(1-q,q(1\pm s)/2\). Multiply their three-term probability polynomials
+within each energy class. Enumerate combinations of the three signed
+sums and retain a Gaussian with the remaining mean and variance.
+When a word is removed, exclude its index. This is exact for the
+independent local messages and Gaussian background only.
+\item Decode the signed list with width 128, set log odds of the known first
+sign to 1,024 during that search, and compare the candidate with a blank on the
+original channel evidence. Keep the existing rollback and readout,
+including widths 512 and 4,096. The standard 049 review tries up to
+15 additional width-512 rounds when residual energy is high.
+\item Recheck suspicious words in place. Above 80 units of excess
+energy rerun the unconditioned single-rival rule from the original
+observation. Keep the lower squared residual. The extra-compute
+control uses one signed rival in step 3 with the same later opportunities.
+\end{enumerate}
+The selector is blind throughout. The 80-unit threshold is exploratory.
+The experiment records both paths, including failed and rejected calls.
+
+\subhead{Why the receiver can estimate the load}
+If \(m\) is the mean transmitted vector for one public bank,
+independence gives \(E\|Y\|^2=nv+K+K(K-1)\|m\|^2\).
+Inverting the increasing branch gives a first estimate. Its accuracy
+depends on knowing the noise floor. The device has no such task.
+For the main system one fixed table is public across all loads.
+The placement bits select both the support and its energy level.
+
+\clearpage
+\section*{\hypertarget{correction}{What an observation can tell us about a mistake}}
+On 24 development traces, 145 of the 149 wrong proposals passing the
+guard used an occupied placement. Evidence against silence can be strong
+even when the wrong word wins. Let \(r\) be the residual after subtracting
+the returned multiset. For each accepted word \(x\) score its variable
+positions, omitting the known first sign,
+\[
+ T_x=\sum_{i=1}^{255}\left(-\operatorname{sign}(x_i)r_i/\hat\sigma-1\right)_+,
+ \qquad \hat\sigma^2=\max\{v,\|r\|^2/n\}.
+\]
+A same-placement sign error leaves approximately twice the chip
+amplitude in the opposite direction. The floor in the denominator
+protects the following calculation.
+
+\subhead{Simultaneous protection of a correct action}
+If the whole action is correct, the residual equals the original
+thermal noise. Replacing \(\hat\sigma\) by \(\sqrt v\) can only increase
+\(T_x\). For \(G\sim N(0,1)\) the moment generating function of
+\((G-1)_+\) is \(M(t)=\Phi(1)+e^{t^2/2-t}\Phi(t-1)\).
+Condition on the transmitted words, before observing the noise.
+A union bound over at most 320 true words gives a threshold
+\[
+ c=\inf_{t>0}\frac{255\log M(t)+\log(320/0.001)}{t}
+   \simeq 46.617.
+\]
+With probability at least 0.999, no fully correct action is flagged,
+even if the decoder is adaptive. This avoids conditioning the noise
+on success. It does not protect correct words in arbitrary partial lists.
+
+\subhead{What changes if the list is incomplete?}
+Let \(u_i=(-\operatorname{sign}(x_i)r_i/\sqrt v-1)_+\).
+For another placement \(p\), the maximum possible reduction on
+removing one error is at most \(\sum_{i\in p}\min(u_i,b_{pi}/\sqrt v)\)
+over overlapping variable sites of the tag. Drop a term when the
+other sign is fixed in the wrong direction. Take the larger of the
+missed-word and extra-word cases, then the maximum \(D\) over other
+placements. With at most \(t\) off-placement errors and no other
+errors the true thermal statistic is at least \(\sum_i u_i-tD\).
+Indeed subtracting each adverse contribution can reduce a positive
+part by at most its own magnitude or the initial positive part.
+For one possible additional same-placement error first replace
+\(u_i\) by \((u_i-|x_i|/\sqrt v)_+\) throughout.
+
+This gives a simultaneous diagnostic of which contamination budgets
+can still be excluded. Among 130 corrected development words,
+128 still crossed the threshold allowing one off-placement error.
+Only one still did so allowing an arbitrary same-placement error.
+The latter ambiguity is precisely where decoding an alternative matters.
+
+\clearpage
+\section*{What the final check changes}
+\lead{One pass, no change in list length.} Reinsert each flagged word,
+strongest flag first. Try a width-128 list on the same placement using the
+current residual variance and the known first sign. Require a distinct
+CRC-valid replacement that strictly reduces squared residual energy.
+The initial shortlisting test and all the recovery work are charged.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+First rule & Decisions & Flags & Swaps & False before / after\\
+\midrule
+050 development & 288 & 148 & 130 & 470 / 340\\
+\midrule
+Fresh DEC-38 +24 & 124 & 34 & 16 & 170 / 154\\
+Fresh 048 & 124 & 31 & 10 & 115 / 105\\
+Fresh 049 & 140 & 90 & 76 & 347 / 271\\
+Fresh 050 & 140 & 19 & 8 & 280 / 272\\
+\midrule
+Fresh total & 528 & 174 & 110 & 912 / 802\\
+\bottomrule
+\end{tabular*}
+\end{center}
+All 110 fresh swaps improved both error counts. These 528 decisions
+span 60 independent frame seeds and several energies. The swaps
+occurred on 30 seeds. The extra cost averaged 0.085 seconds with
+p95 0.130 seconds. At 250 the estimated savings were under 0.005 dB
+for each receiver. In the 18 development actions with 80 or more
+misses there were no flags. The diagnostic loses contrast in dense
+residual interference.
+
+\subhead{An extension with a second error budget}
+Issue up to twelve further calls in decreasing \(T_x\) order.
+For each proposed difference \(d=x'-x\), require the same energy decrease
+and, for these additional candidates,
+\[
+ \frac{\langle r,d\rangle}{\sqrt v\|d\|}
+ >\Phi^{-1}\!\left(1-\frac{0.001}{320(2^b-1)}\right),
+\]
+where \(b\) is the payload length after the placement bits.
+Implement the quantile by symmetry in the lower tail.
+If a correct action were first damaged by this step, some true word
+and one of its possible replacements would exceed the threshold on
+thermal noise. Each fixed projection is standard normal.
+This costs at most another 0.001 in the union bound, including all
+within-list choices. For either rule the promise concerns an originally
+correct action, not a 0.2\% error rate on the selected swaps.
+
+On 964 archived 049 decisions from 148 seeds, the first rule corrected
+151 copies and the extension corrected 172, with zero observed harmful
+swaps. False copies fell from 952 to 780. The latter cost 0.120 seconds
+on average, p95 0.139. At 250 the 64-frame crossing moved from 2.1033 to
+2.0991 dB, with a paired grid interval for savings of
+\([-0.10,0.15]\) dB. The separate 32-frame repeat moved from
+2.1123 to 2.1103 dB. Historical actions are reused as computed.
+
+\clearpage
+\section*{What does a crossing mean on a frame?}
+The first passing node is a simulated point. The energy on page one
+interpolates from the last failing node. All risk entries below are
+percentages across the same 16 seeds. The two right columns show the
+95th percentile of \emph{frame} risks. They measure different things
+from an interval for a mean.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Receiver & dB & Miss & False & p95 miss & p95 false\\
+\midrule
+Blind DEC-38 +24 & 2.65 & 2.35 & 0.44 & 8.30 & 1.29\\
+048 & 2.45 & 3.05 & 0.29 & 7.10 & 0.85\\
+049 & 2.15 & 3.08 & 1.05 & 9.80 & 3.70\\
+050 & 2.25 & 3.05 & 0.79 & 7.10 & 2.54\\
+051 one rival & 2.15 & 4.73 & 0.62 & 12.80 & 1.99\\
+051 all rivals & 2.15 & 2.88 & 0.47 & 6.50 & 1.68\\
+\bottomrule
+\end{tabular*}
+\end{center}
+At 2.15 dB the last row averaged 1,637.4 width-128 lists, 138.1 at
+width 512 and 4.8 at 4,096. Dictionary setup took 1.85 seconds on
+average. Initial mean absolute count error was 4.50 users and the
+reported estimate after review missed by 1.25. The final replacements
+leave the output length unchanged. Each of 249 and 251 users had two
+additional frames at 2.20 dB, with 1.20\% and 1.59\% misses respectively.
+
+\subhead{Where does the energy change come from?}
+For the fixed 15-bit table, 051 before the final check crossed at
+2.1235 dB. Checking in place gave 2.1218 and allowing another launch
+gave 2.1201. Across the 112 actions at 250 this took total missed and
+false copies from 3,091 and 289 to 3,078 and 276, then 3,047 and 274.
+Ten new launches were attempted and two selected. Most of the change
+from 050 already preceded both steps.
+
+Keeping one rival with the same work opportunities increased required
+energy by an estimated 0.027 dB. Across the original blind controls
+and this additional control, the best reselected comparison gives
+0.001 dB savings, with a paired grid interval of \([-0.20,0.20]\) dB.
+The target of 0.30 dB over the strongest system remains open.
+
+\subhead{Sensitivity to the error target}
+Varying allowed false reports from 1\% to 3\% kept the 051 point at
+2.120 dB. It moved 049 from 2.157 to 2.121. Varying allowed misses
+from 4\% to 6\% at 2\% false moved 051 from 2.134 to 2.106 and 049
+from 2.136 to 2.106. The choice of one threshold does not account
+for the small difference between them.
+
+\clearpage
+\section*{Testing the final check on new transmissions}
+Use 24 new seeds at each of 2.10 and 2.15 dB, pairing both energies
+on each seed. Use the existing 049 and 050 receivers, with and without
+the extended check. These observations are independent of the historical
+replays and the main crossing study.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Receiver & dB & Miss \% & False \% & Mean s & p95 s\\
+\midrule
+049 & 2.10 & 5.13 & 0.86 & 14.96 & 25.44\\
+049 with check & 2.10 & 4.97 & 0.69 & 15.09 & 25.58\\
+049 & 2.15 & 2.35 & 0.58 & 12.79 & 19.33\\
+049 with check & 2.15 & 2.23 & 0.46 & 12.93 & 19.48\\
+\midrule
+050 & 2.10 & 6.05 & 0.84 & 15.08 & 23.60\\
+050 with check & 2.10 & 5.97 & 0.75 & 15.22 & 23.77\\
+050 & 2.15 & 5.80 & 0.77 & 14.03 & 23.90\\
+050 with check & 2.15 & 5.73 & 0.69 & 14.16 & 24.04\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\lead{A modest, reproducible benefit.}
+On 049 the 17 swaps cut 75 false reports to 58 and 449 missed
+copies to 432. On 050 the nine swaps cut 78 to 69 and 711 to 702.
+All 26 were beneficial. Averaging over both energies within each
+seed, the paired reductions in misses in percentage points were
+0.142 [0.042, 0.267] and 0.075 [0, 0.200]. The check cost 0.135
+and 0.134 seconds on average. One severe failure remained on 049
+and three on 050 across the two energies. Crossing the reference at
+one node does not determine a dB gain.
+
+\subhead{Why testing only the proposals would mislead}
+A separate fitted logistic score used evidence against silence and
+against an active word, the path rank, normalized list mass and search
+width. Grouped validation on the 24 historical traces identified 93
+of 149 bad proposals and withheld 105 of 6,600 correct ones.
+On the new development panel at 250, the complete all-rival receiver
+missed 4.60\% with that gate and 2.80\% without it. Withholding even
+a small fraction of good cancellations changes which messages can be
+decoded later. Keep this as a negative control.
+
+\subhead{What to keep}
+The extended check is cheap enough to compare directly with 049
+on the cluster. It requires no new transmitted information. The
+evidence supports reducing isolated errors. Starting cancellation
+in severe failures remains a separate problem.
+
+\clearpage
+\section*{Light traffic without a load hint}
+On the main sparse panel at 2.20 dB there were ten frames each at
+0, 1, 2, 4 and 10 users. The 051 receiver emitted nothing under silence.
+It missed 0, 2, 3 and 0 copies at the four nonzero loads, with no
+false messages. At 50, 100, 150 and 200 users four frames per load
+gave 0.50\%, 0.75\%, 2.17\% and 2.38\% misses and at most 0.34\%
+false. With the original 14-bit transmitter both 051 variants
+also stayed silent on all ten idle frames. With one explicit rival
+the system missed 2.50, 2.50, 4.17 and 4.00\% at 50 through 200 users.
+These are small checks at one common energy.
+
+\subhead{A separate check on the decision to stop}
+For this test use the 050 receiver on the heavy route in every arm.
+The route threshold on \(\|y\|^2/v\) is the upper \(10^{-4}\) tail
+quantile of a noncentral chi-square with \(n\) degrees of freedom
+and noncentrality \(P_{\max}/v\). Under silence this route has probability
+at most \(10^{-4}\). The usual light route scores the maximum of
+\(P\) placement energies, allowing \(10^{-4}/P\) in the chi-square
+tail for each of them.
+
+In the alternative scan, select up to four placements of highest energy
+in order, stopping at the first accepted message. Try a single path
+then a list of 128 if needed. Repeat on the residual for up to 16
+successes. Accept a decoded waveform \(x\) if
+\[
+  \frac{x^\top y}{\sqrt v\|x\|}\ \ge\ -\Phi^{-1}(10^{-4}/2^{100}).
+\]
+Under silence every fixed first projection is standard normal.
+A union bound over all messages covers every adaptive choice of the
+first success, including its CRC and search. No subsequent test matters
+for the event of a nonempty output. Both procedures therefore have
+idle probability at most \(0.02\%\), assuming the correct noise model.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+Users & Sent & Energy misses & Matched, one & Matched, four & False, each\\
+\midrule
+0 & 0 & 0 & 0 & 0 & 0\\
+1 & 96 & 4 & 3 & 3 & 0\\
+2 & 192 & 8 & 6 & 5 & 0\\
+4 & 384 & 9 & 9 & 8 & 1\\
+8 & 768 & 5 & 5 & 5 & 6\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Each row uses 12 independent frames per bank on eight public banks
+at 2.20 dB. Four tries add four failed list calls under silence, taking
+average time from 1.758 to 1.771 seconds with setup.
+On a further four banks at 1, 2 and 4 users there were 224 transmitted
+copies per energy. Four tries moved 30 misses to 26 at 1.60 dB and one
+to zero at 2.80. The modest changes warrant more data. This variant
+is separate from the headline curves.
+
+\clearpage
+\section*{\hypertarget{idle}{Can the idle guarantee survive unknown noise?}}
+\lead{A limitation of the existing proof.}
+Suppose the true idle variance is \(t\) times the supplied \(v\).
+Let \(H\) be the heavy-route threshold and \(E\) the usual scan
+threshold on the variance-normalized energies. The original union
+bound becomes
+\[
+ \Pr(\chi_n^2>H/t) + P\,\Pr(\chi_{256}^2>E/t).
+\]
+At the nominal 2.20 dB setting and 15 placement bits, this reaches 1\%
+at \(t\simeq1.0272\). The matched scan with the same heavy route gives
+almost the same limit. This is where the \emph{bound} fails to certify
+the target. It does not predict an alarm on 1\% of idle frames.
+At \(t=1.01\), subtracting \(nv\) instead of \(ntv\) leaves another
+0.904 units of energy, close to one packet.
+
+\subhead{Test the direction of the final answer}
+A receiver can protect its idle output with no scale information.
+For a nonempty multiset \(A\) of length \(\ell\), let \(x_A\)
+be its aggregate transmitted vector. Write \(r\) for its cosine with
+the original observation. Reject nonpositive cosines and zero vectors.
+Under spherically symmetric Gaussian noise alone the direction is uniform. For a
+fixed action the upper tail at \(r>0\) is at most
+\[
+ p(r)=\frac{(1-r^2)^b}{2br\,\mathrm B(b,1/2)},\qquad b=(n-1)/2 .
+\]
+Integrate the directional density proportional to
+\((1-u^2)^{b-1}\) over \(r\le u\le1\), inserting the upper factor
+\(u/r\). This uses the classical
+\href{https://onlinelibrary.wiley.com/doi/abs/10.1002/j.1538-7305.1959.tb03905.x}{Gaussian spherical geometry}.
+For \(M=2^{100}\) possible reports, accept only if
+\[
+ p(r)\binom{M+\ell-1}{\ell}\le\frac{0.0002}{\ell(\ell+1)} .
+\]
+Sum over every multiset, then telescope over all lengths. The probability
+of any accepted answer under silence is at most 0.02\%, even if the
+original receiver uses an incorrect variance or chooses the output
+length adaptively. The public bank is fixed independently of the
+noise. In log space we upper-bound the log binomial by
+\(\ell\log M-\log(\ell!)+\ell(\ell-1)/(2M)\).
+
+\subhead{What this changes}
+On 262 main decisions the test retained all 251 nonempty outputs.
+Eleven were already empty, including one two-user failure. All nine
+severe nonempty failures passed. A partial answer can point in a
+convincing direction. The test also retained 1,698 of 1,698 nonempty
+answers across the three scans on 672 further frames. Its incremental
+mean and p95 costs on the main decisions were 0.044 and 0.075 seconds.
+These were unchanged calibrated inputs. Only idle protection is
+independent of scale. The receiver still uses \(v\) for load estimation
+and decoding.
+
+\clearpage
+\section*{\hypertarget{transfer}{Changing the transmitter changes the answer}}
+\lead{First independent transfer panel.}
+Each column uses eight common frames at the stated load and energy.
+Entries are percentages of transmitted copies missed, averaged by
+frame. The first two rows with 14 placement bits and the two rows
+with 15 fixed bits allow a crossed comparison of the receiver and
+transmitter. The extra one-rival control has the same later search
+opportunities as 051.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Users & 225 & 250 & 275 & 300 & 320\\
+Nominal dB & 1.90 & 2.20 & 2.50 & 3.00 & 3.50\\
+\midrule
+DEC-38 +24, 14 bits & 40.39 & 40.50 & 48.55 & 52.04 & 92.62\\
+051, 14 bits & 17.39 & 9.60 & 2.50 & 1.00 & 0.39\\
+DEC-38 +24, 15 fixed & 31.22 & 34.95 & 46.27 & 54.08 & 91.17\\
+\lead{051, 15 fixed} & 7.39 & 3.10 & 1.77 & 11.42 & 0.59\\
+\midrule
+048, 14 bits & 26.83 & 19.70 & 6.36 & 0.67 & 12.70\\
+049, 15 bridge & 2.94 & 2.35 & 1.68 & 30.17 & 65.35\\
+050, 15 fixed & 12.72 & 3.00 & 0.82 & 19.54 & 0.51\\
+051 one rival, 15 fixed & 8.83 & 3.60 & 0.64 & 11.00 & 0.47\\
+\midrule
+051, 15 fixed, false \% & 0.61 & 0.15 & 0.61 & 2.79 & 0.04\\
+051, 15 fixed, p95 s & 20.60 & 15.83 & 32.04 & 73.01 & 30.27\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+At 250, changing the receiver alone saved 30.90 percentage points
+on the 14-bit signal and 31.85 points on the 15-bit signal. At 300
+one 15-bit 051 failure dominated the mean. Its median miss rate
+was 0.50\%. This motivated a further test of the same receiver
+on the original 14-bit transmitter. The original signal also costs
+less to search.
+
+\subhead{Why testing one bank matters}
+Drawing a new public dictionary for each frame is a design average.
+A deployed system may use a single dictionary. Across eight further
+frames per load with public bank 5103999, misses changed from 8.00,
+3.65, 0.55, 10.00 and 10.62\% with 050 to 5.00, 1.90, 0.27, 0.92
+and 0.43\% with 051 in the same column order. Removing one severe
+failure per high load drove much of this apparent benefit.
+The next check keeps the first panel intact and increases both
+kinds of replication. No terminal receives a data-dependent choice
+of dictionary.
+
+\clearpage
+\section*{How robust are the crowded results?}
+The eight-frame result at 320 did not hold up. Below we add 24
+fresh dictionaries at each load. Each receiver faces the same messages
+and standardized noise on all 32 draws. Failure means at least half
+the messages were missed. Rates and times include those failures.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & Miss & False & Failed & Median & Mean & p95\\
+ & \% & \% & of 32 & miss \% & s & s\\
+\midrule
+\multicolumn{7}{@{}l}{\lead{300 users at 3.00 dB}}\\
+048 & 8.60 & 0.72 & 3 & 1.33 & 13.93 & 24.43\\
+050 & 13.75 & 3.79 & 5 & 0.67 & 23.62 & 49.75\\
+051 one, 15 bits & 9.49 & 2.62 & 3 & 0.67 & 22.35 & 61.60\\
+051 all, 15 bits & 10.20 & 2.80 & 3 & 0.67 & 25.99 & 80.57\\
+051 one, 14 bits & 3.11 & 0.61 & 1 & 1.00 & 13.41 & 22.88\\
+\lead{051 all, 14 bits} & 3.11 & 0.55 & 1 & 1.00 & 14.52 & 38.10\\
+\midrule
+\multicolumn{7}{@{}l}{\lead{320 users at 3.50 dB}}\\
+048 & 14.99 & 0.48 & 5 & 0.78 & 14.71 & 23.23\\
+050 & 16.11 & 4.26 & 6 & 0.63 & 27.04 & 52.58\\
+051 one, 15 bits & 6.88 & 1.94 & 3 & 0.31 & 28.64 & 79.89\\
+051 all, 15 bits & 10.88 & 3.26 & 4 & 0.47 & 30.85 & 81.04\\
+051 one, 14 bits & 1.66 & 0.37 & 0 & 0.63 & 16.20 & 33.49\\
+\lead{051 all, 14 bits} & 3.89 & 0.90 & 1 & 0.63 & 17.01 & 35.14\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\lead{Look at the worst frames.} At 320 the median favors the
+15-bit all-rival version over the 14-bit one but its p95 miss rate
+is 74.06\% versus 19.09\%. At 300 those two p95 values are 65.78\%
+and 3.97\%. A 95th percentile can itself miss the only serious
+failure among 32. At 320 rerunning the 15-bit receiver tried another
+six launches and used three of them. The crossing study must count
+even the runs discarded at the end.
+
+\subhead{How much faith to put in the ranking}
+In the 24 additional frames alone the 14-bit all-rival system missed
+3.82\% and 5.05\%. The first eight motivated its inclusion, so this
+separate result matters. The one-rival counterpart missed 3.81\% and
+2.08\% on those 24. Across all 32, it saved 5.49 [1.21, 10.97] and
+13.33 [3.20, 25.08] percentage points of misses versus 048. Against
+all rivals on the same 14-bit transmitter its savings were zero
+[$-0.28$, 0.28] and 2.23 [$-0.09$, 6.41] points. These are paired
+bootstrap intervals for exploratory comparisons. The second difference
+is sensitive to a single severe failure.
+These are fixed energies and cannot establish the shape of the two
+energy curves. Choosing a different transmitter for each realized
+load is excluded.
+
+\clearpage
+\section*{What if the devices stay unchanged?}
+\lead{Receiver-only energy comparison.} As a secondary analysis, apply
+the 051 receiver directly to the original 14-bit transmitter, including
+its higher peak and smaller dictionary. Reuse the 16 paired seeds per
+node from the main comparison at 250. Give the single-rival control
+the same extra work options on that waveform. Each interval is a
+95\% paired interval including grid uncertainty for the saving by
+the 14-bit all-rival receiver relative to that row.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrcr@{}}
+\toprule
+Original transmitter & dB & Saved & Interval & Mean / p95 s\\
+\midrule
+Blind DEC-38 +24 & 2.616 & 0.378 & [0.15, 0.50] & 13.16 / 17.27\\
+048 & 2.405 & 0.167 & [0, 0.30] & 9.08 / 12.96\\
+051 one rival & 2.248 & 0.010 & [$-0.20$, 0.20] & 13.05 / 19.21\\
+\lead{051 all rivals} & \textbf{2.238} & & & 11.37 / 15.84\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Both new systems first passed at 2.25 dB. With every rival represented,
+misses were 4.43\%, false reports 0.58\%, and the p95 values 8.30\%
+and 1.88\%. The one-rival counterpart gave 4.85\% and 0.58\%.
+Going from the 14-bit to the fixed 15-bit transmitter with 051
+saved a further estimated 0.118 dB [0, 0.30]. This changes both
+the power levels and the prefix length.
+
+\subhead{Why retain the original transmitter for crowded tests?}
+\includegraphics[width=\linewidth]{\outdir/tails.pdf}
+{\footnotesize\color{muted}The same 32 independent frames per load,
+sorted separately for each system. Ranks do not pair the underlying
+frames. The dashed line marks 50\% missed. The vertical scale is linear
+to 1\%, then logarithmic.}
+
+For two more fixed public dictionaries with eight frames each at
+320, the 15-bit all-rival version missed 21.05\% and 10.00\%,
+the 14-bit all-rival version 0.82\% and 1.09\%, and its one-rival
+counterpart 0.94\% on both. At 300 the respective rates were
+0.71/8.71, 2.46/1.88 and 2.17/3.04\%. Bank choice matters.
+Do not select a dictionary from a single favorable observation.
+
+\input{jobs/051_stalls/gaps.tex}
+
+\clearpage
+\section*{Which part of the effect reaches the receiver?}
+\subhead{Change the likelihood alone}
+Use the one-rival control with its fitted odds and signs. Apply the
+minimax monotone correction only to the signed list inputs. Preserve
+the original blank likelihood check for each returned candidate.
+Out of 68,116 signed lists, 35,166 contained an adjusted variable chip.
+Of 17,369,580 variable chip scores, 446,191 had channel parameters
+allowing a decrease and 118,518 actually changed. Of those, 13,372
+changed sign strictly. Only four of 40 complete outputs changed, with
+a net three more misses and the same number of false copies. At 320,
+13,882 lists changed inputs but all eight final decisions agreed.
+This shows that the behavior is real and that later search often
+absorbs the local difference. It does not show that all discrete
+interference likelihoods can be replaced by Gaussian ones.
+
+\subhead{Change the placement to force the property}
+Here both layouts balance variable-site degrees and use the same fixed
+power table, the known first sign, all signed rivals and the standard
+049 review. These development trials exclude the final correction
+and second launch. The mixed layout uses all sites for all three classes.
+The separated layout uses the optimal pools derived above.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Eight matched frames per load & 250 at 2.20 & 300 at 3.00 & 320 at 3.50\\
+\midrule
+Mixed, full receiver missed & 9.00\% & 11.08\% & 3.01\%\\
+Separated, full receiver missed & 99.80\% & 99.92\% & 100.00\%\\
+\midrule
+Mixed, strong class local success & 41.30\% & 27.81\% & 22.79\%\\
+Separated, strong class local success & 3.60\% & 1.28\% & 0.47\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\lead{Local success is an oracle diagnostic.}
+For each tagged packet, expose all placement indices and use only its
+256 samples. Subtract the known constant signs. Check the binary rank of
+each rival's variable signs restricted to these samples. Full rank makes
+them independent fair signs under the uniform payload. Otherwise reveal
+that entire rival to the oracle and subtract it. This extra help was
+needed in 22, 24 and 30 directed pairs across the respective loads per
+layout. Compute the exact remaining scalar likelihoods by convolution
+and test the first CRC-valid list-128 word, with no serial cancellation.
+
+At 250 the observed average strong-class information density dropped
+from 89.12 to 67.78 bits for an 85-bit payload. Weak-class density rose
+from 51.09 to 63.86. Let \(I\) denote the base-two log ratio of the tagged
+conditional density to the product output law for fair independent input
+chips. For any single-answer decoder restricted to this oracle,
+\(\Pr(\mathrm{hit})\le\Pr(I\ge79)+2^{-6}\). Below 79 the change of
+measure costs at most \(2^{79}\) times the \(2^{-85}\) chance of guessing
+the independent payload. The strong-class sample estimates of this
+upper bound are 82.7\% and 16.8\%. These estimates have sampling error.
+A receiver using samples outside the placement is outside this bound.
+
+\clearpage
+\section*{Where can we save computation?}
+\subhead{Bounded all-placement detection}
+At a variable site with residual \(y\), amplitude \(a\), total variance
+\(V\) and leave-one-chip probability \(q\), subtracting the placement
+raises the precision by the relative factor \(r=a^2q/(V-a^2q)\).
+With \(x=|ay|/V\), the score contribution is
+\[
+ F(r)=\log\cosh((1+r)x)-(1+r)a^2/(2V).
+\]
+For each site and amplitude precompute its quadratic Taylor polynomial
+\(Q\) at zero. Use it for \(r\le0.002\). Use the original expression
+elsewhere and treat fixed signs directly. Since
+\(F'''(r)=-2x^3\operatorname{sech}^2((1+r)x)\tanh((1+r)x)\), we have
+\[
+ 0\le Q(r)-F(r)\le (4.5/e^3)\,r^3 .
+\]
+This follows from \(\operatorname{sech}^2 x\le4e^{-2x}\) and maximizing
+\(x^3e^{-2x}\). The total score excess per row is bounded by
+\(\epsilon<4.6\,10^{-7}\). Recompute every row within \(\epsilon\) of
+the approximate cutoff or above. No excluded row can enter the exact
+ordered shortlist. Code adds numerical slack and reuses the original
+summation on the retained set.
+
+Fitting the power intercept to the same total shifts it by a value in
+\([-\epsilon,0]\) by monotonicity. Every leave-one-chip sum still has
+error in \([0,\epsilon]\) before that shift. Hence fitted probabilities
+change by at most \(\epsilon/4\), independent of bank size. This argument
+assumes exact arithmetic and the same incoming state. On three B100
+banks the quadratic was used on 89.8--92.5\% of entries before boundary
+replay. The 271, 317 and 325 leading rows agreed in order, and maximum
+probability error was below \(3.7\,10^{-9}\).
+\timefinding
+Direct compiled evaluation took 25.54 seconds. The p95 times were
+50.98, 51.09 and 45.54 for original, direct and bounded. All
+24 actions and every list count agreed.
+
+\subhead{A list that retains the most left-child mass}
+The 22 independent bits of the left polar constituent determine the
+128 products of paired signs. For incoming half log odds \(u,v\) the
+product field is \(\tfrac12\log[\cosh(u+v)/\cosh(u-v)]\), or \(v\)
+if the first sign is positive with certainty. This integrates out a
+relaxed right child. Job 049's decomposition has 64 roots, two 16-way
+choices and four 4-way choices. Sort leaf scores, then half scores
+including optimal leaves. Use one heap entry per root. A nonzero rank
+tuple has unique parent obtained by decrementing its rightmost nonzero
+rank. When a half changes, all its leaf ranks are still optimal. Thus
+no child exceeds its parent. Expanding the maximum produces the exact
+top \(L\) in at most \(64+6L\) heap insertions after preprocessing.
+
+An independent Walsh transform checked the top 512 against all
+\(2^{22}\) scores for both payload sizes. Across 5,471 uniquely occupied
+shortlisted placements, ordinary, fixed-sign and optimal fixed-sign
+left lists retained 1,967, 2,008 and 2,021 true paths. The corresponding
+complete first-pass successes were 477, 499 and 499. Later pruning remains.
+
+\clearpage
+\section*{An interleaver that protects the actual parity rank}
+\lead{What was missing.} Random permutations check sensitivity.
+They do not test whether placing the most informative parity checks on
+the most reliable sites helps. Keep every physical support, power level
+and polar information set. Predict the cost of a site by total public
+packet energy incident on it. Break ties by the sorted site index.
+The ordering is fixed before transmission.
+
+\subhead{Pairing versus assigning the pairs}
+For independent inputs and channels the posterior mean of a pair
+product is the product of the posterior means. Its mean square is
+therefore \(r_i r_j\) if \(r_i,r_j\) are the two mean squares.
+For independent Gaussian channels a higher additive variance degrades
+the observation, so this reliability is nonincreasing with variance.
+Assign the fixed sign, of reliability one, to the worst site. Pair it
+with the best variable site and pair remaining sites in decreasing
+adjacent order. This maximizes the sum of pair reliabilities for that
+proxy by the rearrangement inequality. For a lower control put the
+fixed sign on the best site and pair opposite extremes. The physical
+interference need not follow the proxy.
+
+\subhead{A simultaneous optimum under nested erasures}
+Suppose only the \(h\) most reliable variable sites are revealed without
+noise. There are \(\lceil h/2\rceil\) available pair products in the
+adjacent layout. The mate of the known sign comes first. Each of the
+other \(\lfloor h/2\rfloor\) pairs touched contributes at most one further
+linear equation. The product space has rank 22. Thus information about
+the 85-bit payload has rank at most
+\[
+ \min\{85,h,22+\lfloor h/2\rfloor\}.
+\]
+For the physical CRC and polar generator retain the first pair.
+Select pairs giving independent products and independent single
+columns modulo the full product span. After reaching product rank 22,
+continue with independent columns in the quotient until its rank is 63.
+This succeeds on this code. Direct elimination checks equality at
+every \(h=0,\ldots,255\), also attaining the maximum product rank
+\(\min(22,\lceil h/2\rceil)\). At \(h=43,85,126\), adjacent assignment in
+natural order yields payload ranks 37, 61 and 73. Reordering whole pairs
+gives 43, 64 and 85. With no adjacency requirement, revealing a basis of
+individual columns first attains \(\min(85,h)\). This comparison keeps
+the constant site fixed across these three variants.
+
+\subhead{Complete development results}
+Using the 050 receiver, on eight development frames per load,
+rank-ordered pairs changed adjacent misses from 3.60/7.46/40.78\%
+to 3.20/20.00/11.21\% at 250/300/320. Optimizing individual rank
+gave 3.10/8.75/19.06\%. On 16 new frames per load the paired
+construction gave 2.60/22.33/13.44\% versus adjacent 4.75/6.92/25.88\%
+and original sorted 2.75/1.48/32.36\%. At 300 the cost versus sorted was
+20.85 [4.88, 40.92] points. At 320 the saving was 18.93
+[$-2.89$, 40.49]. There is no reliable improvement across loads.
+
+\clearpage
+\section*{Checks, interpretation and related work}
+\subhead{Statistical protocol}
+Within each seed all systems see the same uniform messages and standardized
+noise. A change in encoder changes the noiseless signal. We verify every
+saved multiset against regenerated labels and keep every attempted call.
+The two risks are means of per-frame ratios. Empty output has zero false
+fraction. A severe failure misses at least half the transmitted copies.
+Counts can differ from output length because the reported estimate also
+uses residual energy. All timing is local, with single-threaded numerical
+libraries and concurrent processes. Shared stages pay their full cost.
+
+For each receiver the persistent crossing follows the last failing
+node, interpolating each active constraint and using the later crossing.
+Resample whole paired frames 10,000 times, keeping the same draw across
+energies. Recompute the best reference within each draw. Subtract
+opposite grid endpoints and use outer 2.5\% and 97.5\% quantiles,
+retaining open sides. This accounts for finite grid resolution under
+the interpolation convention. It cannot exclude a new reversal between
+measured nodes. A separate analysis upper-bounds membership misses
+after truncating an overlong list to the true count by
+\(\max(\mathrm{misses},\mathrm{extras})/K\). It gives the same 051
+point to three decimals. No such oracle truncation is used operationally.
+
+\subhead{What was independently checked}
+An integer polynomial expansion of the discrete likelihood minors,
+independent of the walk proof, checked 92,484 minors on 461 repeated
+alphabet lists. A separate enumeration of reachable subset sums checked
+1,104 gap sets and shifts, finding 1,035 failures. Numerical mixture
+densities and a monotone approximation by maximum ordered-pair drop
+agreed on 384 channels, including 69 with reversals. Eight exhaustive
+small bank problems verified the integer optimum. Direct rival-state
+sums checked the convolution through serial removal. These checks
+support the proofs and implementations. They are not an external review.
+
+\subhead{Related work and scope of a possible claim}
+\href{https://www.ee.bilkent.edu.tr/~sbayram/2010_TCOM.pdf}{Bayram and Gezici}
+study optimality among single-threshold rules in Gaussian mixtures.
+\href{https://link.springer.com/article/10.1186/1687-1499-2012-190}{Chung}
+analyzes the error rate of optimal binary detection with multiple
+cochannel interferers.
+\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC8234328/}{Bi-Gaussian interference
+models} also improve soft decisions. \href{https://ideas.repec.org/a/eee/spapps/v23y1986i2p259-267.html}{Shanthikumar and Yao}
+study closure of likelihood orders, and
+\href{https://www.cis.jhu.edu/~parky/CEP-Publications/RPH-DAM2009.pdf}{Rukhin, Priebe and Healy}
+study binomial convolutions.
+The candidate contribution here is the necessary and sufficient gap
+criteria for repeated and fixed rival lists under arbitrary product
+priors, the one- and two-rival noise tests and the placement consequence.
+
+\href{https://arxiv.org/abs/2608.28085}{Li et al.} already use soft
+polar information in multi-antenna ODMA.
+\href{https://arxiv.org/abs/2202.06365}{Ngo et al.} treat unknown activity.
+\href{https://webee.technion.ac.il/people/idotal/papers/conference/polarList_ISIT.pdf}{Tal and Vardy}
+provide the list-decoding background and
+\href{https://aclanthology.org/W05-1506/}{Huang and Chiang} give general
+best-list algorithms. The contribution of the heap here is the
+code-specific construction and measured limit. This comparison with
+prior work cannot establish priority.
+
+\fi
+\input{jobs/051_stalls/contributions.tex}
+\end{document}

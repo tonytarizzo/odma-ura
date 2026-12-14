@@ -43,6 +43,7 @@ def signed_run(obs, bank_type, forced, learned):
     from calibrate import WEIGHTS, features
 
     pending, withheld = None, 0
+    ordering = np.zeros(5, dtype=int)
 
     class Signed(bank_type):
         def llr(self, p, discrete):
@@ -50,6 +51,8 @@ def signed_run(obs, bank_type, forced, learned):
             if pending is not None:
                 raise RuntimeError("Missing signed list call")
             soft = super().llr(p, discrete)
+            if hasattr(self, "order_counts"):
+                ordering[:] += self.order_counts
             pending = self, p
             return soft
 
@@ -63,7 +66,10 @@ def signed_run(obs, bank_type, forced, learned):
         if forced:
             soft[0] = 1024.
         if not learned:
-            return scl.decode_list(code, soft)
+            result = scl.decode_list(code, soft)
+            if hasattr(bank, "raw"):
+                llr[:] = bank.raw
+            return result
         data, costs, syndrome = paths(code, soft)
         idx = np.flatnonzero(syndrome == 0)
         idx = idx[np.argsort(costs[idx], kind="stable")]
@@ -83,16 +89,31 @@ def signed_run(obs, bank_type, forced, learned):
         action, info = waveforms.run(obs, method="matched+cascade")
     if pending is not None:
         raise RuntimeError("Unconsumed signed query")
+    if ordering[0]:
+        info["order_counts"] = ordering.tolist()
     return action, dict(info, withheld=withheld)
 
 
-def run(scenario, *, method):
+def run(scenario, *, method="rescue"):
     from unittest.mock import patch
     from convolution import AllSigned
-    if method in ("force", "learn"):
-        action, info = signed_run(scenario, AllSigned, method == "force", method == "learn")
-    elif method in ("one", "all"):
-        bank = AllSigned if method == "all" else feedback.Feedback
+    from refine import AllBounded, Bounded, Compiled, Stronger
+    if method in ("rescue", "budget", "ordered"):
+        return reviewed(scenario, method)
+    if method == "patch":
+        from challenge import extend
+        action, info = run(scenario, method="one")
+        fixed, calls, meta = extend(scenario, action, info["calls"])
+        return fixed, dict(info, calls=calls, correction=meta)
+    if method in ("force", "learn", "condition", "single", "monotone", "stronger"):
+        if method == "monotone":
+            from ordered import Ordered
+            bank = Ordered
+        else:
+            bank = {"condition": AllBounded, "single": Bounded, "stronger": Stronger}.get(method, AllSigned)
+        action, info = signed_run(scenario, bank, method != "learn", method == "learn")
+    elif method in ("one", "all", "fast", "compiled"):
+        bank = {"one": feedback.Feedback, "all": AllSigned, "fast": Bounded, "compiled": Compiled}[method]
         with patch.object(feedback, "Feedback", bank):
             action, info = waveforms.run(scenario, method="matched+cascade")
     else:
@@ -102,3 +123,37 @@ def run(scenario, *, method):
     if native is not None:
         info["native_length"] = native.total()
     return action, info
+
+
+def reviewed(scenario, method):
+    """Replace a suspicious word in place. Retry on the original samples only when energy remains high."""
+    from collections import Counter
+    from time import perf_counter
+    from challenge import correct, subtract
+
+    start = perf_counter()
+    initial = {"rescue": "condition", "budget": "single", "ordered": "monotone"}[method]
+    kept, meta = run(scenario, method=initial)
+    base = perf_counter()-start
+    # The existing low-activity decision and its false-alarm bound apply unchanged.
+    if not paired.sparse.route(scenario):
+        return kept, meta
+    checked, review = correct(scenario, kept)
+    y = subtract(scenario, checked)
+    excess = float(y@y-scenario.noise_var*len(y))
+    count = Counter(meta["calls"])
+    count[128] += review["calls"]
+    audit = dict(review, excess=excess, retry=False, changed=False, base=base, before_calls=meta["calls"],
+                 before_report=meta["reported"], first=perf_counter()-start)
+    if "order_counts" in meta:
+        audit["order_counts"] = meta["order_counts"]
+    if excess > 80.:
+        alternative, other = run(scenario, method="fast")
+        z = subtract(scenario, alternative)
+        count.update(other["calls"])
+        audit.update(retry=True, changed=bool(z@z < y@y), other_calls=other["calls"],
+                     other_excess=float(z@z-scenario.noise_var*len(z)))
+        if audit["changed"]:
+            audit["replaced"] = sorted(checked.items())
+            checked, meta = alternative, other
+    return checked, dict(meta, calls=dict(count), review=audit)
