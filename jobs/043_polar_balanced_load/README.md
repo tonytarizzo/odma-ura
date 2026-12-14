@@ -40,6 +40,26 @@ The DEC-35 terminal confirmation from Job 037 already has 128 checked local outc
 
 The complete six-load calculation also runs on a local machine with `bash jobs/043_polar_balanced_load/run_local.sh 4` after `uv sync --frozen`. The argument sets the number of local worker processes. Local and PBS execution use the same search, release, independent confirmation seeds, and resumable observation files. For illustration, seven confirmation energies per load mean 10,752 paired observations. Scaling the separate one-frame-per-load local preflights gives roughly 57–61 serial worker-hours for that confirmation grid, before scouting. Actual cost depends on the final grids, load-specific decoding trajectories, and the machine.
 
+## Production return and two-load recovery, 25 November 2026
+
+All 256 confirmation geometries returned for K50, K100, K200 and K250. The 5% crossings for DEC-38/39 were −0.056/−0.058, 0.235/0.261, 2.606/2.906 and 5.119/5.780 dB respectively. The audit checks 12,350 paired observations, reconstructs all 1,118 original source/noise fingerprints and verifies the selected grids from their pilot receipts. On macOS some Gaussian tail samples require the originating math-library rounding to reproduce the SHA-256. The readback includes a portable replay using OpenJDK 11 StrictMath. [Four-load figure](../../results/dec43_balanced_load/partial_load_return.pdf) · [Intervals, timings and completeness](../../results/dec43_balanced_load/partial_load_return.json)
+
+Three K150 pilots failed at 16 dB and one K300 pilot failed at 30 dB. After identifying nearly all of a fold's soft placement mass the incremental subtraction lost the remaining positive mass. On K150 seed 1047000 the stored difference was −1.11e−15 while directly summing unrestricted weights gave 2.47e−52. A numerical amendment invokes direct evaluation only at the original variance exception. It retains the 1/P probabilities of restricted placements, explicitly normalizes the unrestricted weights, and computes the variance as the mean conditional sign variance plus the variance of the conditional means. Each of the four exact failing cases triggered the exception on cold local replay. The amended calculation completed both receivers with zero missed and false copies on those four high-energy pilot observations. Confirmation remains outstanding at both loads. [Implementation](recover_variance.py) · [Four local replays](../../results/dec43_balanced_load/variance_checks/)
+
+The recovery release references the frozen source and hashes its additional numerical implementation. It validates and reuses available K150/K300 pilot records with their original file hashes, logs every use of direct evaluation on fresh records, and keeps output in `results/dec43_variance_recovery/`. Four pilot arrays of 16 tasks, a 256-task confirmation array and one merge use the original energy selection and held-out seed rules. The final figure combines the two recovered loads with the four original panels. To copy the three recovery files from the laptop, run in the repository root:
+
+```sh
+rsync -av jobs/043_polar_balanced_load/{recover.sh,recover_loads.py,recover_variance.py} \
+  at5424@dtn-c.cx3.hpc.ic.ac.uk:/rds/general/user/at5424/home/odma-ura/jobs/043_polar_balanced_load/
+```
+
+On the HPC, from the same checkout used for Job 043:
+
+```sh
+cd /rds/general/user/at5424/home/odma-ura
+bash jobs/043_polar_balanced_load/recover.sh submit
+```
+
 ## Local preview
 
 Eight independent geometries at each load, tested at four fixed energies, give a separately labelled exploratory figure. Its seed ranges are disjoint from both HPC stages.

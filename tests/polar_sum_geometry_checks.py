@@ -12,7 +12,7 @@ import numpy as np
 
 from baselines import message_bits
 from baselines.odma_polar import ODMAPolarBaseline
-from baselines.polar import PolarCode
+from baselines.polar import PolarCode, append_crc, polar_transform
 from benchmarks.polar_energy_geometry import balanced_energy
 
 
@@ -302,11 +302,227 @@ def packet_and_near_alias_checks():
             "bin_noise_variance": sigma2 * nc / 4, "near_alias_fixtures": 20, "largest_conditional_tv": worst_tv}
 
 
+def crc_geometry_checks():
+    """Check support-intersection geometry and the fixed-parent CRC obstruction without payload enumeration."""
+    def row_keys(matrix):
+        return [sum(int(x) << j for j, x in enumerate(row)) for row in matrix]
+
+    def dense_rank(matrix):
+        a, rank = matrix.copy(), 0
+        for j in range(a.shape[1]):
+            candidates = np.flatnonzero(a[rank:, j])
+            if not len(candidates):
+                continue
+            pivot = rank + int(candidates[0])
+            a[[rank, pivot]] = a[[pivot, rank]]
+            selected = np.flatnonzero(a[:, j])
+            selected = selected[selected != rank]
+            a[selected] ^= a[rank]
+            rank += 1
+        return rank
+
+    def shortened(matrix, selected):
+        constraints = matrix[:, ~selected].T
+        keys = row_keys(constraints)
+        null = null_basis(keys, len(matrix))
+        assert dense_rank(constraints) == len(basis(keys)) == len(matrix) - len(null)
+        vectors = np.array([[(word >> j) & 1 for j in range(len(matrix))] for word in null], dtype=np.uint8)
+        if len(null):
+            outputs = (vectors @ matrix) % 2
+            assert not outputs[:, ~selected].any() and outputs.any(axis=1).all()
+        return null
+
+    rng, cases, max_error = np.random.default_rng(81104), [], 0.
+    for b, n, crc in ((6, 32, 8), (87, 512, 16), (88, 512, 16)):
+        code = PolarCode(b, n, crc)
+        parent = polar_transform(np.eye(n, dtype=np.uint8)[code.information])
+        actual = code.encode(np.eye(b, dtype=np.uint8))
+        assert dense_rank(parent) == b + crc and dense_rank(actual) == b
+        profiles, witnesses = [], []
+        for bit in range(n.bit_length() - 1):
+            selected = ((np.arange(n) >> bit) & 1) == 0
+            parent_null = [shortened(parent, side) for side in (selected, ~selected)]
+            actual_null = [shortened(actual, side) for side in (selected, ~selected)]
+            parent_dims, actual_dims = list(map(len, parent_null)), list(map(len, actual_null))
+            assert all(a >= max(0, p - crc) for a, p in zip(actual_dims, parent_dims))
+            profiles.append(dict(coordinate_bit=bit, parent_dimensions=parent_dims, crc_dimensions=actual_dims))
+            if bit == 0 and all(actual_dims):
+                payloads = [np.array([(word[0] >> j) & 1 for j in range(b)], dtype=np.uint8) for word in actual_null]
+                a, c = payloads
+                words = np.stack((np.zeros(b, dtype=np.uint8), a ^ c, a, c))
+                encoded = code.encode(words)
+                signs = 1 - 2 * encoded.astype(np.int16)
+                assert not (encoded[2] & encoded[3]).any()
+                np.testing.assert_array_equal(signs[0] + signs[1], signs[2] + signs[3])
+                witnesses = [np.flatnonzero(word).tolist() for word in payloads]
+        crc_map = append_crc(np.eye(b, dtype=np.uint8), crc)
+        # Prefix nullity counts all linear constraints available in SC's unfrozen-input order.
+        checks = [t - len(basis(row_keys(crc_map[:, :t].T))) for t in range(b + crc + 1)]
+        assert checks == [0] * (b + 1) + list(range(1, crc + 1))
+        for _ in range(32):
+            v, a, c = rng.integers(0, 2, size=(3, b), dtype=np.uint8)
+            words = np.stack((v, v ^ a ^ c, v ^ a, v ^ c))
+            signs = 1 - 2 * code.encode(words).astype(np.int16)
+            energy = rng.dirichlet(np.ones(n))
+            direct = float(energy @ (signs[0] + signs[1] - signs[2] - signs[3]) ** 2)
+            predicted = float(16 * energy @ (code.encode(a) & code.encode(c)))
+            max_error = max(max_error, abs(direct - predicted))
+            assert abs(direct - predicted) < 1e-12
+        cases.append(dict(payload_bits=b, mother_length=n, crc_bits=crc, split_profiles=profiles,
+                          disjoint_payload_supports=witnesses, prefix_constraint_counts=checks))
+
+    # Independent exhaustive pair-sum census checks both directions of the intersecting-code criterion.
+    toy_cases = []
+    matrices = [np.array([[(g >> j) & 1 for g in range(1, 8)] for j in range(3)], dtype=np.uint8)]
+    for _ in range(12):
+        matrices.append(np.concatenate((np.eye(4, dtype=np.uint8), rng.integers(0, 2, (4, 5), dtype=np.uint8)), axis=1))
+    for matrix in matrices:
+        b, n = matrix.shape
+        payloads = np.array([[(v >> j) & 1 for j in range(b)] for v in range(1 << b)], dtype=np.uint8)
+        encoded = (payloads @ matrix) % 2
+        signs = 1 - 2 * encoded.astype(np.int16)
+        intersecting = all((a & c).any() for a, c in itertools.combinations(encoded[1:], 2))
+        sums = [tuple(signs[i] + signs[j]) for i in range(1 << b) for j in range(i, 1 << b)]
+        pair_unique = len(set(sums)) == len(sums)
+        assert pair_unique == intersecting
+        toy_cases.append(dict(payload_bits=b, symbols=n, pair_unique=pair_unique))
+    assert {case['pair_unique'] for case in toy_cases} == {False, True}
+    assert cases[1]['split_profiles'][0]['parent_dimensions'] == [42, 42]
+    assert cases[1]['split_profiles'][0]['crc_dimensions'] == [26, 27]
+    assert cases[2]['split_profiles'][0]['parent_dimensions'] == [42, 42]
+    assert cases[2]['split_profiles'][0]['crc_dimensions'] == [26, 27]
+    return dict(cases=cases, exhaustive_toy_cases=toy_cases, weighted_quartet_checks=96,
+                maximum_distance_error=max_error, scope='Fixed known pattern; no receiver or source-risk estimate')
+
+
+def pattern_crc_checks():
+    """A prefix-covered CRC is a known polar coset for each hypothesized pattern."""
+    rng, cases = np.random.default_rng(81106), []
+    for b, n, crc, prefix in ((6, 32, 8, 3), (87, 512, 16, 13)):
+        code = PolarCode(b, n, crc)
+        if b == 6:
+            messages = message_bits(np.arange(1 << (prefix + b)), prefix + b)
+        else:
+            messages = rng.integers(0, 2, (64, prefix + b), dtype=np.uint8)
+        patterns, payloads = messages[:, :prefix], messages[:, prefix:]
+        checks = append_crc(messages, crc)[:, -crc:]
+        u = np.zeros((len(messages), n), dtype=np.uint8)
+        u[:, code.information] = np.concatenate((payloads, checks), axis=1)
+        direct = polar_transform(u)
+        offset_checks = append_crc(np.concatenate((patterns, np.zeros_like(payloads)), axis=1), crc)[:, -crc:]
+        offset_u = np.zeros_like(u)
+        offset_u[:, code.information[-crc:]] = offset_checks
+        offset = polar_transform(offset_u)
+        native = code.encode(payloads)
+        np.testing.assert_array_equal(direct, native ^ offset)
+        signs, masks = 1 - 2 * native.astype(np.int16), 1 - 2 * offset.astype(np.int16)
+        llr = rng.normal(size=direct.shape)
+        native_metric = np.logaddexp(0., -(llr * masks) * signs).sum(axis=1)
+        direct_metric = np.logaddexp(0., -llr * (1 - 2 * direct.astype(np.int16))).sum(axis=1)
+        np.testing.assert_allclose(native_metric, direct_metric, atol=1e-12)
+        energy = rng.dirichlet(np.ones(n))
+        for _ in range(64):
+            ids = rng.integers(len(messages), size=(2, 4))
+            contrast = signs[ids[0]].sum(axis=0) - signs[ids[1]].sum(axis=0)
+            shifted = contrast * masks[rng.integers(len(messages))]
+            np.testing.assert_allclose(energy @ contrast.astype(float) ** 2, energy @ shifted.astype(float) ** 2)
+        cases.append(dict(payload_bits=b, prefix_bits=prefix, mother_length=n, crc_bits=crc,
+                          coset_encodings_checked=len(messages), exhaustive=b == 6,
+                          physical_metric_checks=len(messages), same_pattern_four_copy_contrasts=64))
+    return dict(cases=cases, scope='Exact coset and metric identities only; no cross-pattern performance claim')
+
+
+def higher_order_geometry_checks():
+    """Structured sum contrasts and source frequency; no noisy receiver or performance claim."""
+    rng, cases, max_error = np.random.default_rng(81105), [], 0.
+    for b, n, crc in ((6, 32, 8), (87, 512, 16), (88, 512, 16)):
+        code = PolarCode(b, n, crc)
+        generator = code.encode(np.eye(b, dtype=np.uint8)).T
+        keys = [sum(int(x) << j for j, x in enumerate(row)) for row in generator]
+        checks = 0
+        for order in (2, 3, 4):
+            for _ in range(12):
+                while True:
+                    directions = rng.integers(0, 2, size=(order, b), dtype=np.uint8)
+                    direction_keys = [sum(int(x) << j for j, x in enumerate(row)) for row in directions]
+                    if len(basis(direction_keys)) == order:
+                        break
+                base = rng.integers(0, 2, b, dtype=np.uint8)
+                masks = np.array(list(itertools.product((0, 1), repeat=order)), dtype=np.uint8)
+                payloads = base ^ ((masks @ directions) % 2)
+                signs = 1 - 2 * code.encode(payloads).astype(np.int16)
+                coefficients = 1 - 2 * (masks.sum(axis=1).astype(np.int16) % 2)
+                contrast = coefficients @ signs
+                intersection = np.prod(code.encode(directions), axis=0).astype(np.int16)
+                predicted = (1 << order) * (1 - 2 * code.encode(base).astype(np.int16)) * intersection
+                np.testing.assert_array_equal(contrast, predicted)
+                energy = rng.dirichlet(np.ones(n))
+                error = abs(float(energy @ contrast.astype(float) ** 2) - float((4 ** order) * energy @ intersection))
+                max_error = max(max_error, error)
+                assert error < 1e-11
+                checks += 1
+
+        # Report 7's pair-rank criterion also gives the exact size of each noiseless sum fiber.
+        samples = (np.arange(64)[:, None] >> np.arange(6)) & 1 if b == 6 else rng.integers(0, 2, (4096, b))
+        encoded = code.encode(samples)
+        nullities = Counter()
+        for payload, word in zip(samples, encoded):
+            if not payload.any():
+                nullities[0] += 1
+                continue
+            dimension = b - len(basis([key for key, bit in zip(keys, word) if not bit]))
+            assert dimension >= 1
+            nullities[dimension] += 1
+        cases.append(dict(payload_bits=b, mother_length=n, crc_bits=crc, weighted_cube_checks=checks,
+                          pair_difference_samples=len(samples), exhaustive=b == 6,
+                          pair_fiber_nullity_histogram=dict(sorted(nullities.items())),
+                          ambiguous_pair_differences=sum(count for dim, count in nullities.items() if dim > 1)))
+
+    # Removing character 111 from the three-bit simplex leaves pair/triple uniqueness but a four-user alias.
+    toy = characters(3)[1:7].T
+    toy_census = {}
+    for k in (1, 2, 3, 4):
+        classes, counts = ambiguous_classes(toy, k)
+        assert bool(classes) == (k == 4)
+        toy_census[k] = counts
+    even, odd = [v for v in range(8) if not parity(v)], [v for v in range(8) if parity(v)]
+    np.testing.assert_array_equal(toy[even].sum(axis=0), toy[odd].sum(axis=0))
+
+    # Independently verify the equal-pattern subset expectation by exhausting a small IID source.
+    exact = {k: 0 for k in (2, 3, 4)}
+    for allocation in itertools.product(range(3), repeat=5):
+        occupancies = Counter(allocation)
+        for k in exact:
+            exact[k] += sum(math.comb(count, k) for count in occupancies.values() if count >= k)
+    for k, total in exact.items():
+        assert abs(total / 3 ** 5 - math.comb(5, k) / 3 ** (k - 1)) < 1e-12
+    occurrences = [dict(bits=b, users=k, patterns=p,
+                        expected_same_pattern_subsets={j: math.comb(k, j) / p ** (j - 1) for j in (2, 3, 4)})
+                   for b, k, p in ((12, 26, 64), (14, 26, 256), (100, 100, 8192))]
+    return dict(cases=cases, maximum_cube_distance_error=max_error, toy_rows=list(range(1, 7)),
+                toy_multiset_censuses=toy_census, toy_four_user_alias=[even, odd], source_occurrences=occurrences,
+                pattern_covered_crc=pattern_crc_checks(),
+                scope='Exact structured identities; finite IID pair-difference audit; no mixed-pattern or noisy guarantee')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--crc-geometry-only", action="store_true")
+    parser.add_argument("--higher-order-only", action="store_true")
     args = parser.parse_args()
     start = time.monotonic()
+    if args.crc_geometry_only or args.higher_order_only:
+        if args.crc_geometry_only and args.higher_order_only:
+            parser.error("Select one targeted geometry audit.")
+        result = crc_geometry_checks() if args.crc_geometry_only else higher_order_geometry_checks()
+        result['seconds'] = time.monotonic() - start
+        output = json.dumps(result, indent=2, allow_nan=False) + "\n"
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output)
+        print(output, end='')
+        return
     code = PolarCode(6, 32, 8)
     generator = code.encode(np.eye(6, dtype=np.uint8)).T
     keys = list(map(int, generator @ (1 << np.arange(5, -1, -1))))

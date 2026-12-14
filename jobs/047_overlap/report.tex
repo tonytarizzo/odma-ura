@@ -1,0 +1,685 @@
+\documentclass[10pt,a4paper]{article}
+\newcommand{\ReportShortTitle}{Placement, cancellation and pair recovery}
+\input{docs/reports/report_style.tex}
+\newcommand{\E}{\mathbb E}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\linebreakbar}{\par\noindent{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\subhead}[1]{\par\smallskip\lead{#1}\par}
+\newcommand{\xor}{\mathbin{\oplus}}
+\raggedbottom
+\begin{document}
+{\small\color{muted}JOB 047 \quad / \quad RESEARCH NOTE \hfill 13 December 2026}\par
+{\LARGE\bfseries What stops DEC-38 from finding\\[2pt]the last weak reports?}\par
+{\large Unknown activity, interference and exact ambiguities in ODMA--polar URA}
+\linebreakbar
+When a strong report is recovered, subtracting it makes other reports easier to find.
+But partway through a frame, DEC-38 drops its detailed model of where the other users
+might be transmitting. We kept that information for longer and changed how the receiver
+treats the most likely interfering signal on each chip. The transmitter stayed exactly as in Job 045.
+
+\subhead{At 250 active users, on the same 24 fresh frames}
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+$E_b/N_0=2.50$ dB & Missed & Miss \% & False \% & Mean / p95 s\\
+\midrule
+DEC-38, energy estimate &879 &14.65&0.763&9.65 / 12.11\\
+DEC-38, six more search slots &791&13.18&0.816&10.09 / 12.96\\
+\textbf{Revised receiver, same six slots} &\textbf{331}&\textbf{5.52}&\textbf{0.695}&9.34 / 12.60\\
+\bottomrule
+\end{tabular}
+\end{center}
+All three estimated the load and returned fitted counts. There were 6,000 transmitted copies.
+The last two produced 39 extras each. The fraction of false outputs fell because more correct
+messages were returned. The paired reduction in misses was 7.67 percentage points
+(95\% frame bootstrap interval 3.73 to 11.95). The revised receiver beat the second row
+on 17 of 24 frames. Both had the same load estimate, off by 3.83 users on average.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Power class & Sent & DEC-38 $+6$ misses & Revised misses & Recovered difference\\
+\midrule
+Weak &1,973&708&282&426\\
+Middle &2,018&63&29&34\\
+Strong &2,009&20&20&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\lead{What this buys.} Weak-class risk fell from 35.9\% to 14.3\%. A single difficult frame
+still cost the revised receiver 80 misses. Its overall 5.52\% exceeds our 5\% target.
+At 2.60 dB on a separate panel it missed 1.92\% versus 5.65\% for the best of three
+DEC-38 controls there. The evidence supports a fixed-energy gain. It cannot establish the
+required 0.30 dB energy saving (Section 4).
+
+\lead{What the mathematics explains.} The same pairwise overlaps can hide different
+chances of finding clean chips (Sections 5--6). Separately, some pairs of reports yield
+exactly the same sum, even without noise. We bound how far those sums can be separated
+for a given change in waveform, and give an explicit construction (Sections 7--9).
+These exact ambiguities are too rare to explain the improvement above. The final sections
+show how to recover even repeated messages at very high SNR and give the limits of that result.
+\newpage
+
+\section{Where the familiar DEC-38 sits}
+\lead{Sparse traffic at 3.30 dB.} Giving the receiver the true number of users changes the problem.
+Here are the actual missed fractions on the same 50 frames per load used for Job 046.
+The true-count rows give DEC-38 a piece of information the operational receivers must infer.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& &\multicolumn{4}{c}{Missed copies at each load (\%)}\\
+\cmidrule(lr){3-6}
+Transmitter & Receiver & 1 & 2 & 4 & 10\\
+\midrule
+Job 045 & True count, complete DEC-38 &0&0&0&0.2\\
+& Energy estimate, fitted DEC-38 &78&29&11&6.4\\
+& Scan and energy $+6$, fitted &0&0&0&0.2\\
+\midrule
+Job 046 & True count, complete DEC-38 &0&0&0&0.4\\
+& Pilot estimate, scalar DEC-38, fitted &80&39&12&7.4\\
+& Scan and class tracking, fitted &4&1&5.5&7.4\\
+& Scan and class tracking $+6$, fitted &4&1&0.5&0.4\\
+\bottomrule
+\end{tabular}
+\end{center}
+At one user the usual total-energy gate discards many real transmissions. Testing individual
+placement energies first helps both transmitters. On Job 045 the scan with extra search
+matched the true-count action on every frame, including 50 idle frames. It missed just
+one of 850 active copies. The pilot transmitter missed two of 50 singletons even with the scan.
+
+At ten users Job 046 had 37 misses before increasing the search budget and two after.
+In every frame routed to the multiuser receiver the reduction equalled the previous budget
+shortfall. The margin also affects class allocation. The new row had one extra report
+(mean false fraction 0.18\%). All other rows had none. Every idle output was empty.
+With the bank loaded, the Job 046 margin raised mean time at ten users from 0.585 to 0.967 s.
+
+\subhead{High traffic at the same energy}
+On the first 40 fixed-dictionary examples from Job 046, 32 have 250 users. Take those
+same 8,000 reports for every row below. This is a retrospective check.
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Transmitter & Receiver & Missed & Miss \% & False \%\\
+\midrule
+Job 045 & True count, complete DEC-38 &74&0.925&0.603\\
+& Energy estimate, complete DEC-38 &114&1.425&0.525\\
+& Energy estimate, fitted DEC-38 &114&1.425&0.064\\
+Job 046 & True count, complete DEC-38 &95&1.188&0.592\\
+& Pilot estimate, scalar DEC-38, fitted &111&1.388&0.077\\
+& Class tracking, fitted &108&1.350&0.064\\
+\bottomrule
+\end{tabular}
+\end{center}
+Only six misses separate the two main blind fitted rows. The Job 046 result across all
+320 primary frames was 1.934\%. Both totals are useful only with their own denominators.
+For the new 2.50 dB comparison we returned to Job 045 and varied the dictionary from frame to frame.
+
+\lead{True-count reference for page 1.} On exactly the same 24 fresh frames at 2.50 dB,
+complete DEC-38 given $K$ missed 777 of 6,000 (12.95\%) and returned 104 extras
+(mean false fraction 2.03\%). Mean / p95 time was 8.81 / 12.96 s in a separate replay.
+This diagnoses the incumbent with extra information. The fairer comparison for the
+revised search is still the fitted blind $+6$ row on page 1.
+\newpage
+
+\section{What changes in the receiver}
+A device draws 100 independent fair bits. Fourteen choose one of $P=16{,}384$ public masks.
+The last 86, with a 16-bit CRC, drive a length-256 polar encoder. The real BPSK signs
+occupy 256 distinct locations among $n=30{,}000$. The first sign is always positive.
+In the main study the prefix sets the packet energy to one of $(0.64,0.92,1.44)$
+divided by their population mean. No sample is reserved. Packet energy averages one,
+the maximum is $E=1.44003164\ldots$, and chip energy is at most $E/256$.
+
+\lead{Public information.} We observe $Y=\sum_i X_i+Z$ synchronously with unit gains
+and no feedback. At $b$ dB the real noise variance is $\sigma^2=1/(200\cdot10^{b/10})$.
+Only the encoder, $Y$, physical noise and $0\le K\le320$ reach the blind receiver.
+Define $q=\|\E X\|^2$. Invert the nonnegative branch of
+$\E\|Y\|^2-n\sigma^2=K+qK(K-1)$ after clipping negative excess to zero. Round and clip
+the estimate. A margin increases the subsequent search budget up to 320. It never forces
+that many outputs. The total-energy gate has idle probability at most 0.5\% before
+the optional scan of Section 4. The general estimation strategy has
+\href{https://arxiv.org/abs/2202.06365}{precedent in work on unknown user counts}.
+
+\subsection{Keep the placement evidence as interference falls}
+Let $h$ be the budget still available. DEC-38 ranks masks, asks for up to $h+5$ lists
+of size 128 and subtracts accepted candidates. It uses two placement updates and immediate
+subtraction while $1-(1-256/n)^{h-1}\ge1/2$. Below this threshold it switches to
+absolute-value ranking, scalar variance and batch subtraction.
+
+We retain both ranking passes at high load. From $h=16$ to 81 we use one soft pass
+and immediate subtraction. Below 16 the original batch rule returns. For each mask,
+a first-pass chip score is $\log\cosh(ay/v)-a^2/(2v)$ with
+$v=\sigma^2+(h-1)/n$ and amplitude $a$. Replace $\log\cosh$ by its argument for the fixed sign.
+To weight interference at a given site, omit the site's entire residue class modulo eight
+from the score and shift the logits so the weights sum to the IID expected number
+of occupied masks. At high load the second pass uses DEC-38's tagged moments.
+These weights are approximate. Later iterations reuse data and decisions.
+
+\subsection{Keep one discrete competitor}
+For $h\ge16$, remove the tested mask and already subtracted masks from the moments.
+A data chip with occupancy $\pi$ contributes variance $\pi a^2$. A positive fixed chip
+adds mean $\pi a$ and variance $\pi(1-\pi)a^2$. Among $4h$ leading masks, retain the
+top two data rivals by weighted power per site, then use the first still eligible one.
+For that rival remove its variance from the Gaussian remainder. With centred residual
+$u$, remaining variance $v$ and rival amplitude $r$, the chip likelihood is proportional to
+\[
+ f(u)=e^{-u^2/(2v)}\left[1-\pi+\pi e^{-r^2/(2v)}\cosh(ur/v)\right].
+\]
+Use $\log f(u-a)-\log f(u+a)$ for the polar input. For the first CRC-valid word require
+$\sum_j\log[f_j(u_j-x_j)/f_j(u_j)]\ge100\log 2-\log h_{\rm left}$ before subtraction.
+This treats a blank as the competitor and ignores search selection and code dependence.
+It is a heuristic. DEC-38 rollback, continuation and count fitting still run in full.
+The fitted action precedes forced support completion. All processing is charged.
+
+\lead{Computational cost.} Ranking uses $O(256P)$ chip visits per pass plus sorting.
+The mixture adds two site-index arrays and constant work per queried bit, without
+branching the list search over other users. Each initial round visits at most $h+5$
+masks and the limit is 30 rounds. On the page 1 comparison the revised receiver
+made 1,349 calls to SCL128 per frame on average versus 1,769 for DEC-38 with the
+same margin. The timing table also includes larger repair lists and the bank setup.
+These are local software timings, with no real-time deployment claim.
+\newpage
+\section{Which changes helped in development?}
+Each row used the same 16 source and noise seeds at 2.50 dB. The schedule had twelve
+250-user frames and two each at 249 and 251. We report the mean of the frame ratios,
+pooling these three loads here only. Every receiver estimates the load, without a margin
+in this table. First counts correct reports in round one. Clean counts correct consecutive
+reports before the first erroneous subtraction, or all initial-search reports if none is wrong.
+Native gives misses before the full DEC-38 repair sequence. The last three columns use the
+final fitted action and full elapsed time, including geometry.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Variant & First & Clean & Native & Miss \% & False \% & Mean s\\
+\midrule
+Original DEC-38 &44.0&80.3&58.3&21.05&0.73&9.62\\
+Independent slots &45.9&142.1&39.8&12.80&0.62&9.65\\
+Affine slots &45.6&84.4&52.5&14.41&0.51&10.36\\
+Split affine sweeps &47.9&84.5&56.6&18.53&0.57&10.55\\
+Bundled slots &29.3&49.2&88.1&32.03&1.92&14.07\\
+Aligned &40.4&100.5&52.4&16.95&0.61&10.32\\
+Complement &41.4&61.3&57.8&19.71&1.16&10.02\\
+\midrule
+Original, late soft pass &44.0&83.7&32.4&10.07&0.56&9.29\\
+Also keep a late discrete rival &44.0&83.6&29.8&9.20&0.49&9.13\\
+Same two changes, independent slots &45.9&148.2&20.8&5.78&0.30&8.24\\
+\midrule
+One pass throughout, Gaussian &27.3&62.0&55.1&19.94&0.82&9.23\\
+One pass throughout, discrete &29.8&74.6&47.4&16.60&1.16&9.46\\
+Restore high-load update, Gaussian &44.7&108.7&34.4&11.60&0.72&9.46\\
+Restore high-load update, discrete &48.0&127.6&25.1&7.92&0.66&8.44\\
+Also test against blank &48.0&130.1&24.4&7.62&0.59&8.47\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{The most informative control.} Changing only the later search cut the miss rate from
+21.05\% to 10.07\% with identical first rounds. This change combines ranking, interference
+variance and immediate cancellation. Keeping one discrete rival throughout, with the
+high-load update restored, reduced 11.60\% to 7.92\%. The blank test contributed only
+0.30 points in that comparison. The number of clean discoveries was unstable. On the fresh
+250-user test it actually fell from 94.2 to 86.7 with the revised receiver. Avoid using it
+as a substitute for final performance.
+
+\lead{Placement.} The six slot designs share the same constant locations and per-class
+site degrees. Each uses 208 slots of width 117 and 48 of width 118. The affine
+construction uses two sweeps of lines over $\F_{127}$ with spill into available bins.
+Splitting permutes the second sweep within each class. Bundling repeats assignments for
+up to eight slots. At the weak-only stage the standard deviation of clean chips on sampled
+tags was 19.14 for independent slots, 18.27 for split and 28.29 for bundled.
+Reducing this dispersion alone did not predict the best decoding result.
+
+\lead{Selection.} The independent bank looked useful in development. On 24 fresh frames
+at 250 users with the revised receiver and $+6$, it missed 5.77\% with 0.483\% false.
+The paired miss difference from the original bank was $+0.25$ points (95\% interval
+$-4.07$ to $5.08$). We retained the original transmitter.
+\newpage
+
+\section{How far does the receiver gain transfer?}
+Use 32 further seeds per energy with the same messages, dictionaries and scaled
+Gaussian samples across energies. The 24 frames at $K=250$ give the following
+mean percentages, shown as missed / false. DEC-38 has three fitted controls.
+The last column compares mean / p95 seconds for the $+12$ control and revised receiver.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+dB & DEC $+6$ & DEC $+12$ & Slots $+6$ & Revised $+6$ & Times, DEC and revised\\
+\midrule
+2.40&19.10 / 1.06&16.68 / 0.99&17.28 / 0.92&6.03 / 0.52&10.64 / 15.39,\quad 9.71 / 12.37\\
+2.60&7.18 / 0.40&5.65 / 0.41&6.40 / 0.37&1.92 / 0.20&8.65 / 11.66,\quad 7.59 / 9.72\\
+2.70&3.30 / 0.18&3.05 / 0.38&3.62 / 0.30&1.05 / 0.13&7.45 / 9.22,\quad 6.80 / 8.11\\
+\bottomrule
+\end{tabular}
+\end{center}
+Against the $+12$ arm, paired 95\% intervals for the reduction in missed percentage
+points are $[7.50,14.05]$, $[1.33,6.65]$ and $[0.30,4.32]$. This arm wins among
+controls on mean misses at each grid point. These intervals do not adjust for
+selection. No severe frame occurred on the original transmitter at 250 users in
+either fresh panel. Count and membership misses agreed. Load MAE was 3.46, 3.46
+and 3.38 with the original bank. At 200 users the revised receiver missed 3.00,
+1.50 and 1.25\% versus 5.00, 1.63 and 1.25\% for DEC $+12$. Four frames at each
+energy cannot settle the second-load comparison.
+
+\lead{Energy.} Require persistent misses $\le5\%$, false $\le2\%$ and idle alarms $\le1\%$.
+The control crossing lies in $(2.60,2.70]$ and the revised crossing in $(2.40,2.60]$
+on this grid. Keep the separate 2.50 dB sample out of the interpolation. In each bootstrap
+resample select the best fixed control by first persistent pass and subtract opposite bracket
+ends. The lower 2.5th percentile is $-0.20$ dB. The upper 97.5th percentile is open
+because the revised receiver already passes at 2.40 dB in 18.32\% of resamples.
+A 0.30 dB advantage is unproven.
+
+\subsection{One decision rule at low and high loads}
+Before the heavy branch compare $\|Y\|^2/\sigma^2$ with the upper $10^{-4}$ tail
+threshold of a noncentral $\chi^2_n$ with noncentrality $E/\sigma^2$. Above it, use the
+heavy branch. Below it, test the maximum of mask energies divided by $\sigma^2$ against
+the upper $10^{-4}/P$ tail threshold of $\chi^2_{256}$. Try SC and then SCL128 at the
+selected mask. Subtract a CRC-valid candidate and repeat at most 16 times.
+Stop when the test fails or no valid candidate is found. On idle, the heavy routing
+probability is at most $10^{-4}$ by stochastic ordering. A union bound for the first
+scan adds $10^{-4}$. Hence the idle alarm probability is at most 0.02\%, even with correlated masks.
+
+At 2.50 dB, 50 fresh frames per load on bank 4601000 gave the same error totals for
+both $+6$ receivers. The bank setup took 0.702 s once. Below are warm times for the
+revised receiver. There was one extra at four users and zero idle alarms.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Load & 0&1&2&4&10\\
+\midrule
+Missed / sent & --- &1/50&4/100&5/200&1/500\\
+False \% &---&0&0&0.40&0\\
+Load MAE &0&0.02&0.12&0.56&0.96\\
+Heavy routing \% &0&0&2&48&100\\
+Mean / p95 ms &8/12&16/21&41/31&466/935&1,046/1,237\\
+\bottomrule
+\end{tabular}
+\end{center}
+One heavy call raises the two-user mean above its p95. The energy estimates alone
+certify heavy routing on all paired high-load $+6$ examples. Their timings omit this single
+extra routing comparison. Neither sparse sweep establishes a uniform guarantee at intermediate loads.
+
+\lead{Measurement.} If $H$ true copies are matched and $L$ copies are returned, the active
+losses are $(K-H)/K$ and $(L-H)/\max(1,L)$, averaged separately over frames. Count a
+severe frame when at least half the copies are missed. The public estimate and output
+length serve different purposes. A frame bootstrap resamples whole paired frames
+10,000 times with percentile limits. Its intervals are descriptive at these sample sizes.
+Four overlapping workers and occasional verification jobs make elapsed times approximate.
+\newpage
+\section{What survives if every mask intersection is fixed?}
+Consider the incidence matrix $A$ whose rows are public masks. Knowing $AA^\top$
+gives the overlap of every labelled pair. It does not tell us whether two collisions
+on a tagged mask hit the same chip. We construct two banks with the same Gram
+matrix, per-class site degrees and constant-sign positions. The 255 varying polar
+signs are distinct nonconstant Walsh characters, so all class means and covariances
+also agree. These two banks use the pilot-free Job 045 powers.
+
+\subsection{An eight-site construction and its extremal property}
+Use six labels, the two-element subsets of $\{1,2,3,4\}$. Let $X$ contain their
+four-bit indicators and let $\bar X=1-X$. Within a group of eight sites choose
+one of the following assignments, replicating a label as often as needed.
+\[
+ A_{\rm aligned}=[X\ X],\qquad A_{\rm balanced}=[X\ \bar X].
+\]
+The second is called complement in the experiments. Give opposite labels the same
+multiplicity in each class. Every site then has the same class degrees.
+Complementing two two-subsets preserves their intersection. The two matrices agree
+in all row inner products. The bank partitions each four-slot block into these groups,
+keeping leftover sites fixed. It permutes labels independently within classes in each
+block. Of 255 data slots, 252 form 63 such blocks.
+
+\lead{Classification within a group.} Suppose the eight sites and these row inner products
+are fixed, with all six labels present. Identical labels must agree and opposite labels
+partition the sites. Each site therefore chooses one of each of three opposite pairs.
+Write its choices as $x\in\{0,1\}^3$. Each one- or two-coordinate marginal is uniform.
+In the Walsh expansion only the constant and triple interaction remain. The multiplicity
+of type $x$ must be
+\[
+                    1+\theta(-1)^{x_1+x_2+x_3},\qquad \theta\in\{-1,0,1\}.
+\]
+Integrality and nonnegativity give the last restriction. The middle choice is complement.
+The two extremes are the two orientations of aligned, up to site permutation.
+
+\subsection{A coupling that preserves the active labels}
+Suppose stronger classes have been removed perfectly. A clean site is one where no
+remaining rival is present. For the tagged label let $u,v$ be its clean counts under $X$
+and $\bar X$ respectively. Another copy of that label makes both zero. Opposite labels
+never touch it. Every other label meets the tag at one site of each half and thus marks
+a cell of a $2\times2$ table. Clean counts are empty rows and empty columns, so
+$|u-v|\le1$. Complement gives $u+v$. Aligned gives $2u$ or $2v$.
+
+Fix every active label. Independently and fairly orient each aligned group. If $m$ groups
+on the tag have unequal counts, then for the total clean counts
+\[
+        U_{\rm aligned}\ \overset{d}{=}\ U_{\rm balanced}+2\,{\rm Binomial}(m,1/2)-m .
+\]
+Thus complement minimizes every convex loss of the count in this symmetry class
+and removes exactly $m$ units of conditional variance. The same averaging holds under
+independent class permutations, invariant to flipping all labels in a group. This gives
+no pointwise ordering against one chosen orientation, or against other global banks.
+
+\lead{A concrete collision.} Tag the label $\{1,2\}$ and activate rivals $\{1,3\}$ and
+$\{1,4\}$. Both rivals hit site 1 in the first half, leaving site 2 free. After
+complementing, they hit different sites of the tag $\{3,4\}$ and leave none free.
+The two aligned orientations therefore give two or zero clean sites. Complement
+always gives one. Every pair of labels overlaps on exactly as many sites as before.
+\newpage
+
+\section{What the overlap result predicts for decoding}
+\subhead{How large is the change?}
+For one group, let $t_1,t_2,t_3$ give per-class multiplicities of one label from each
+opposite pair and $d=\sum_i t_i$. A tag is uniform in class $a$ of size $S_a$.
+A rival is one of $K-1$ independent prefixes. Only classes $b\le a$ remain.
+For two sites of codegree vector $r$ the number of class-$a$ tags on both is $r_a$,
+and avoiding their union has one-rival probability $1-\sum_{b\le a}(2d_b-r_b)/P$.
+Write
+\[
+ g_a(r)=r_a\bigg[1-\frac{1}{P}\sum_{b\le a}(2d_b-r_b)\bigg]^{K-1}.
+\]
+In the $4\times4$ cross-half block of aligned, four entries have codegree $d$ and
+four each have $t_i$. Complement replaces every $r$ by $d-r$. The reverse block
+doubles the difference. The diagonal blocks agree. Cross-group terms agree after
+orienting, by the coupling. Hence the expected variance reduction from this group is
+\[
+ \frac{8}{S_a}\bigg[g_a(d)+\sum_{i=1}^3\{g_a(t_i)-g_a(d-t_i)\}\bigg].
+\]
+Summing gives $5.437$, $8.602$ and $7.693$ chips squared at $K=250$ for weak,
+middle and strong tags. These are design averages. The tagged means are unchanged.
+
+\subsection{A decision problem where complement is optimal}
+An oracle gives the mask and erases every collided chip. Uniformly interleave the
+255 variable signs independently of the activity and binary hypotheses. For two
+equiprobable suffixes differing on $d_0$ signs, the exact mean error given $u$
+clean positions is $F(u)=\E f(J)$ where $f(j)=Q(\sqrt{\gamma j})$,
+$\gamma$ is chip energy divided by $\sigma^2$, $Q$ denotes normal upper tail,
+and $J\sim{\rm Hypergeom}(255,d_0,u)$. Expose two extra draws in random order.
+In the second forward difference only pairs of differing signs contribute, giving
+\[
+ \Delta^2F(u)=\frac{d_0(d_0-1)}{255\cdot254}\E\Delta^2 f(H),\qquad
+ H\sim{\rm Hypergeom}(253,d_0-2,u).
+\]
+It is strictly positive for $d_0\ge2$ and positive SNR by strict convexity of $f$.
+Consequently the risk is strictly smaller with complement whenever $m>0$.
+For a real distance-64 suffix pair, 1,024 draws per class at 2.50 dB give
+absolute mean reductions $2.7\cdot10^{-8}$, $8.1\cdot10^{-6}$ and $2.68\cdot10^{-4}$
+respectively, integrating orientations and interleaving exactly.
+
+\lead{The full suffix.} For uniform $u$-subsets $T$, the second difference of
+$\E_T I(S;Y_T)$ is $-\E I(Y_i;Y_j\mid Y_T)$ for two distinct remaining sites.
+This follows from the chain rule and conditional independence given suffix $S$,
+a form of \href{https://arxiv.org/pdf/1207.1394}{information submodularity}.
+It is strictly negative for $6\le u\le253$. Generator rows $31,63,\ldots,255$
+have rank seven and XOR to zero. For $i,j$ in this circuit, include the other six
+in $T$ and set extra observations to zero. The six nonzero soft means give a nonzero
+conditional product moment for the two remaining signs, each marginally fair.
+Continuity gives a positive-probability neighbourhood. Thus complement maximizes
+this information under the same symmetry. Real DEC-38 uses collided chips and knows
+neither the mask nor the erasures. Its development ordering went the other way.
+\newpage
+\section{Exact ambiguities and the cost of removing them}
+Let $X_0$ denote the two-region Job 046 transmitter on dictionary 4601000. For any
+replacement $X$ write $d_2(X)$ for the minimum Euclidean separation between distinct
+multisets of at most two complete reports per side, including the empty action and
+repeated reports. The separation compares the sums of transmitted vectors. Measure
+movement by $\delta(X)^2=\E_w\|X(w)-X_0(w)\|^2$ for a uniform 100-bit report $w$.
+
+\linebreakbar
+\lead{Stability theorem.} For $0<\Delta\le0.27142$, under the original mean, packet peak
+and chip peak constraints,
+\[
+ 0.31593\,\Delta\ \le\ \sup_{\delta(X)\le\Delta} d_2(X)\
+ \le\ \frac{2\Delta}{\sqrt{(1-2^{-27})(1-2^{-28})}}
+ < 2.000000012\,\Delta .
+\]
+The upper bound even allows changing the masks. The lower construction keeps every
+site and every polar sign. The order in $\Delta$ is sharp. The constants differ by a
+factor of about 6.33. Cancelling common terms gives the lower guarantee at any load
+whenever at most two unmatched reports remain on each side. Adding 248 common
+reports lifts the upper witness to two 250-user frames.
+\linebreakbar
+
+\subsection{Why a purely linear change cannot solve it}
+Fix a mask. Let $G_0$ be the actual $256\times86$ binary CRC--polar generator acting
+on a column suffix. For nonzero suffix differences $a,b$ whose codewords have disjoint
+support, $\{0,a\xor b\}$ and $\{a,b\}$ give the same sum of BPSK waveforms.
+The sets of zero-based input indices $\{8,34\}$ and $\{71,82\}$ supply an example.
+Fixed site powers and permutations preserve this identity. In general, given the
+difference $d$ of a pair, a second decomposition exists exactly when
+$\ker G_0[\{j:(G_0d)_j=0\}]$ has dimension at least two, for $d\ne0$.
+The equal-sign sites force the first suffix there. The other sites only fix the XOR.
+This is the \href{https://people.lids.mit.edu/yp/homepage/data/2021_ldpc_bac.pdf}{linear adder-channel ambiguity of Liva and Polyanskiy}.
+
+In fact every binary linear suffix encoder of this length and dimension with fixed
+site magnitudes has a collision. Rank deficiency suffices. Otherwise a radius-49
+Hamming ball has at least $\lceil 2^{-170}\sum_{j=0}^{49}\binom{256}{j}\rceil=107$
+codewords by averaging its centre. Translate the centre to zero. For $M$ words
+in the ball, summing $2s_j(M-s_j)$ over coordinate one-counts $s_j$ and using
+concavity gives average ordered distinct distance at most
+$2\cdot49(1-49/256)M/(M-1)<80$. Thus there is a nonzero word of weight at most
+79. Projecting the code onto that support leaves kernel dimension at least seven.
+Any nonzero kernel word provides the disjoint partner. This is a finite application
+of a classical ball bound to \href{https://arxiv.org/abs/2406.04034}{intersecting codes}.
+
+\lead{Is this common?} On 100,000 IID differences, ten passed the exact ambiguity test.
+The one-sided 99\% binomial upper limit is 0.00020144 conditional on sharing a prefix.
+At 250 users a union bound multiplies it by $\binom{250}2/P$, giving at most 0.0383\%
+of frames at this confidence. The claim covers this particular same-mask ambiguity.
+Noise and different-mask alternatives remain.
+\newpage
+
+\section{Bounding and attaining linear separation}
+\subsection{An upper bound for arbitrary redesigns}
+For $G_0$, the spaces $U,V$ of suffix changes supported on even and odd coded sites
+respectively have dimensions 27 and 28 by binary elimination. They intersect only in
+zero. Fix a prefix and a coset of $U\oplus V$. Write a suffix as $s+u+v$ in binary
+arithmetic. Each old chip is a function of $u$ alone or $v$ alone. Hence every
+rectangle of two distinct rows and two distinct columns has equal old diagonal sums.
+
+Write the vector displacement on this rectangle's table as $D(u,v)$.
+Draw $u,u',v,v'$ independently and uniformly in their spaces. Subtract the row
+and column means from $D$ and restore the grand mean to obtain $D_\perp$.
+This preserves
+\[
+  R=D(u,v)+D(u',v')-D(u,v')-D(u',v).
+\]
+All cross terms of the centred contrast have mean zero by conditioning on shared
+indices. Therefore $\E\|R\|^2=4\E\|D_\perp\|^2\le4\E\|D\|^2$. Average over the
+prefix and coset. Degenerate rectangles have zero contrast. The rest have norm at
+least $d_2(X)$ and probability $(1-2^{-27})(1-2^{-28})$. This proves the upper bound.
+
+\subsection{Carry a cubic checksum in the magnitudes}
+Identify the suffix $x$ with a field element in
+$\F_2[z]/(z^{86}+z^{21}+1)$. The executable checks irreducibility by repeated
+squaring, with gcd checks for divisors 2 and 43. Let $B$ be the $127\times86$
+matrix obtained by selecting 86 independent polar rows of length 128 with index
+weight at least three, transposing and deleting the last site. Compute
+\[
+     H(x)=(B x^3,\ \one\xor B x^3)
+\]
+where field elements are expanded to bits before applying $B$. Each $H$ has
+127 ones. For class energy $e$ in $(0.58632770,0.97371641,1.44003164)$
+using the exact Job 046 values, choose $0<t\le1$ and put
+\[
+ e'=(1-t)e+t,\qquad A=\sqrt e/16,\quad A'=\sqrt{e'}/16,\quad
+ h=\frac{E-1}{32\sqrt E},\quad \varepsilon=th,\qquad C=\sqrt{(A')^2-\varepsilon^2}.
+\]
+Keep the original polar signs. Use magnitude $A'$ on the first and last sites, and
+$C+\varepsilon(-1)^{H_j(x)}$ on the middle 254. Thus every packet has energy $e'$,
+the population mean stays one and the packet peak cannot rise.
+Concavity of the square root gives
+$C+\varepsilon\le\sqrt{E-t(E-1)}/16+t h\le\sqrt E/16$.
+The minimum of $C-\varepsilon$ over classes and $t$ is at an endpoint by concavity.
+It exceeds $4h$ and $C>5\varepsilon$ (also from the endpoints of $C-5th$).
+
+The exact squared displacement is $(\sqrt e-\sqrt{e'})^2+
+508A\varepsilon^2/(A'+C)$. Let $\ell=\min(e,1)$. Lower-bound $e'$ by $\ell$
+after rationalizing both differences. Then $\delta\le t\kappa$, where
+\[
+ \kappa^2=\E_e\left[
+ \frac{(e-1)^2}{(\sqrt e+\sqrt\ell)^2}+
+ \frac{508\sqrt{e/\ell}\,h^2}{1+\sqrt{1-256h^2/\ell}}\right],\qquad
+ \kappa=0.271421808\ldots
+\]
+The next section proves $d_2\ge2\sqrt{14}\,\varepsilon$. Set $t=\Delta/\kappa$
+to obtain the claimed coefficient.
+\newpage
+
+\section{Why every one- or two-report edit is separated}
+Write $G=G_0[1{:}255]$ for the 254 middle rows, with zero-based indexing and
+an excluded upper endpoint. Row $i$ of the length-$2^m$ polar transform is an
+evaluation vector of degree $m-\operatorname{wt}(i)$. A nonzero binary polynomial of
+degree at most $r$ has at least $2^{m-r}$ nonzero evaluations for multilinear form.
+Split on a variable. If the two slices differ, their XOR has degree at most $r-1$
+and gives the bound inductively. If equal, count twice. All information rows here have
+index weight at least four, so $G_0$ has distance at least 16. Site zero is fixed,
+giving distance at least 15 for $G$. The corresponding argument for $B$ gives
+distance at least seven, hence 14 for the repeated linear part of $H$.
+
+\subsection{Two reports on one mask}
+For a pair $x,y$ on one mask, let $d=x\xor y$. A middle-chip sum is
+\[
+   2\{ C(1-u)+\varepsilon(1-v)\},\quad
+   u=c_x+c_y,\quad v=(c_x\xor H_x)+(c_y\xor H_y),
+\]
+where $c$ is the polar bit and the displayed sums of bits are ordinary integers.
+The nine levels have spacing at least $2\varepsilon$ since $C>5\varepsilon$.
+If two pairs have different $d$, the parity of $u$ differs on at least 15 sites.
+For the same nonzero $d$, distinct unordered pairs have different cubic XOR.
+Indeed $x^3+(x+d)^3+d^3=dx(x+d)$ is binary linear in $x$ with kernel $\{0,d\}$.
+The auxiliary parity thus differs on at least 14 sites. For $d=0$ use the primary
+signs of the repeated suffix. Every case gives distance at least $2\sqrt{14}\varepsilon$.
+
+\subsection{Different masks, counts and common terms}
+For this bank all distinct masks overlap in at most 15 of their 255 data sites.
+With at most 14 overlaps, the private generator rows have full rank by distance 16.
+They cannot map a suffix to all ones, since adding the all-ones word stays in
+the same degree-four parent code and changes the fixed zero site. The complement
+would have weight at most 15. All 14 directed cases with overlap 15 pass both tests
+directly, in a scan of $16{,}384\cdot16{,}383$ ordered pairs.
+
+A mask used exactly once across both alternatives has at least $255-3\cdot15=210$
+private data sites of magnitude above $4h$. With two masks each used once per
+side, a changed payload differs on a private site by full rank. With a doubled
+mask against a different doubled mask, two signs must agree somewhere private
+by the all-ones test. Either gap exceeds $8h$. With only one mask, a single versus
+a double differs on each middle site by at least $C-3\varepsilon$. Against silence,
+use the full packet norm for a singleton and the class pilot for a double. These
+bounds cover the remaining cases and prove the theorem.
+
+\lead{An actual decoder for $K\le2$.} Under $\|Z\|_\infty<\varepsilon$ round the three
+pilots. Flag data above half the minimum middle magnitude in absolute value.
+Two distinct active masks have at least 240 flags each, outsiders at most 30.
+A doubled mask has strictly more flags than any rival by private agreement.
+Recover singletons from private signs and doubles by rounding the nine levels
+and solving for the XOR and cubic XOR. Verify by resynthesis. At $t=1$ the Gaussian
+union bound $2nQ(h/\sigma)$ is 0.00895 or less at 30 dB. No low-SNR guarantee follows.
+\newpage
+\section{A separate constructive decoder through 320 users}
+The continuous encoder above guards short edits. It gives no full-load decoding
+algorithm at the target energy. Here is a second transmitter that makes the algebra
+directly usable at high SNR. It spends one data site to reveal prefix multiplicities.
+The construction is intentionally easy to audit. Its quantization step is very small.
+
+\subsection{A prefix marker that overlaps data}
+Keep the three Job 046 class pilot sites and the first 254 data sites per mask.
+Assign each prefix one distinct marker site outside the pilots and its own data.
+The marker can coincide with other masks' data. Number classes $i=0,1,2$. With
+$c=Gx$ and $H$ as before, set
+\[
+ (q_0,q_1,q_2)=(27,26,20),\qquad (r_0,r_1,r_2)=(2,4,8),\qquad
+ D_i=1+4(255q_i^2+254r_i^2),\qquad \eta=(\E_i D_i)^{-1/2}.
+\]
+In units of $\eta=0.00124790038\ldots$ send $2q_i$ on the pilot, one on the marker
+and the following on data site $j$,
+\[
+ 2(-1)^{c_j}\{q_i+r_i(-1)^{H_j}\}
+   =2(q_i+r_i)-4T_j,\qquad T_j=q_i c_j+r_i(c_j\xor H_j).
+\]
+Balanced $H$ makes packet energies $\eta^2D_i=(1.16427,1.09908,0.73662)$,
+in this order. They average one. The largest chip energy times 256 is 1.43517.
+All 100 bits remain useful. Each user occupies exactly 256 locations.
+
+\lead{Integer recovery.} Round $Y/\eta$ componentwise. Suppose rounding is exact.
+The three pilots then give class totals. The received marker values modulo two
+give the parity of every prefix count. Subtract the baseline $2(q_i+r_i)$ on data
+sites for each odd prefix, temporarily. Reading markers modulo four now gives each
+true count modulo four, because the remaining baseline terms are even multiples of
+even numbers. Reject a residue above two. Comparing residue totals with the pilots
+detects every wrap, since wrapping only reduces a count. Thus the receiver learns
+the exact multiplicities or rejects. Subtract markers and pilots, remove from the
+full data baseline and divide by four to get the sums of $T$.
+
+\subsection{Solve by binary rank and cancellation}
+Block all double masks for now. In class $i=0,1,2$ in order, try each remaining
+single on sites used by no other unresolved single of that class and no double.
+Later classes may still overlap. Their $T$ is a multiple of $2^{i+1}$, while
+$q_i/2^i$ is odd and $r_i=2^{i+1}$. Bit $i$ gives that user's primary sign bit.
+If the restricted $G$ has rank 86, solve, regenerate $T$, subtract and repeat.
+
+For each double take sites private among doubles, requiring full ranks of $G$ and
+the repeated $B$ on these sites before any double removal. The nine values
+$q_i u+r_i v$ with $u,v\in\{0,1,2\}$ are distinct since $q_i>2r_i$.
+Read the parity of $u$ and the XOR of the parities of $u,v$. Solve for $d$ and the
+cubic XOR. For $d=0$ solve the original signs $u/2$ for the repeated word.
+Otherwise use the rank-85 derivative in Section 9. The two solutions give the same
+unordered pair. Demand zero residual. On any failure return an empty list.
+\newpage
+
+\section{How strong is the high-SNR certificate?}
+\lead{Deterministic implication.} The certificate tests prefix multiplicity at most two,
+successful single peeling and both private ranks for each double. Whenever it passes
+and the rounding is correct, the preceding decoder recovers \emph{every} suffix
+assignment on those prefixes. If rounding is exact, it never emits a false copy,
+including on certificate failure. All rank tests are polynomial in the fixed matrix
+sizes. Each successful peeling pass removes at least one prefix. There is no search
+through the $2^{86}$ suffix space.
+
+\lead{Why testing 320 covers smaller loads.} Delete reports from a passing multiset.
+Keep the old order for surviving singles in each class. A double reduced to a single
+can be deferred to the end of its class, since it was previously blocked throughout.
+It then has at least its original private rows among doubles. Surviving doubles
+have at least their old rows. Greedy removal cannot hurt other ranks. This proves
+heredity of success including the multiplicity test. Couple every smaller load to
+the first $K$ reports of an unconditioned 320-user draw. We only condition to
+estimate the rank failure at the upper endpoint.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Ylr@{}}
+\toprule
+Failure event & Calculation & Upper probability\\
+\midrule
+A prefix occurs three times or more & $\binom{320}3/P^2$ & 0.020155\\
+Rank test fails given no triples & $1-0.01^{1/1024}$ & 0.004488\\
+Rounding error anywhere at 56 dB & $2nQ(\eta/(2\sigma))$ & 0.000775\\
+\midrule
+Any frame failure, $0\le K\le320$ & Sum before rounding & 0.025417\\
+\bottomrule
+\end{tabularx}
+\end{center}
+All 1,024 fresh conditional prefix draws passed. The second line is the one-sided
+exact binomial 99\% upper limit for zero failures. The combined bound has this
+confidence over the rank sample on one fixed bank. The other two lines are analytic
+union bounds. Mean missed fraction is at most 2.542\% at this confidence for active
+frames. Both mean false fraction and idle alarm probability are at most 0.0775\%
+from rounding alone. Arbitrary 320-user multisets are outside this guarantee.
+
+Seven noisy implementation checks at $K=0,1,200,249,250,251,320$ all recovered
+every report. The five heavy frames each had two double prefixes and took about
+0.17--0.20 s per solve with the public bank loaded. These fixtures overlap development
+seeds. They test implementation, independently of the 1,024-draw prefix experiment.
+
+\subhead{How this relates to earlier work}
+The practical reference is the local DEC-38 implementation with the power profile
+inspired by \href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content}{Özates, Kazemi and Duman}.
+Selective treatment of \href{https://buehrer.ece.vt.edu/content/dam/buehrer_ece_vt_edu/papers/Jakubisin2015_MILCOM_CoChannel.pdf}{strong interferers},
+\href{https://arxiv.org/abs/1401.1626}{erasure peeling},
+\href{https://arxiv.org/abs/1409.6902}{signature recovery},
+\href{https://people.lids.mit.edu/yp/homepage/data/isit17_maclattice.pdf}{lattice and BCH decoding},
+\href{https://arxiv.org/abs/2411.12911}{APN graphs} and
+\href{https://upcommons.upc.edu/server/api/core/bitstreams/81a1a6cf-2aad-4d7b-b65c-85208c2c3615/content}{noisy adder signatures}
+all have precedents. The results worth scrutinizing here are the fixed-Gram coupling,
+the displacement bounds for the actual polar bank and the marker plus rank construction.
+Priority remains open. The ledger in \path{jobs/047_overlap/README.md} gives the
+protocol, audit scripts and limitations. The mathematics meets the separate stopping
+criterion. The energy target remains open.
+\end{document}

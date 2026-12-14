@@ -40,10 +40,17 @@ docs/*
 !docs/logs/
 docs/logs/*
 !docs/logs/POLAR_TRACTABILITY_LOG.md
+!docs/logs/POLAR_DECODING_RESEARCH_LOG.md
+!docs/logs/POLAR_APPROXIMATION_LOG.md
+!docs/logs/POLAR_DECODER_DESIGN_LOG.md
 !docs/PUPE_METRIC.md
 !docs/archive/
 docs/archive/*
 !docs/archive/conditioned_inference_brief.md
+!docs/archive/polar_reference/
+docs/archive/polar_reference/*
+!docs/archive/polar_reference/*.tex
+!docs/archive/polar_reference/*.pdf
 !docs/archive/paper_outline/
 docs/archive/paper_outline/*
 !docs/archive/paper_outline/main.tex

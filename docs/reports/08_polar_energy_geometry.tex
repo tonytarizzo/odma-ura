@@ -7,13 +7,24 @@
 \begin{document}
 {\LARGE\bfseries Encoder geometry and multiuser sum design}\par
 {\large Polar/CRC signatures, placement, energy and matched comparisons}\par
-{\color{muted}30 October 2026 --- Encoder algebra; companion to the exact inference in Report 7}
+{\color{muted}Updated 23 November 2026 --- Encoder geometry, source-weighted sum design and the B100 energy comparison}
 
 \textbf{Result to explain.} With unchanged full-alphabet D2, learned symbol energies bring ODMA--polar close to
 fixed dense codebooks. Full-grid mean PUPE at $B=12/14$ is $0.17116/0.28776$, versus fixed polar
 $0.18346/0.29620$ and dense $0.17290/0.28526$. These are three-seed, distinct-message means, not an equivalence proof.
 We derive the balancing correction, identify the structure it cannot remove, and distinguish a geometric certificate
 from a decoding claim. No new receiver or production training is introduced here.
+
+\textbf{How to read the result.} Balancing makes resource energy more even; it is not an optimal-PUPE
+proof. A three-row repair changes the six-bit fixture's sum geometry and is the selected fixture
+variant, but its finite matched performance advantage is uncertain. The larger CRC16 generators
+checked here have no duplicate rows for that particular repair to replace. Decoder comparisons
+continue on the original balanced encoder, so results from the two designs must be labeled separately.
+The targeted follow-up in Section~\ref{sec:crc-sum-design} derives a support-intersection distance
+and a fixed-parent obstruction to removing all pair aliases by changing CRC16 alone. It also separates
+when a check becomes useful to search from which complete waveforms the check permits.
+The higher-order extension separates worst-case ambiguity from its source frequency. Section~\ref{sec:energy-transfer}
+compares flat and balanced chip energies on three complete B100 receiver outputs.
 
 \section{The encoder and its exact second moment}
 Split $w=(p,v)$ into $B_p$ placement bits and $B_c$ coded-payload bits. Put $P=2^{B_p}$, $V=2^{B_c}$ and $M=PV$.
@@ -350,7 +361,7 @@ $4(\sqrt x-\sqrt{1-x})^2$, zero only at $x=1/2$. Thus energy can change a mixed-
 even though positive energy cannot change a fixed-pattern alias. In general, cross terms
 $2\langle S_pD_pH z_p,S_qD_qH z_q\rangle$ can reinforce or cancel the within-pattern distances.
 
-\subsection{Design criterion and next decision}
+\subsection{Design criterion and the matched comparison}
 For fixed rows and placements, protect a declared set of nonzero same-pattern count contrasts with
 constraints $\sum_i e_{p,i}(H z)_i^2\geq t$, alongside unit pattern energy, optional resource balancing
 and an explicit positive energy floor. Maximizing $t$ is then a linear program. Including an exact
@@ -358,21 +369,41 @@ alias forces $t=0$, correctly exposing the need to change rows rather than energ
 discovery and separation oracle may be exponential; a finite contrast list certifies only that list.
 Full mixed-pattern distances are not linear in these energies because of the amplitude cross terms.
 
-The next discriminating comparison should retain the reference, compare its three-row replacement
-under matched physical scoring, and measure source-weighted near competitors and proposal coverage.
-It must include mixed patterns, fixed $b,n,K$, equal total power and charged receiver work. Report 7's
-source-frequency bounds make the recorded exact four-user witnesses too rare to justify a broad
-PUPE campaign on their removal alone. CRC changes, placement changes and auxiliary energy must be
-separate controls. Report 11 gives a count-preserving affine operation for the reference and explains
-why arbitrary sparse-Fourier measurements are not available for free.
+Job038 compares original and repaired signatures under uniform and balanced energy, using the same
+full-alphabet D2 architecture and matched calibration. Dense controls occupy all 256 coordinates,
+whereas sparse/polar controls occupy 32; channel length and power match, occupied-resource count
+does not. The experiment index owns the full contract. Report 7's source-frequency bounds make the
+recorded exact four-user witnesses too rare to infer a broad PUPE improvement from their removal alone.
 
-Job038 retains the four fixed-resource arms: original/repaired signatures crossed with
-uniform/balanced energy. Its primary comparison now uses the same full-alphabet D2 architecture for
-all arms, adding frozen and learned dense/sparse controls from Job032 and learned symbol energies
-from Job034. Each uses its matched calibration; repaired arms receive new calibration under the
-same training protocol. Dense occupies all 256 coordinates, whereas sparse/polar occupy 32: channel
-length and power match, occupied-resource count does not. The stable labels and complete experiment
-contract are in the experiment index. No new decoder is introduced.
+\textbf{Paper-sized structural check.} For the repository's CRC16 mother-code implementation, using
+the 5G reliability ordering without NR interleaving or rate matching, the $b=88$ and $b=87$ generators
+at $N_c=512$ each have 512 distinct rows. Thus the three-duplicate repair used at $b=6$ has nothing
+to replace. This calculation encodes only the $b$ unit payload vectors, not the $2^b$ payload alphabet;
+64 independently generated payloads per size agree with the resulting binary generator. The precise
+5G transport chain and placement bank used by the published paper are not established by this check.
+
+Distinct rows nevertheless do not remove same-pattern pair aliases. In the $b=88$ generator, let
+$d$ be the unit vector at payload index 19 and let $u$ have ones at indices 3, 10, 75 and 83
+(zero-based). Direct encoding verifies that the four distinct payloads $\{0,d\}$ and
+$\{u,u+d\}$ have equal BPSK sums. The rows $g$ with $g\cdot d=0$ have binary rank 54, so the
+nullspace has dimension 34. More generally, every $u$ in this nullspace produces the same two-user
+sum as $\{0,d\}$; the quotient by $\langle d\rangle$ gives $2^{33}$ distinct unordered pairs in
+this class. One changed generator row can raise the rank by at most one. Consequently at least
+33 row replacements are necessary to eliminate \emph{all} same-pattern pair aliases of this particular
+difference, since that requires rank 87; three changes can separate individual pairs but not the
+whole class. This is a scoped lower bound for this generator and difference, not a lower bound for
+arbitrary codes or a PUPE estimate. Uniform IID payloads make any specified difference rare, and
+mixed-pattern sums require separate analysis.
+
+Balancing remains a separate sparse calculation. As an illustrative Gaussian-channel support bank,
+draw each 512-element pattern uniformly without replacement from 30000 positions, using NumPy seed
+3201. At $P=4096$ and $8192$, the existing KL iteration reaches maximum relative resource error
+below $10^{-9}$ in five iterations, with unit energy per pattern and strictly positive energies.
+Each iteration costs $O(PN_c+n)$ and the explicit support and energies cost $O(PN_c+n)$ memory.
+These generated banks are examples, not the paper's actual patterns; convergence and positive
+feasibility are not guaranteed for an arbitrary bank. With uniform patterns and payloads, distinct
+generator rows and exact feasible balancing imply the tight-frame result above. This is still not
+an optimal-PUPE claim, and the paper's fading/pilot and unequal-power cases need their own accounting.
 
 Historical encoder/decoder checkpoints are reevaluated under the current IID count loss. Their
 float32 columns are explicitly unit-normalized in float64; the small rescaling and original training
@@ -380,7 +411,14 @@ cost are recorded. The comparison therefore does not reuse old IID membership sc
 floating-point replay. Joint historical training also optimized the encoder, whereas the repair is
 fixed before D2 calibration. Common receiver architecture is a useful control, not a proof that the
 Bayes-optimal encoder ordering is the same. Distinct-message training versus IID evaluation remains
-common to all arms. There is no measured repair PUPE result yet.
+common to all arms. All 54 rows have now returned. At $B=14,K=26$, repair with balanced energy gives
+count-PUPE $39.704\%$ and $8.353\%$ at 4 and 10\,dB, versus $40.775\%$ and $9.315\%$ for the
+balanced reference, and $43.219\%$ and $14.253\%$ for learned dense. Each cell uses three paired seeds
+and 128 IID frames per seed. The seed-level confidence intervals for repair minus balanced reference
+include zero at both points; the learned-dense comparison is exploratory among multiple comparisons.
+On 1 November the user selected repair plus balanced energy as the preferred encoder for this fixture
+and closed broad encoder searches. This research decision does not change the reported uncertainty or
+establish universal PUPE or polar optimality. The original balanced encoder remains the decoder-comparison reference.
 
 A separate two-slot diagnostic reveals outside users and both patterns, then evaluates the exact IID
 payload-pair posterior and count decision over $64^2$ ordered pairs. It includes mixed-pattern overlap
@@ -396,7 +434,267 @@ Gaussian, and the encoder has fixed per-message energy and overlapping placement
 do not imply the present PUPE claims. The finite repair and balancing counterexample are the results
 established here; their broader novelty remains open.
 
-\section{Equivalence and next decisions}
+\section{Working backward from the posterior: CRC and higher-order sum geometry}
+\label{sec:crc-sum-design}
+\evidence{Exact identities and finite generator certificates, 4--5 November. No new decoder curve or encoder adoption.}
+
+\subsection{Every encoder stage is already in the physical objective}
+Write $R\in\GF(2)^{(b+c)\times b}$ for the payload-to-payload/CRC map, $J$ for insertion
+into the fixed unfrozen polar-input positions and $T$ for the polar transform, in column convention.
+Then $L=TJR$ in \eqref{eq:encoder}. An input interleaver inserts a permutation between $J$ and $R$.
+Placement and amplitudes are the separate matrices $S_p,D_p$. Frozen positions therefore belong
+to the length-$N_c$ polar input, not to the unoccupied coordinates of the length-$n$ ODMA frame.
+Changing any of these stages changes the corresponding factor; the exact posterior never discards it.
+The Gaussian continuation and other receiver approximations can nevertheless discard dependencies
+generated by those factors.
+
+For complete counts $a,a'$ of the same total, \eqref{eq:binary-odds} makes the design target explicit:
+the waveform contrast $\Phi(a-a')$ controls distinguishability, alongside source odds and the count loss.
+For a supplied set of contrasts, single-user Hamming distance or frame potential
+is not a substitute for their actual sum distances. The objective depends on how many alternatives
+occur and their source/observation weights as well as distance. A finite confusion list can therefore
+guide a redesign, but certifies only that list. Discovering the important contrasts is itself work.
+
+\subsection{A weighted intersection identity and its classical coding connection}
+Let $x=L\alpha$ and $z=L\beta$ be two binary codewords, with $\alpha,\beta$ nonzero and distinct.
+For any payload translation $v$, consider the two same-pattern pairs
+$\{v,v\oplus\alpha\oplus\beta\}$ and $\{v\oplus\alpha,v\oplus\beta\}$.
+At symbol $i$, direct evaluation of the four binary possibilities gives
+\begin{align}
+ &b_i(v)+b_i(v\oplus\alpha\oplus\beta)-b_i(v\oplus\alpha)-b_i(v\oplus\beta)
+       =4b_i(v)x_i z_i,\\
+ &\boxed{\left\|\phi(p,v)+\phi(p,v\oplus\alpha\oplus\beta)
+       -\phi(p,v\oplus\alpha)-\phi(p,v\oplus\beta)\right\|^2
+       =16\sum_i e_{p,i}x_i z_i.}
+ \label{eq:intersection-distance}
+\end{align}
+Thus the weighted overlap of the \emph{binary codeword supports} controls this family of competing
+two-user sums. It is not the overlap of two ODMA patterns. If the two supports are disjoint, the pairs
+are exactly indistinguishable for every positive energy profile on the same pattern. Small weighted
+intersection gives near competitors even when the individual codewords have large weight.
+
+For an injective binary linear encoder, this gives a complete criterion for \emph{exact} same-pattern
+pair uniqueness: every two nonzero binary codewords must have intersecting supports. To see the converse,
+an equality of two BPSK pair sums is an equality of their integer binary sums. Reducing modulo two
+and using injectivity shows that the four payloads have XOR zero. Translate by one of them to obtain
+exactly the quartet above. A nontrivial equality therefore supplies two distinct nonzero codewords
+with disjoint supports. Repeated-message pairs introduce no exception. This characterization does
+not say that the smallest \emph{nonzero} distance over all pair comparisons lies in the quartet family.
+
+Such binary linear codes are classical \emph{intersecting codes}, equivalently binary minimal codes;
+see Cohen, Mesnager and Patey~\cite{minimal}. The connection is a useful design vocabulary, not a
+novelty claim. It supplies a two-user gate, not a guarantee for three or more users, mixed placements,
+AWGN robustness or efficient decoding. Report 7 already gives a pair-injective code with a triple alias.
+
+\subsection{Why a different CRC16 cannot remove every pair alias in the current large parent}
+Let $\mathcal C_0\subseteq\GF(2)^{N_c}$ be the polar parent code with all $q=b+c$ selected
+input positions free, before imposing the $c$ outer checks. A full-rank linear CRC/precoder selects
+a dimension-$b$ subcode $\mathcal C\subseteq\mathcal C_0$ of codimension $c$.
+For a coordinate set $A$, define the shortened subcode
+\[
+ \mathcal U_A=\{x\in\mathcal C_0:\supp(x)\subseteq A\},\qquad s_A=\dim\mathcal U_A.
+\]
+If $G_0$ is a full-row-rank generator of $\mathcal C_0$, elementary elimination gives
+\begin{equation}
+ s_A=q-\operatorname{rank}_{\GF(2)}(G_0[:,A^c]),\qquad
+ \dim(\mathcal C\cap\mathcal U_A)\geq s_A-c.
+ \label{eq:shortened-crc-bound}
+\end{equation}
+The second inequality follows by restricting the $c$ check equations to $\mathcal U_A$:
+at most $c$ independent dimensions can be removed. If disjoint $A,B$ both have $s_A,s_B>c$,
+every permitted subcode contains a nonzero word supported on each. These words are disjoint, so
+\eqref{eq:intersection-distance} proves an unavoidable pair alias for this fixed parent and check budget.
+
+For the repository transform without bit reversal, use even and odd coded-coordinate indices.
+The checked dimensions are
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+Payload $b$ & $N_c$ & Checks $c$ & Parent $q$ & Parent even/odd & Current CRC even/odd\\\midrule
+6 & 32 & 8 & 14 & 5 / 5 & 0 / 0\\
+87 & 512 & 16 & 103 & 42 / 42 & 26 / 27\\
+88 & 512 & 16 & 104 & 42 / 42 & 26 / 27\\\bottomrule
+\end{tabular}
+\end{center}
+In both large configurations, any sixteen linear checks leave at least $42-16=26$ dimensions
+on each side. Hence changing the CRC polynomial, replacing it by another full-rank sixteen-check
+linear precoder, or permuting payload/CRC inputs within these same unfrozen positions cannot make
+all same-pattern pair sums unique. This is stronger than failure of one tested CRC polynomial.
+For the fixed 103-dimensional parent, this obstruction alone requires at least 42 checks, and hence
+at most 61 payload dimensions, before it becomes inconclusive. Forty-two checks are not asserted sufficient.
+The small-code bound is inconclusive, consistent with its separately verified pair uniqueness.
+
+This statement holds with the current parent frozen mask and mother length. Changing that mask,
+adding data-dependent formerly frozen positions, or using a nonlinear outer construction can leave
+its premises. A common output permutation merely moves the disjoint supports; positive energy
+changes cannot remove their equality. Puncturing or repeating coordinates cannot distinguish sums
+that were already equal before that operation. Such changes can still alter noisy distances,
+decoder work or mixed-pattern behavior. The existence and size of shortened subcodes alone do not
+give a source-averaged PUPE lower bound; a specified difference remains rare under a large uniform alphabet.
+
+\textbf{Independent checks and cost.} The effective generator is formed with $b$ basis encodings,
+and the parent with $b+c$ basis transforms. Integer-bitmask elimination and separate dense binary
+elimination agree for every coordinate-bit split at all three sizes. Nullspace vectors are re-encoded
+through the original encoder to verify the support restrictions and explicit equal pair sums.
+Ninety-six randomly translated, positive-energy quartets verify \eqref{eq:intersection-distance};
+thirteen small exhaustive multiset-pair censuses verify both directions of the intersecting criterion.
+No $2^{87}$ or $2^{88}$ alphabet is formed. A supplied split requires polynomial elimination and
+$O(N_c(b+c))$ binary storage; searching all coordinate partitions or all competing sums remains separate.
+The reproducible entry point is \path{tests/polar_sum_geometry_checks.py} with
+\texttt{--crc-geometry-only}; the experiment bank owns its command and generated evidence.
+
+\subsection{Higher-order intersections: an explicit family beyond pairs}
+Let $\alpha_1,\ldots,\alpha_r$ be independent payload directions, $x_j=L\alpha_j$, and
+split the $2^r$ payloads $v\oplus\bigoplus_{j\in A}\alpha_j$ according to whether $|A|$ is even or odd.
+Each side contains $2^{r-1}$ different messages on the same pattern. Their signed sum difference is
+\begin{align}
+ \Delta_{r,i}
+ &=b_i(v)\prod_{j=1}^r\big(1-(-1)^{x_{j,i}}\big)
+   =2^r b_i(v)\prod_{j=1}^r x_{j,i},\\
+ &\boxed{\|S_pD_p\Delta_r\|^2
+ =4^r\sum_i e_{p,i}\prod_{j=1}^r x_{j,i}.}
+ \label{eq:higher-intersection}
+\end{align}
+Expanding the product gives the alternating subset sum, proving the identity coordinate by coordinate.
+For $r=2$ it is \eqref{eq:intersection-distance}; for $r=3$ it compares four messages with four others
+and depends on the \emph{triple} support intersection. Nonempty pairwise intersections do not imply
+a nonempty triple intersection. This is a structured family of contrasts, not a characterization
+of all $k$-user aliases or their minimum nonzero distances. It is also the character-coset identity
+\eqref{eq:flat-distance} in a different basis: the even subsets form an $(r-1)$-dimensional subspace.
+The equivalence is algebraic, not a new-code or novelty claim.
+
+An exhaustive three-bit example makes the distinction concrete. Observe the six characters with
+binary row labels $001,010,011,100,101,110$, omitting $111$. All 36 two-message and all 120
+three-message multisets have different sums, yet
+\[
+ \{000,011,101,110\}\quad\hbox{and}\quad\{001,010,100,111\}
+\]
+have equal sums. Among 330 four-message multisets there are 329 sums, with exactly this ambiguous pair.
+The construction is a small binary linear example, not a replacement polar/CRC encoder. It proves that
+even three-user uniqueness need not extend to four users. A new parity row touching a missing
+intersection can distinguish a supplied contrast; allocating energy to existing zero-intersection
+rows cannot. Deleting other rows or reallocating their energy can damage other comparisons.
+
+\subsection{Source frequency is a necessary companion to an ambiguity certificate}
+If $K$ users independently choose uniform patterns from $P$ possibilities, let $N_j$ count the
+unordered $j$-user subsets whose members all choose the same pattern. Indicator summation gives
+\begin{equation}
+ \E N_j=\binom Kj P^{1-j},\qquad
+ \Pr(\text{some pattern has occupancy at least }j)\leq\min(1,\E N_j).
+ \label{eq:pattern-subset-frequency}
+\end{equation}
+This counts source events, not decoding errors or competing hypotheses. The values are
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$B$ & $K$ & $P$ & $\E N_2$ & $\E N_3$ & $\E N_4$\\\midrule
+12 & 26 & 64 & 5.078125 & 0.634766 & 0.057030\\
+14 & 26 & 256 & 1.269531 & 0.039673 & 0.000891\\
+100 & 100 & 8192 & 0.604248 & 0.002410 & $7.133\,10^{-6}$\\\bottomrule
+\end{tabular}
+\end{center}
+Consequently, eliminating every exact four-versus-four alias wholly inside one pattern cannot by
+itself explain a large B100 improvement through those transmitted alias events. The bound is for
+\emph{any} occupancy-four event, before imposing the further payload structure of a particular alias.
+It does not bound the effect of noisy false hypotheses containing four users on an incorrect pattern,
+nor mixed-pattern or near-sum confusion. Distinct random supports of size 512 in a frame of length 30000
+still overlap in $512^2/30000\simeq8.74$ coordinates on average. Rare identical patterns therefore do
+not justify independent-user decoding.
+
+Report 7's pair-rank criterion provides a complementary audit without enumerating the payload alphabet.
+For a nonzero pair difference $d$, form $L_0(d)$ from rows with $(Ld)_i=0$ and set
+$t(d)=b-\operatorname{rank}L_0(d)$. Exactly $2^{t(d)-1}$ unordered pairs give the same noiseless sum:
+the first word ranges over an affine solution space of size $2^{t(d)}$, with the two orderings identified.
+A repeated-word pair ($d=0$) is unique by injectivity. Thus $t(d)>1$ detects every exact same-pattern
+pair ambiguity for that supplied difference. The earlier disjoint-support certificate proves that
+some such differences exist at large $b$; it does not say that a uniform source often chooses them.
+
+The 5 November check exhausts all 64 differences for $b=6$ and samples 4096 uniform IID differences
+separately for each of $b=87,88$. Every sampled nonzero difference has $t(d)=1$; the six-bit audit
+agrees with the exhaustive pair census. Zero observed ambiguous samples is not universal uniqueness,
+an estimate of noisy PUPE, or evidence against the proved large-parent aliases. Together these
+results favour testing \emph{receiver-observed noisy joint contrasts}, including mixed patterns,
+before changing the CRC merely to remove a worst-case witness.
+
+The new targeted check uses \path{tests/polar_sum_geometry_checks.py} with
+\texttt{--higher-order-only}. It verifies 108 positive-energy identities with $r=2,3,4$ across the
+three actual generators, the toy multisets above, and \eqref{eq:pattern-subset-frequency} by an
+independent exhaustive five-user/three-pattern calculation. The large pair audit uses generator
+elimination for each sampled difference, not a full message dictionary. It supplies no near-distance
+certificate, mixed-pattern search, or scalable receiver guarantee.
+
+\subsection{Constraint timing is a separate design axis from complete-sum separation}
+For a payload-to-unfrozen-input generator $R$ written as $q$ rows, let $R_{1:t}$ be its first
+$t$ rows in the decoder's processing order. Uniform payloads yield exactly
+\begin{equation}
+ 2^{\operatorname{rank}(R_{1:t})}\text{ possible input prefixes},\qquad
+ h_t=t-\operatorname{rank}(R_{1:t})\text{ independent visible check equations}.
+ \label{eq:prefix-check-profile}
+\end{equation}
+For our systematic payload-then-CRC insertion, $h_t=0$ for $t\leq b$ and $h_{b+j}=j$.
+No choice of CRC polynomial changes that structural profile while this ordering remains systematic.
+This does not mean the received waveform has no early payload information; it means no partial
+unfrozen-input assignment can yet be rejected by a fully observed check equation. A decoder can
+still incorporate future constraints in a more expensive continuation calculation.
+
+Merely moving a check bit earlier does not guarantee an early check: its required variables must
+already be resolved, or its constraint must be incorporated in the unresolved joint inference.
+\href{https://doi.org/10.1016/j.icte.2021.10.005}{Distributed CRC checks} and dynamic frozen symbols~\cite{dynamic}
+are established polar-code ideas;
+the research question here is whether their timing helps multiuser proposal survival under a fixed
+energy, payload and work budget. The current two-frame B100 diagnostic in Report 9/Job037 shows that
+forcing the existing terminal CRC yields more legal words but no new true payloads. It does not test
+a changed early-check encoder or prove such an encoder ineffective.
+
+\textbf{A targeted research gate.} Treat sum separation and search visibility as different objectives.
+Before a CRC/precoder trial, retain the same $b,N_c,n,P$, energy and explicit receiver budget; compute
+its shortened-subcode obstruction and prefix-check profile; then measure true-prefix survival,
+candidate coverage and joint-state survival separately. A fixed-parent CRC16 trial may improve
+these decoder quantities even though the theorem precludes eliminating every pair alias. If the
+objective is a pair-injective large encoder, change the parent construction explicitly and first
+test the same obstruction, rather than launching an unconstrained CRC-polynomial sweep. Receiver-derived
+confusing joint contrasts can guide the next geometry check. Supplying true patterns or outside users
+is an oracle diagnostic and must remain separate from a complete receiver. No such receiver improvement
+is established by the structural checks in this section.
+
+\subsection{A controlled cross-pattern change: include placement bits in the CRC}
+The current implementation computes its CRC on $v$ alone; the prefix $p$ only selects placement
+and energy. A concrete alternative computes the same number $c$ of CRC bits on the concatenation
+$(p,v)$, then inserts $v$ and those $c$ checks into the same $b+c$ polar-input positions.
+The prefix is still conveyed by placement, so payload, mother length and occupied resources need not change.
+For the current zero-initialized linear CRC,
+\[
+ \operatorname{CRC}(p,v)=\operatorname{CRC}(v)\oplus\operatorname{CRC}(p,0^b).
+\]
+Let $h(p)$ be the polar encoding of zeros in the payload-input positions and
+$\operatorname{CRC}(p,0^b)$ in the check-input positions. Linearity gives
+\begin{equation}
+ \widetilde\phi(p,v)=S_pD_p\big[(-1)^{h(p)}\odot(-1)^{Lv}\big].
+ \label{eq:pattern-crc-coset}
+\end{equation}
+For a fixed hypothesized $p$, this is a known sign mask of the old code. Every within-pattern
+count-contrast distance is exactly preserved, because the same diagonal sign matrix multiplies its
+entire sum. In particular, none of the same-pattern alias certificates above is repaired. Cross-pattern
+inner products and full-frame competing-sum distances can change, with no monotone improvement guarantee.
+Unit word energy and the resource-energy balancing constraints are preserved; other moments need not be.
+
+There is a useful decoder compatibility control: for any supplied independent-bit channel LLRs
+$\lambda_i$, pass $(-1)^{h_i(p)}\lambda_i$ to the original CRC/polar decoder. Its physical leaf metrics
+then equal those of the changed code under the original LLRs. No wider list is required by this
+transformation itself; mask application costs $O(N_c)$ per queried pattern. The mask can be formed
+procedurally from the short prefix and one polar transform, or from a stored binary basis. Pattern
+search, residual-context repetition and multiuser continuation still cost work. This change also
+leaves the current payload-then-check timing profile unchanged once $p$ is fixed.
+
+CRC masking/coset selection is established coding machinery: NR DCI, for example, scrambles CRC
+bits with an RNTI (\href{https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.11.00_60/ts_138212v171100p.pdf}
+{3GPP TS 38.212, Section 7.3.2}). Here the proposed mask would depend on message placement bits,
+not a known user identity. No novelty or receiver gain is claimed. The targeted check exhausts
+512 small prefix/payload inputs and checks 64 random b87/prefix13 inputs against direct CRC-plus-polar
+encoding; all corresponding LLR metrics and 128 within-pattern four-copy contrasts agree.
+A bounded next encoder arm can test whether this coupling improves receiver-generated wrong-pattern
+discrimination and mixed-pattern near-sum distances at matched work. It is proposed, not adopted;
+the original balanced encoder remains the reference.
+
+\section{Equivalence and the encoder decision}
 \textbf{Geometric optimality is achievable as a theorem.} Equation \eqref{eq:risk} proves an average-interference
 minimum; distinct symbol functions plus feasible balancing attain it. For the current repeated-symbol code, quantify
 the constrained residual instead. These are precise statements worth pursuing, even if no PUPE theorem follows.
@@ -420,7 +718,7 @@ operating region, then use independent seeds and paired trials to bound the perf
 dense, or an interval containing zero, is not an equivalence test. Receiver inference and approximation remain fixed
 in that claim; it is not global encoder optimality.
 
-\subsection{What is settled, and a bounded encoder programme}
+\subsection{What is settled, and the encoder closure}
 The selected row replacement is deterministic: use the stated binary rows and compute $Lv$ modulo 2.
 For a supplied placement bank, the KL-balanced energy profile is uniquely defined when the stated
 feasibility/convergence conditions hold. Seeded placement generation is reproducible, but is not a new
@@ -429,9 +727,9 @@ no efficient universal row-selection rule at growing payload length has been est
 
 The encoder search is not exhausted. Even choosing 32 distinct characters from 64 admits
 $\binom{64}{32}$ sets; arbitrary placements and larger payload dimensions add further freedom.
-The practically bounded programme has three steps: test this fixed-resource repair; use failures to
-identify a specific near-sum or overlap defect; then change only the responsible rows, energy constraints
-or placements. The same-pattern max--min energy problem above is convex for a supplied contrast list;
+The finite repair comparison is complete and the preferred fixture design is selected. Broad searches
+are closed by research decision, not by exhaustion or an optimality proof. Reopening would require new
+evidence of a specific near-sum or overlap defect. The same-pattern max--min energy problem above is convex for a supplied contrast list;
 finding all relevant contrasts and optimizing mixed-pattern geometry remain separate hard problems.
 Second-moment balance and removal of a particular alias family do not solve these objectives.
 
@@ -440,39 +738,213 @@ adder-channel $B_h$ coding supplies the sum-identifiability objective. Our prese
 selected-code character/alias certificate, finite repair obstruction and physical/count-aware comparison;
 these are not yet a general new code construction or a performance theorem. Sparse-Walsh constructions
 such as \href{https://arxiv.org/abs/1508.06336}{SPRIGHT} also motivate designed measurements, but require
-measurement and receiver assumptions absent from this fixed placement/power system; see Report 11.
+measurement and receiver assumptions absent from this fixed placement/power system; see Report 9, Entry AD.
 
-A useful stopping rule is empirical: if the repaired signature fails the common-D2 test, close this
-finite candidate unless an independently diagnosed receiver mismatch explains the result. If it wins,
-validate on new seeds and the full operating grid before broadening construction search. Matching a
-learned dense comparator with a compact deterministic encoder is also valuable when its storage,
-construction and occupied-resource advantages are stated. Neither outcome establishes universal optimality.
+The targeted 4 November analysis in Section~\ref{sec:crc-sum-design} reopens a specific structural question,
+not a broad encoder sweep or adoption. The subsequent fixed-mask comparison at $B=100$ is recorded in Section~\ref{sec:energy-transfer}. Stronger statistical or
+cross-receiver claims would still require their own matched evidence. Storage, construction and
+occupied-resource advantages retain their stated scope. Decoder research continues with original
+balanced waveforms for continuity; adopting the preferred repair in a later receiver comparison must
+be explicit, including its incompatibility with native CRC/SCL.
 
-\subsection{Two active research directions}
-\begin{enumerate}
-\item \textbf{Encoder geometry.} Compare uniform, deterministic-balanced and learned energies with matched receivers.
-      Diagnose the residual before adding a geometry loss or encoder freedom. A simple deterministic construction
-      matching learned PUPE would be a positive result.
-\item \textbf{Tractable polar-aware inference.} Use Report 7 to replace exponential message state, measuring loss
-      against full D2 on identical waveforms. Unknown activity, pattern association, same-pattern collisions and joint
-      interference remain open. Keep known-$K$ and unknown-$K$ results separate.
-\end{enumerate}
-The shared mixer is retired. Hash/coordinate-amplitude and sectioned-tree routes are parked as historical evidence,
-not declared mathematically inferior. Polar energy has the stronger current performance/structure case, but no
-completed scalable multiuser decoder yet. Broad new encoder families are unnecessary unless a diagnosed residual
-points to a specific missing freedom.
+\subsection{Constructive guarantees and a payload-scaling gate}
+The encoder has a deterministic realization for supplied rows and placements; an efficient universal
+PUPE-optimal selection is a separate question. A classical constructive answer to the narrower
+\emph{known-pattern} sum problem is to transmit every nonzero character of degree at most $t$ in a
+chosen payload basis. Report 7's trade argument proves injectivity for $k<2^t$, with
+\[
+ m(b,t)=\sum_{j=1}^{\min(t,b)}\binom bj
+\]
+occupied symbols and equal energies $1/m$. Row construction/storage and direct encoding cost
+$O(mb)$, without a payload alphabet; known-$k$ normalization supplies the constant character.
+For $b=6$, $t=2/3$ costs $21/41$ symbols and guarantees $k\leq3/7$; for $b=12$, $t=2/5$
+costs $78/1585$ and guarantees $k\leq3/31$. This is established trade/Reed--Muller-related algebra,
+not a new polar construction. It changes the payload code, rate $b/m$, occupied resources and native
+CRC/SCL compatibility. Unit power and message bits can be fixed, but $m>n$ cannot use distinct
+coordinates in the present channel. The guarantee gives neither noise robustness nor mixed-pattern
+identifiability, and does not supply an efficient receiver. Thus deterministic construction is possible;
+fitting a useful guarantee to the present resources remains unresolved.
 
-\textbf{Scope of a possible conclusion.} ``Simple structured encoding plus geometric optimization matches the dense
-reference under the tested receiver and conditions'' would be well supported by a successful controlled test.
-``No subtle code structure can outperform well-behaved dense encoding'' is much stronger and does not follow from
-second moments, D2 comparisons or these finite experiments. Dense is a useful reference, not a proven optimum.
+\textbf{The native generator must be rechecked when payload or mother length changes.}
+Let $\mathcal G$ be its distinct character keys. Report 7's pair criterion is
+\[
+ \operatorname{rank}_{\GF(2)}\{g\in\mathcal G:g\cdot d=0\}=b-1
+ \quad\text{for every }d\ne0.
+\]
+Failure supplies $t\notin\{0,d\}$ in the displayed nullspace, and hence the exact pair alias
+$\{0,d\}\leftrightarrow\{t,t+d\}$. It survives any positive energy allocation within one pattern.
+A finite CRC8 check using the repository's reliability schedule gives:
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}\toprule
+Payload $b$ & Mother length & Distinct rows & Rank & Bad differences\\\midrule
+6 & 32 & 29 & 6 & 0\\
+8 & 32 & 31 & 8 & 2\\
+8 & 64 & 59 & 8 & 0\\
+12 & 64 & 64 & 12 & 3\\\bottomrule
+\end{tabular}
+\end{center}
+Under the repository's MSB-first integer convention, $b=8,N_c=32$ has
+$\{0,168\}\leftrightarrow\{106,194\}$; $b=12,N_c=64$ has
+$\{0,256\}\leftrightarrow\{512,768\}$. Direct encoding of the four distinct payloads
+independently verifies both identities. The latter code has \emph{no repeated character rows}:
+$Q=I$, and feasible balancing can make it tight, while two-user sums remain ambiguous.
+This is a native-family counterexample to sufficiency of full rank, CRC8 and frame tightness together.
+It is not a PUPE ranking against the six-bit fixture; source frequencies, resources and receiver change.
+Checking every difference costs $O(2^bN_cb^2)$ with elementary binary elimination and $O(N_cb)$
+working storage; finding one witness is cheap to verify, but a complete growing-$b$ pass is not polynomial.
+The eight-bit/64-symbol pass establishes only pair injectivity, not three-user or mixed-pattern recovery.
 
-\begin{thebibliography}{2}
+The following structural scaling sequence is parked, with its assumptions retained for possible later work:
+hold $n=256,B_p=6$, CRC8, known $K$/noise and IID counts;
+compare $b=6\to8$ at $N_c=32$, then $N_c=32\to64$ at $b=8$, then $b=8\to12$ at $N_c=64$.
+The first/last change payload and total $B$, hence rate and the $E_b/N_0$ noise conversion; the middle
+changes occupied resources and overlap (random-support mean $N_c^2/n$ rises from 4 to 16).
+Report both physical noise and $E_b/N_0$, per-user energy, overlap and proposal work. A failed pair gate
+requires an explicit design decision, not an automatic claim that a low-PUPE target is impossible.
+After generator checks, test known-pattern single-user proposals, then full-message discovery at
+$K=2/4$ before $K=26$. Broader PUPE grids require an effective procedural proposer at the larger payload;
+small explicit controls remain useful wherever affordable. No new broad campaign is scheduled here.
+
+\subsection{Scope of the conclusion}
+Broad encoder work is parked; the scoped CRC/sum-geometry follow-up is recorded above.
+Report 10 and the experiment bank own decoder designs and comparisons.
+Second moments and the finite D2 results do not establish that structured and dense encoders are
+equivalent, or that either is universally optimal. The matched comparisons support only the reported
+encoder, receiver, resource and statistical settings.
+
+\clearpage
+\section{Does the energy correction transfer to large payloads?}\label{sec:energy-transfer}
+Changing the energy on an occupied resource preserves the placement, CRC and polar sign.
+Every packet still has unit energy. A comparison of flat and balanced transmissions therefore
+uses the same messages, placement and additive noise, with the receiver given the appropriate
+amplitudes for each transmission.
+
+\textbf{How far is flat from balanced?}
+Let $d_r$ count the patterns occupying resource $r$ and $\bar d=PN_c/n$.
+For independently drawn fixed-weight placements,
+$d_r\sim\mathrm{Binomial}(P,N_c/n)$. Thus the expected squared coefficient of variation of
+the flat resource loads is $(1-N_c/n)/\bar d$. At $B=12,14,100$ the mean degrees are
+$8,32,139.81$, giving root-mean-square relative variations of $33.1,16.5,8.38\%$.
+The change comes from $P,N_c,n$. Increasing the payload alone at fixed placement dimensions
+leaves the bank degrees unchanged.
+
+Let $D$ be the mean squared Euclidean distance between a balanced waveform and its flat version
+on the same pattern and payload. The sign cancels in each squared difference. Grouping the
+amplitudes by resource and applying the reverse triangle inequality gives
+\[
+ D=\frac1P\sum_{p,i}\left(\sqrt{e_{p,i}}-N_c^{-1/2}\right)^2
+ \;\ge\;\frac1n\sum_r\left(\sqrt{d_r/\bar d}-1\right)^2 .
+\]
+Across the three archived small banks per size and six previous B100 pilot banks, the mean of
+$\sqrt D$ is $0.1682,0.0828,0.0421$ respectively, relative to unit packet norm. At B100 the
+degree-only lower bound accounts for over $99.8\%$ of $D$ on each bank. For the original B100
+code the 512 distinct generator rows also give, for waveforms $X,Y$ drawn from independent uniform messages,
+\[
+ \E[(X^TY)^2]=\tr(C^2)=
+ \begin{cases}
+ (1+\mathrm{CV}(d)^2)/n,&\text{flat},\\
+ 1/n,&\text{balanced}.
+ \end{cases}
+\]
+The reduction is about $0.70\%$ on these banks. This average squared inner product uses the
+uncentered second moment. The change in count-PUPE depends on the receiver and its decisions.
+
+Balancing also has a cost in waveform geometry. The expected sum of fourth powers of the transmitted
+chips, divided by its flat value $1/N_c$, satisfies
+\[
+ \frac{N_c}{P}\sum_{p,i}e_{p,i}^2
+ = 1+\frac{N_c}{P}\sum_{p,i}(e_{p,i}-1/N_c)^2
+ \;\ge\;\frac{1}{n}\sum_r\frac{\bar d}{d_r}.
+\]
+The equality uses unit packet energy. The inequality uses balanced resource energy and
+Cauchy--Schwarz over the $d_r$ edges of each resource. Chips on sparsely covered resources must
+carry more energy. The fourth-power sum rises by $13.2$--$15.0\%$ at B12, $2.52$--$3.06\%$ at
+B14 and $0.713$--$0.719\%$ at B100 on these banks. Fixed-mask balancing therefore improves one
+average interference measure while increasing the spread of chip energies.
+
+\textbf{Storage and comparison to prior work.}
+For a positive feasible solution the row and pattern factors in the KL fit give
+$e_{p,i}=v_{r(p,i)}/\sum_j v_{r(p,j)}$. At B100, $30{,}000$ resource factors and $8192$
+cached pattern normalizers replace $4{,}194{,}304$ stored amplitudes. Reconstruction agrees
+with the explicit table to $7\times10^{-17}$ on the six banks. The placement array and
+the cost of fitting the factors remain. The receiver timings use the explicit table.
+
+Two-sided amplitude equilibration on a fixed rectangular matrix is classical
+\cite{equilibration,csiszar}. Asgharimoghaddam, Kaleva and T\"olli derive fixed user powers and
+equal weighted subcarrier loading for an asymptotic fading multiple-access objective.
+Under equal powers and path losses these coincide with the two margins
+in \eqref{eq:marginals} \cite{lds}. Their construction allocates power fragments across
+subcarriers. Here the placements are supplied and the KL fit determines individual chip energies.
+In the ODMA--polar reference the reported $K=100$ Gaussian-MAC design has one power level;
+the unequal-power variants scale whole packets \cite{odmapower}.
+
+\clearpage
+\subsection{Matched receiver measurements}
+At B12 and B14 the native CRC-SCL/SIC receiver improved in 26 and 30 of the 32 pooled
+load/SNR cells in Job035. For $K=26$ at 4 dB the B12 count-PUPE fell from $47.38\%$ to
+$41.90\%$ and the B14 result from $72.57\%$ to $70.63\%$. At B12, $K=7$, 4 dB it rose from
+$214/5376$ to $229/5376$. The grid reuses the same three geometry seeds. A second receiver,
+D2, used its saved calibration for each mapping. At B12, $K=26$ its misses changed from
+854 to 503 at 4 dB and 85 to 91 at 10 dB, each out of 19,968 copies. The Job038 D2
+re-evaluation reuses a subset of these cases.
+
+The B100 comparison used $B_p=13$, $b=87$, CRC16, $N_c=512$, $n=30{,}000$, $K=100$ and
+$E_b/N_0=0.5$ dB, with known load and real noise variance. Each of 64 fresh seeds supplies
+a geometry, IID complete messages and a noise vector. Each mapping ran the registered DEC-35
+pipeline from the observation. Its ordinary native SIC action, the action after four wide rollback
+batches, and the final count-growth action give three receiver endpoints on the same frames.
+The standalone native and rollback calls were replayed on the first and last paired frames.
+
+\begin{center}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+& \multicolumn{2}{c}{Missed copies / 6400} & \multicolumn{2}{c}{Flat minus balanced PUPE (pp)}\\
+Receiver & Flat & Balanced & Estimate & Paired 95\% interval\\
+\midrule
+Native SCL128/SIC & 292 & 226 & $+1.031$ & $[-0.250,\ 3.109]$\\
+Progressive rollback & 163 & 120 & $+0.672$ & $[-0.469,\ 2.688]$\\
+DEC-35 count growth & 86 & 91 & $-0.078$ & $[-0.313,\ 0.141]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The intervals resample paired frames. On seed 924132, flat SIC, rollback and DEC-35 miss
+62, 59 and 3 copies. The corresponding balanced actions miss 5, 0 and 0. This frame supplies
+57 of 66 net native recoveries from balancing. Across all frames, balancing improves 13
+DEC-35 actions, ties 37 and worsens 14. Changing the receiver gives a clearer gain on either
+mapping: false copies also fall from 79 to 65 flat and 72 to 66 balanced. Geometry-inclusive
+native and DEC-35 totals are 298.3 and 474.9 s flat, 320.1 and 494.0 s balanced.
+The paper's required energy at 5\% PUPE remains a separate measurement.
+
+A constant-amplitude control could give 24,304 resources degree 140 and 5,696 degree 139.
+This attains $0.281\%$ relative load variation by moving $3.27$--$3.28\%$ of incidences on the six
+pilot banks. The changed pattern overlaps and polar-coordinate placements require their own receiver trial.
+
+\begin{thebibliography}{7}
+\setlength{\itemsep}{0.15em}
 \bibitem{frame} D. G. Mixon, T. Needham, C. Shonkwiler and S. Villar,
 \emph{Three proofs of the Benedetto--Fickus theorem}, 2021/2023.
 \href{https://arxiv.org/abs/2112.02916}{arXiv:2112.02916}. Background for the frame-potential criterion, not a URA theorem.
 \bibitem{csiszar} I. Csisz\'ar, \emph{I-divergence geometry of probability distributions and minimization problems},
 Annals of Probability 3(1), 146--158, 1975.
 \href{https://web.mit.edu/6.291/www/handouts/csiszar_Idiv.pdf}{Author paper}. Background for KL projection and iterative fitting.
+\bibitem{minimal} G. Cohen, S. Mesnager and A. Patey,
+\emph{On Minimal and Quasi-minimal Linear Codes}, IMACC 2013, LNCS 8308, pp. 85--98.
+\href{https://biblio.telecom-paristech.fr/cgi-bin/download.cgi?id=14369}{Author-hosted paper}.
+Binary minimal/intersecting-code equivalence; not a noisy URA or decoder guarantee.
+\bibitem{dynamic} P. Trifonov and V. Miloslavskaya,
+\emph{Polar Codes with Dynamic Frozen Symbols and Their Decoding by Directed Search}, ITW 2013.
+\href{https://arxiv.org/abs/1307.2352}{arXiv:1307.2352}.
+Prior art for data-dependent frozen symbols and constrained polar search, not the present multiuser performance claim.
+\bibitem{equilibration} S. Diamond and S. Boyd, \emph{Stochastic matrix-free equilibration},
+JOTA 172, 436--454, 2017, Section 3.1.
+\href{https://web.stanford.edu/~boyd/papers/pdf/mf_equil.pdf}{Author manuscript}.
+\bibitem{lds} H. Asgharimoghaddam, J. Kaleva and A. T\"olli,
+\emph{Capacity approaching low density spreading in uplink NOMA via asymptotic analysis},
+IEEE Transactions on Communications 69, 1635--1649, 2021, Proposition 2.
+\href{https://doi.org/10.1109/TCOMM.2020.3040409}{Published article}.
+\bibitem{odmapower} M. \"Ozates, M. Kazemi and T. M. Duman,
+\emph{Unsourced random access using ODMA and polar codes}, IEEE Wireless Communications Letters, 2024, Table I.
+\href{https://doi.org/10.1109/LWC.2024.3359270}{Published article}.
+
 \end{thebibliography}
 \end{document}

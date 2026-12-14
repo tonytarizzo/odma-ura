@@ -1,0 +1,2108 @@
+\documentclass[10pt,a4paper]{article}
+\newcommand{\ReportShortTitle}{Tractable polar decoding}
+\input{../../reports/report_style.tex}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\GF}{\mathrm{GF}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\risk}{\mathcal R}
+\begin{document}
+\noindent\textbf{Archived technical reference, 3 November 2026.} The focused numbered report owns the current synthesis; this file preserves the full derivations and diagnostic history.\par\medskip
+{\LARGE\bfseries Polar Bayesian decoding: tractable approximations}\par
+{\large From effective finite-alphabet receivers to feasible computation}\par
+{\color{muted}3 November 2026 --- Report 11; continuing algebraic investigation}
+
+\textbf{Research aim.} The approximations developed so far improve decoding performance while limiting
+the search over possible transmissions. The resulting receivers nevertheless retain computations over the
+full message alphabet. The next objective is to make decoding feasible as message length and activity grow,
+allowing an explicit loss of accuracy where it buys useful computational savings. We pursue this through
+nonlearned, algebraically motivated approximations, using the exact observations in Report 7 and the
+approximation results in Report 9 as foundations. The fixed encoder and PUPE objective remain unchanged.
+
+\section{Keep the target; identify the computation to remove}
+Write $b=B_c$, $d=N_c$, $P=2^{B_p}$ and $M=P2^b=2^B$. With the balanced encoder of Report 8,
+\begin{equation}
+ \phi(p,v)=S_pD_p(-1)^{Lv},\qquad D_p=\diag(\sqrt{e_p}),\qquad
+ y=\sum_{k=1}^K\phi(w_k)+z,\quad z\sim\mathcal N(0,\sigma^2I_n).
+ \label{eq:model}
+\end{equation}
+The receiver knows the encoding rule, $K$ and $\sigma^2>0$. Messages and their patterns are unknown.
+Every waveform has unit energy. IID uniform messages give the count posterior
+\begin{equation}
+ \pi_y(a)=\frac1{Z_y}\frac{K!}{M^K\prod_w a_w!}
+  \exp\left[-\frac{\|y-\sum_w a_w\phi(w)\|^2}{2\sigma^2}\right],\qquad \sum_w a_w=K.
+ \label{eq:posterior}
+\end{equation}
+For an output count vector $c$ totaling $K$, the conditional PUPE is
+\begin{equation}
+ \risk_y(c)=1-\frac1K\sum_w\sum_{j=1}^{c_w}T_{w,j},\qquad
+ T_{w,j}=\Prb(a_w\geq j\mid y).
+ \label{eq:loss}
+\end{equation}
+The Bayes action repeatedly selects the largest available next tail. Approximations change how these
+tails are obtained; a likely configuration or a small signal residual alone is a different decision rule.
+Distinct-message sampling is a separate conditioned source, which still allows shared patterns.
+
+There are three costs to separate. Payload processing should avoid enumerating $2^b$ words. The fixed
+placement/energy bank already contains $Pd$ entries, so retaining it costs $\Theta(Pd)$. Finally, the
+number of candidate configurations, samples and residual searches can grow with $K$. Removing one
+exponential sum does not bound the others.
+
+Current multiset-beam scoring costs roughly $O(KWnM)$ for width $W$; sparse columns can replace $n$ by
+$d$ but leave $M$. The B12/B14 experiments retain $b=6,d=32,n=256$ and increase $P$ from 64 to 256.
+They therefore identify useful inference mechanisms without testing longer polar payloads. A payload
+scaling study must increase $b,d$ at a declared rate and also specify $P,n,K$ and noise/energy scaling.
+
+\section{Use the exact conditional polar problem}
+Given a hypothesized configuration of the other $K-1$ slots, form
+$r=y-\sum_{j\ne k}\phi(w_j)$. Unit candidate energy gives
+\begin{equation}
+ f_r(p,v)=e^{s_p(v)},\qquad
+ s_p(v)=\frac{r^T\phi(p,v)}{\sigma^2}
+       =\sum_{i=1}^d h_{p,i}(-1)^{\ell_i^Tv},\qquad
+ h_{p,i}=\frac{\sqrt{e_{p,i}}r_{r(p,i)}}{\sigma^2}.
+ \label{eq:score}
+\end{equation}
+Here $\ell_i^T$ is row $i$ of $L$. These are exact conditional weights, with polar LLRs $2h_{p,i}$.
+The outside messages are receiver hypotheses, not known true transmissions.
+
+\subsection{A polar list is a proposal, not a partition}
+SCL can return a bounded list without enumerating payloads. It does not supply
+$Z_p=\sum_v e^{s_p(v)}$ or an exact conditional sample. Its retained path metric is
+\[
+ m_p(v)=\sum_i\log(2\cosh h_{p,i})-s_p(v).
+\]
+The first term varies with the pattern. Cross-pattern comparisons must restore it or directly rescore
+the physical waveforms. An empty CRC-valid list does not establish pattern absence.
+
+For a deduplicated list $C(r)$ and declared guide scores $\widetilde s$, an available normalized proposal is
+\begin{equation}
+ q_C(w\mid r)=\frac{\ind\{w\in C(r)\}e^{\widetilde s(w)}}
+                    {\sum_{u\in C(r)}e^{\widetilde s(u)}},\qquad
+ q(w\mid r)=(1-\alpha)q_C(w\mid r)+\alpha/M,
+ \label{eq:listproposal}
+\end{equation}
+where $0<\alpha<1$; use the uniform law if the list is empty. Random message bits supply the uniform
+draw without an alphabet scan. A single-slot Metropolis--Hastings (MH) move accepts $u\to w$ with
+\begin{equation}
+ A(u,w\mid r)=\min\{1,e^{s_r(w)-s_r(u)}q(u\mid r)/q(w\mid r)\}.
+ \label{eq:mh}
+\end{equation}
+The outside residual is identical in both directions. A sequential pair proposal needs its actual
+reverse contexts as well. These constructions already exist in the earlier revisable-sampling prototype.
+Full support ensures a valid target, but a missed word may still require order $M/\alpha$ draws to discover.
+
+\subsection{Residual uncertainty changes the guide}
+When $h$ users remain, including the next proposed word, Report 9's Gaussian continuation replaces the
+unresolved sum by its mean and covariance. With one-message moments $\mu,\Sigma_x$, put
+\[
+ u=r-(h-1)\mu,\qquad \Sigma_h=\sigma^2I+(h-1)\Sigma_x,
+ \qquad \widetilde s(x)=u^T\Sigma_h^{-1}x-\tfrac12x^T\Sigma_h^{-1}x.
+\]
+This is an approximation to the remaining-user convolution, not a change in physical noise.
+For scalar $\Sigma_h$, the quadratic term is common and ordinary polar LLRs apply. A diagonal
+covariance adds a pattern-dependent constant. A dense covariance introduces additional parity terms:
+\begin{align}
+ \widetilde s_p(v)={}&\sum_i a_i(S_p^T\Sigma_h^{-1}u)_i\chi_{\ell_i}(v)\nonumber\\
+ &-\tfrac12\sum_{i,j}a_ia_j(S_p^T\Sigma_h^{-1}S_p)_{ij}\chi_{\ell_i+\ell_j}(v),
+ \label{eq:quadraticcharacters}
+\end{align}
+where $a_i=\sqrt{e_{p,i}}$ and $\chi_g(v)=(-1)^{g^Tv}$. Thus a dense guide is generally not an ordinary
+$d$-symbol SCL input. Dropping its extra terms is a further approximation. Exact physical weighting
+can correct a guide's target bias, but cannot guarantee useful sampling or fast mixing.
+
+\section{Build a normalized reference from independent parities}
+\label{sec:envelope}
+Report 9's character algebra gives another tractable inner operation. For a fixed pattern and affine
+payload restriction $v=v_0+Rz$, $z\in\GF(2)^q$, group identical restricted rows:
+\begin{equation}
+ s(z)=H_0+\sum_{g\in\mathcal G}H_g\chi_g(z),\qquad g\ne0.
+ \label{eq:characters}
+\end{equation}
+Grouping is exact. The physical conditional has at most $d$ groups; the dense Gaussian guide may have
+$O(d^2)$. Choose an independent row set $F$, of rank $r_F$, and split the score into
+\begin{align}
+ s_F(z)&=H_0+\sum_{g\in F}H_g\chi_g(z),&
+ D_F(z)&=\sum_{g\notin F}H_g\chi_g(z),\nonumber\\
+ R_F&=\sum_{g\notin F}|H_g|,&
+ Z_F&=2^{q-r_F}e^{H_0}\prod_{g\in F}2\cosh H_g.
+ \label{eq:basis}
+\end{align}
+Independent parity assignments have equal multiplicity $2^{q-r_F}$. Consequently
+$q_F(z)=e^{s_F(z)}/Z_F$ is normalized. Sample each retained parity independently with
+$\Prb(g^Tz=0)=e^{H_g}/(2\cosh H_g)$, then solve the binary system and choose its free bits uniformly.
+No payload enumeration or unknown normalizer is required.
+
+Used alone, $q_F$ ignores the dependent terms. Alternatively it is a reference for exact correction.
+Since $|D_F|\leq R_F$,
+\begin{equation}
+ L_F:=e^{-R_F}Z_F\leq Z:=\sum_z e^{s(z)}\leq U_F:=e^{R_F}Z_F,
+ \qquad e^{s(z)}\leq U_Fq_F(z).
+ \label{eq:partition}
+\end{equation}
+We call the last pointwise upper bound an \emph{envelope}. It bounds both a partition and the weight
+of each possible word.
+
+\subsection{Choose the basis and combine unknown patterns}
+Greedy selection in decreasing $|H_g|$, keeping a row only if independent, minimizes $R_F$.
+It also minimizes $U_F$ within this family: retaining a row reduces the log upper bound by
+$|H_g|-\log\cosh H_g$, which increases with $|H_g|$. The independent-set exchange property gives
+the same greedy ordering for either weight. This is optimality of this bound construction, not of the decoder.
+
+For unconditioned patterns set $q=b$ and $U_{\rm all}=\sum_pU_{F,p}$. Propose a pattern and payload by
+\begin{equation}
+ Q(p,z)=\frac{U_{F,p}}{U_{\rm all}}q_{F,p}(z),\qquad
+ a(p,z)=e^{D_{F,p}(z)-R_{F,p}}.
+ \label{eq:rejection}
+\end{equation}
+Then $Qa=e^{s_p(z)}/U_{\rm all}$. Rejection sampling therefore returns an exact one-slot conditional,
+with acceptance $Z_{\rm all}/U_{\rm all}$ and mean attempts $U_{\rm all}/Z_{\rm all}$.
+The unknown partition controls runtime even though it is unnecessary to execute a draw.
+
+The same bound certifies a list's conditional omitted mass. If its exact weight is $Z_C$, then
+\begin{equation}
+ \Prb(w\notin C\mid r)\leq1-Z_C/U_{\rm all}.
+ \label{eq:listmass}
+\end{equation}
+This concerns one specified outside configuration. It does not certify that a multiuser search has found
+the right configurations. For a distinct-message source, reject prohibited full words and use the allowed partition.
+
+\subsection{A finite update need not wait for rejection to succeed}
+Cap rejection at $L_a$ attempts and keep the current word on failure. For a fixed outside context this gives
+\[
+ \beta(r)\pi_r+(1-\beta(r))I,\qquad
+ \beta(r)=1-(1-Z_{\rm all}/U_{\rm all})^{L_a},
+\]
+where $\pi_r$ is the exact conditional. This kernel is invariant because its success probability does not
+depend on the current slot value. Using $Q$ in Eq.~\eqref{eq:mh} is another bounded-cost update.
+Neither result establishes rapid movement of the full $K$-user chain.
+
+\subsection{Dependent parities can make the envelope poor}
+Suppose the score contains $g,h,g+h$ with coefficients $(a,a,-a)$, $a>0$. Writing
+$x=\chi_g$, $u=\chi_h$ gives $s=a(x+u-xu)$: three assignments score $a$ and one scores $-3a$.
+Any two-character reference has acceptance
+\begin{equation}
+ \mathcal A(a)=\frac{3e^a+e^{-3a}}{e^a(2\cosh a)^2}\sim3e^{-2a}.
+ \label{eq:conflict}
+\end{equation}
+The preferred signs conflict, so separate factor bounds cannot be attained together. The selected
+$b=6,d=32$, CRC8 generator contains this triangle among its 28 distinct nonzero rows. Positive amplitudes
+and distinct occupied resources allow a residual to realize these coefficients and zero others.
+This is a realizable conditional obstruction, not a measurement of typical residuals.
+
+\section{Refine selected states without discarding the rest}
+\label{sec:repair}
+A loose envelope need not be replaced everywhere. Suppose $E(w)=UQ(w)\geq f(w)>0$, with an available
+normalized proposal $Q$. Evaluate exact weights on a finite set $A$ and define
+\begin{equation}
+ Z_A=\sum_{w\in A}f(w),\quad \tau_A=Q(A^c),\quad
+ E_A(w)=\begin{cases}f(w),&w\in A,\\E(w),&w\notin A,\end{cases}
+ \quad U_A=Z_A+U\tau_A.
+ \label{eq:repaired-envelope}
+\end{equation}
+Then $f\leq E_A\leq E$ and $Z\leq U_A\leq U$. Exploring $w$ reduces the upper bound by
+$E(w)-f(w)$. A useful state to refine is therefore one whose weight the reference overestimates;
+it need not be a particularly likely transmitted message.
+
+The unknown outside mass is at most $U\tau_A$, giving
+\begin{equation}
+ \Prb(w\notin A\mid r,p)\leq\frac{U\tau_A}{Z_A+U\tau_A}.
+ \label{eq:repaired-miss}
+\end{equation}
+If a lower envelope $LQ\leq f$ is also available, the partition interval becomes
+$Z_A+L\tau_A\leq Z\leq Z_A+U\tau_A$.
+
+\subsection{The refined envelope is an explicit full-space proposal}
+With probability $Z_A/U_A$, draw an explored word proportionally to its exact weight and accept.
+Otherwise draw from $Q$ conditioned on $A^c$ and accept with probability $f(w)/E(w)$.
+The proposal is $E_A/U_A$, its accepted density is $f/U_A$, and its acceptance is $Z/U_A$.
+Mean attempts decrease after refinement, but the work of constructing $A$ must still be recovered.
+Across patterns, select $p$ proportionally to its refined $U_{A,p}$.
+
+The same proposal can be used without rejection for importance sampling. With $\pi=f/Z$,
+\begin{equation}
+ \sup_w\frac{\pi(w)}{E_A(w)/U_A}\leq\frac{U_A}{Z},\qquad
+ 1+\chi^2(\pi\|E_A/U_A)\leq\frac{U_A}{Z}.
+ \label{eq:secondmoment}
+\end{equation}
+The second inequality follows by bounding one factor of the squared density ratio and averaging the
+other. Refinement improves this variance bound; it does not prove that its preparation is worthwhile.
+
+\subsection{Sample outside an arbitrary list directly}
+Repeatedly drawing $Q$ until it leaves $A$ would cost $1/\tau_A$ attempts. The parity reference avoids
+this problem. An invertible binary coordinate change gives independent retained parities followed by
+uniform free coordinates. Transform the explored words into these coordinates and build a prefix tree.
+
+Let $m(\alpha)$ be the conditional probability of avoiding explored leaves below prefix $\alpha$.
+Use $m=1$ where no explored descendant exists, $m=0$ at an explored leaf, and otherwise
+\begin{equation}
+ m(\alpha)=(1-p_i)m(\alpha0)+p_i m(\alpha1).
+ \label{eq:complement}
+\end{equation}
+Here $p_i$ is the product law's probability of bit one. Choose the next bit $c$ with probability
+$\Prb(X_i=c)m(\alpha c)/m(\alpha)$. The factors telescope to $Q(w)/\tau_A$ outside the list.
+This is a direct conditional draw, including when the list holds almost all reference mass.
+
+For $q$ free bits, the tree takes $O(|A|q)$ preparation and storage after coordinate conversion;
+conversion can cost $O(|A|q^2)$. Traversal costs $O(q)$ plus the inverse map. The positive recursion
+also avoids subtracting nearly equal masses. Very small probabilities still require stable arithmetic.
+
+\section{Generate states by testing reliable parity coordinates}
+\label{sec:flips}
+The independent reference suggests a search rule as well as a sampler. Let $F$ span every nonzero
+score character. Each retained parity disagrees with its favored sign with probability
+\[
+ p_j=\frac1{1+e^{2|H_j|}}.
+\]
+Enumerate assignments with at most $t$ disagreements, then evaluate their complete physical scores.
+This is related to ordered-statistics decoding's reliable-basis reprocessing\cite{fossorier}.
+The number of tested assignments is
+\begin{equation}
+ N_t=\sum_{j=0}^{\min(t,r_F)}\binom{r_F}{j}=O(r_F^t)\quad\text{for fixed }t.
+ \label{eq:flips}
+\end{equation}
+It supplies a finite alternative to SCL discovery. Increasing the radius changes the polynomial degree.
+
+If $r_F=q$, an assignment identifies one payload. Otherwise it identifies $2^{q-r_F}$ equally weighted
+payloads, since all score characters lie in the span. Use that multiplicity in its mass and sample the
+free bits uniformly. A parity cell cannot be treated as one full message in the outer count decoder.
+
+The reference flip count is a sum of independent Bernoulli variables. A suffix dynamic program capped
+at $t+1$ computes $\tau_t=\Prb_Q(\text{more than }t\text{ flips})$ in $O(r_F(t+1))$ work and storage.
+The same tables sample exactly conditional on exceeding $t$. Thus the refined envelope
+$U_t=Z_{A_t}+U\tau_t$ has both a computable total and an accessible complement sampler.
+An SCL list can instead supply $A$, or be combined with this search after deduplication.
+
+\subsection{One explored cell repairs the triangle}
+For $s=a(x+u-xu)$, retain reference $ax+au$ and explore only its favored cell $(x,u)=(1,1)$.
+Replacing that cell's envelope weight $e^{3a}$ by its exact weight $e^a$ gives
+\begin{equation}
+ U_0=3e^a+e^{-a},\qquad Z=3e^a+e^{-3a},\qquad Z/U_0\longrightarrow1.
+ \label{eq:triangle-repair}
+\end{equation}
+The single-flip cells already attain their envelope weights, so exploring them does not improve this bound.
+At $a=8$, acceptance changes from $3.38\times10^{-7}$ to $.999999962$.
+
+The explored cell nevertheless holds only asymptotic target mass $1/3$. Its omitted-mass bound tends
+to $2/3$. Restricting inference to that cell would be poor; the refined full-space proposal succeeds
+because its direct complement sampler also visits the other modes. Improving a proposal and retaining
+enough states for list-only inference are different objectives.
+
+\subsection{Repeated conflicts require a different representation}
+For $m$ independent triangles, target flip count tends to $\operatorname{Binomial}(m,2/3)$ as $a$ grows.
+A fixed-radius list loses target mass as $m$ increases. More sharply, for fixed $m$ and $t<m-1$,
+\[
+ \tau_t\sim\binom{2m}{t+1}e^{-2a(t+1)},\qquad U\asymp e^{3ma},\qquad Z\asymp3^me^{ma},
+\]
+so refined acceptance still decays proportionally to $e^{-2a(m-t-1)}$. At $a=4$, radius-zero acceptance
+is $.999888$ for one triangle but $3.82\times10^{-10}$ for four. Radius one only raises the latter to
+$3.25\times10^{-7}$. A growing search radius can therefore recover exponential work.
+
+These independent triangles have a cheaper exact solution: evaluate each four-state component separately.
+In general, express characters in the retained basis and connect coordinates appearing in a common factor.
+If component ranks are $r_i$, partitions and samples factor exactly, with enumeration costing roughly
+$\sum_iD_i2^{r_i}$ after constructing the coordinate maps. Small joint groups can also replace parts of
+a reference, while omitted factors retain explicit envelope bounds. More general elimination costs depend
+on joint separator width, not the rank of each individual factor.
+
+This is an exact control for the counterexample, not evidence of small components in the selected code.
+With every nonzero generator character present, the checked $(b,d)=(6,32),(32,128),(88,512)$ constructions
+(CRC8, CRC16 and CRC16 respectively) each have a single component of rank $b$.
+Residual-specific zero coefficients, conditioning or an explicitly
+bounded factor approximation may simplify them; useful small decompositions remain to be established.
+
+\section{Reuse calculations across nearby residuals}
+\label{sec:reuse}
+Repeated proposal construction may dominate inference. For the same encoder, noise and allowed words,
+compare residuals $r_0$ and $r=r_0+\Delta r$. Their exact score difference is
+\[
+ \Delta s(w)=\Delta r^T\phi(w)/\sigma^2.
+\]
+Choose bounds $l\leq\Delta s(w)\leq u$ and write $\Omega=u-l$. Unit energy gives the interval
+$[-\|\Delta r\|/\sigma^2,\|\Delta r\|/\sigma^2]$ without searching words. Grouping the difference
+score by pattern gives a possible refinement:
+\[
+ l=\min_p\left(c_{p,0}-\sum_{g\ne0}|c_{p,g}|\right),\qquad
+ u=\max_p\left(c_{p,0}+\sum_{g\ne0}|c_{p,g}|\right).
+\]
+Intersect the two intervals. With cached row groups, the second calculation costs $O(Pd)$.
+
+\subsection{Transfer conditional accuracy bounds}
+Since $\pi_r\propto\pi_{r_0}e^{\Delta s}$,
+\begin{equation}
+ \TV(\pi_r,\pi_{r_0})\leq\tanh(\Omega/4).
+ \label{eq:reuse-tv}
+\end{equation}
+For $\Omega=0$ the laws agree. Otherwise, let $X=e^{\Delta s}\in[a_-,a_+]$ and $m=\E X$. Convexity bounds the variation by
+$(a_+-m)(m-a_-)/[(a_+-a_-)m]$. Maximizing at $m=\sqrt{a_-a_+}$ gives the displayed bound.
+A cached approximate law with error $\eta_0$ has reused error at most
+$\min\{1,\eta_0+\tanh(\Omega/4)\}$.
+
+If a list has certified omitted mass at most $\varepsilon_0$ at $r_0$, then
+\begin{equation}
+ \pi_r(C^c)\leq\frac{e^\Omega\varepsilon_0}{1-\varepsilon_0+e^\Omega\varepsilon_0}.
+ \label{eq:reuse-odds}
+\end{equation}
+Outside weights increase by at most $e^u$ while inside weights decrease by at most $e^l$; comparing
+their odds proves the result. A desired tolerance $\varepsilon_\star>\varepsilon_0>0$ permits reuse if
+\[
+ \Omega\leq\log\frac{\varepsilon_\star(1-\varepsilon_0)}{\varepsilon_0(1-\varepsilon_\star)}.
+\]
+This can avoid another polar search. It certifies one conditional list, not complete multiuser coverage.
+
+\subsection{Reuse a proposal with exact correction}
+If a cached proposal satisfies $e^{s_{r_0}(w)}\leq U_0q_0(w)$, then
+$e^{s_r(w)}\leq e^uU_0q_0(w)$. Draw from $q_0$ and accept with
+$e^{s_r(w)}/(e^uU_0q_0(w))$. The new conditional is exact, and an available lower bound
+$Z_0^-\leq Z_{r_0}$ gives
+\begin{equation}
+ \mathcal A_r=Z_r/(e^uU_0)\geq e^{-\Omega}Z_0^-/U_0.
+ \label{eq:reuse-acceptance}
+\end{equation}
+Thus the explored-state refinement and residual reuse combine through the same pointwise envelope.
+Rejection can again be capped with a hold on failure, or $q_0$ can be used in MH.
+
+For a fixed context, $C_0=U_0/Z_0^-$ gives $\pi_r/q_0\leq e^\Omega C_0$. The independence-MH transition
+therefore dominates $e^{-\Omega}\pi_r/C_0$, giving contraction at most
+$(1-e^{-\Omega}/C_0)^t$ after $t$ moves. Indeed its off-diagonal mass is
+$\min\{q_0(w),\pi_r(w)q_0(v)/\pi_r(v)\}$ and each term has this lower bound.
+The bound does not establish mixing of the joint chain whose outside users keep changing.
+
+\subsection{Account for the cache itself}
+A fixed bank of centers can be prepared from $y$. Select a center using the outside residual, so a
+single-slot move uses the same proposal forward and backward. Pair moves require the corresponding
+reverse choices. History-dependent adaptation needs a separate validity argument.
+
+With $J_0$ centers and $J$ queries, charge $J_0$ constructions plus selection, comparison and physical
+rescoring for all $J$ queries. Naive center selection costs $O(J_0n)$ per query; grouped comparison
+adds $O(Pd)$. Low noise magnifies residual differences by $1/\sigma^2$, potentially requiring many centers.
+These bounds identify when reuse is safe, not whether useful residuals admit a small cache.
+
+\section{Discover a correlated pair without scanning payload pairs}
+Single-slot proposals can miss configurations that require two simultaneous replacements. A bounded
+pair search is therefore worth testing. Fix the other $K-2$ hypothesized slots and let $r$ be their
+subtracted residual. First consider the hypothesis that both proposed messages use pattern $p$.
+Report 7 already gives full-alphabet pair contractions and a noiseless same-pattern identifiability
+criterion. The question here is different: can a finite noisy search propose useful pairs without
+enumerating $2^{2b}$ payload pairs?
+
+\subsection{Use a four-symbol polar channel}
+Put $a_i=\sqrt{e_{p,i}}$ and $r_i=r_{r(p,i)}$. For coded bits $x,z\in\GF(2)$, the local channel weight is
+\begin{equation}
+ W_{p,i}(x,z)=\exp\!\left[-\frac{(r_i-a_i[(-1)^x+(-1)^z])^2}{2\sigma^2}\right].
+ \label{eq:pairchannel}
+\end{equation}
+This is exact for the fixed outside context and same-pattern hypothesis. Because both users employ
+the same binary polar transform, their paired input symbols form an additive $\GF(2)^2$ transform.
+For two four-entry channel arrays $A,B$, its kernel $(u,v)\mapsto(u\oplus v,v)$ gives
+\begin{equation}
+ W^-(u)=\tfrac14\sum_{v\in\GF(2)^2}A(u\oplus v)B(v),\qquad
+ W^+(v;u)\ \propto\ A(u\oplus v)B(v).
+ \label{eq:pairkernel}
+\end{equation}
+Joint polar decoding on multiple-access channels is established; see
+\href{https://arxiv.org/abs/1006.4255}{\c{S}a\c{s}o\u{g}lu, Telatar and Yeh} and
+\href{https://arxiv.org/abs/1311.3123}{Nasser and Telatar}.
+The proposed use here keeps the existing encoder, frozen positions and two CRC constraints.
+
+A deterministic list search extends a path by four symbols at an information position and by $(0,0)$ at a jointly
+frozen position, retains at most $L_2$ paths, and checks both CRCs. Its principal arithmetic can be
+$O(16L_2d\log d)$, with $O(4L_2d)$ working memory using a standard shared-path implementation;
+sorting all extensions adds $O(4L_2d\log(4L_2))$. Re-encode and physically rescore surviving pairs.
+This last step also restores the unoccupied-coordinate likelihood terms needed to compare patterns.
+
+The local kernel identities are exact; a finite SCL list is an approximation. Its usual recursion
+marginalizes free future symbols, without fully imposing future frozen/CRC constraints, and pruning
+can discard the useful pair. It yields neither the constrained pair partition nor an exact posterior
+draw. The existing frozen schedule was not designed here as a new two-user MAC code, so the cited
+coding theorems do not establish its finite-list performance.
+
+\subsection{A cheaper XOR guide has a missing code factor}
+There is also a route through two ordinary binary polar searches. Write the ordered payload pair as
+$(v,v\oplus\delta)$, and define
+\[
+ m_i(\delta)=\ind\{(L\delta)_i=0\},\qquad
+ \theta_i=2a_ir_i/\sigma^2,\qquad \kappa_i=2a_i^2/\sigma^2.
+\]
+The signals cancel where $m_i=0$ and add where $m_i=1$. After removing the common factor
+$e^{-\|r\|^2/(2\sigma^2)}$, the exact pair weight is
+\begin{equation}
+ f_p(v,\delta)=\exp\!\left[\sum_i m_i(\delta)
+              \{\theta_i\chi_{\ell_i}(v)-\kappa_i\}\right].
+ \label{eq:pairxorweight}
+\end{equation}
+For fixed $\delta$, this is an ordinary polar likelihood in $v$, with LLRs $2m_i(\delta)\theta_i$.
+Under the IID uniform source conditioned on $p$, $v$ and $\delta$ are independent uniform payloads;
+$\delta=0$ correctly represents repeated messages.
+
+Marginalizing each sign independently suggests XOR-code LLRs
+$\gamma_i=\log\cosh\theta_i-\kappa_i$. But the resulting weight $G_p$ omits code consistency:
+\begin{align}
+ G_p(\delta)&=\exp\!\left[\sum_i m_i(\delta)\gamma_i\right],\qquad
+ \sum_v f_p(v,\delta)=2^bG_p(\delta)\mathcal C_p(\delta),\label{eq:xorcorrection}\\
+ \mathcal C_p(\delta)&=2^{-b}\sum_v\prod_{i:m_i(\delta)=1}
+       \frac{e^{\theta_i\chi_{\ell_i}(v)}}{\cosh\theta_i}.\nonumber
+\end{align}
+$\mathcal C_p=1$ when all active rows are distinct, nonzero and linearly independent. Constant, repeated or
+dependent rows generally prevent that simplification. $\mathcal C_p$ is a likelihood correction, not a
+probability. On one tiny $b=2,d=8$, CRC4 fixture, the normalized guide probabilities for
+$\delta=00,01,10,11$ are $(.508,.399,.058,.035)$, whereas the exact probabilities are
+$(.203,.765,.014,.019)$: the preferred difference reverses.
+
+One bounded candidate procedure decodes a list of $L_\delta$ differences using $\gamma$, then a
+conditional list of $L_v$ payloads for each difference, and physically rescores the resulting pairs.
+Ignoring list sorting, its per-pattern search cost is
+$O((L_\delta+L_\delta L_v)d\log d)$. The first list can lose a useful difference before the exact
+score is evaluated. The earlier character envelopes can instead bound the masked partition in
+\eqref{eq:xorcorrection}, but constructing that bound costs an inner operation for each tested
+difference. Neither route is selected as the winner. Report 7's existing rank condition for
+noiseless unordered-pair identification does not resolve this noisy discovery problem.
+
+\subsection{Normalize the finite proposal and retain the count target}
+For a fixed residual, pool and deduplicate the proposed \emph{ordered} full-message pairs in $C(r)$. With
+$g_r(u_1,u_2)=\exp[-\|r-\phi(u_1)-\phi(u_2)\|^2/(2\sigma^2)]$, define
+\begin{equation}
+ q_C(\mathbf u\mid r)=\frac{\ind\{\mathbf u\in C(r)\}g_r(\mathbf u)}
+                              {\sum_{\mathbf z\in C(r)}g_r(\mathbf z)},\qquad
+ q(\mathbf u\mid r)=(1-\alpha)q_C(\mathbf u\mid r)+\alpha/M^2.
+ \label{eq:pairproposal}
+\end{equation}
+Use the uniform pair law if the list is empty. Its draw requires only random message bits, and its
+normalization requires only the finite list. With fixed or uniformly selected slot indices, the IID
+ordered-slot prior cancels, and the block MH acceptance is
+\begin{equation}
+ \min\!\left\{1,\frac{g_r(\mathbf u)}{g_r(\mathbf w)}
+                  \frac{q(\mathbf w\mid r)}{q(\mathbf u\mid r)}\right\}.
+ \label{eq:pairmh}
+\end{equation}
+The outside residual is identical in both directions. A stochastic factorized same-pattern proposal
+instead has density $q_P(p\mid r)q_\delta(v\oplus u\mid p,r)q_v(v\mid v\oplus u,p,r)$ for
+the ordered pair $((p,v),(p,u))$; its actual forward and reverse densities must be evaluated.
+
+If an unordered pair list is used, divide each pair's proposal mass equally among its two orderings,
+or its single ordering for a repeated message. There is no additional factorial factor in the
+ordered-slot update: projecting all $K$ slots to counts already produces the IID count prior.
+Choosing slot pairs according to their current messages requires the corresponding reverse selection
+probability. Distinct-message sampling requires its own exclusions and proposal normalization.
+
+For $J_2$ residual contexts and $R_p$ tested patterns per context, charge the pair-search cost
+$J_2R_p$ times, physical rescoring, and any $O(Pd)$ pattern screening in every context. The bank still
+costs $\Theta(Pd)$ memory; a retained pool contains up to $R_pL_2$ ordered pairs in addition to the
+per-pattern working memory. A naive scan of possible slot pairs adds $O(K^2)$ choices.
+For an IID prior pair, the probability of a common pattern is only $1/P$. With different patterns,
+overlaps can couple different polar symbol indices, so \eqref{eq:pairkernel} is generally no longer
+an aligned memoryless channel. This proposal therefore addresses a restricted correlated move;
+full support alone gives no useful discovery or mixing bound for the remaining configurations.
+Count-tail estimation and the PUPE readout are still required after these moves.
+
+\textbf{Finite verification and next boundary.} A separate identity script checks all 16 payload pairs
+in each of 20 tiny residual fixtures, the four-symbol kernel, and full-support pair MH detailed balance
+on 64 ordered states. It implements no joint SCL decoder and supplies no performance result.
+A useful next experiment is a bounded conditional comparison of joint four-symbol and XOR-first
+candidate recall, cost, and CRC-valid list size at growing $b,d$, followed by tests in estimated
+multiuser residuals. Those measurements would decide whether this operation merits an end-to-end bridge.
+
+\section{Keep the final count calculation sparse}
+For $H$ weighted legal configurations $a^{(h)}$ with normalized weights $\rho_h$, their measure has tails
+\[
+ \widehat T_{w,j}=\sum_h\rho_h\ind\{a_w^{(h)}\geq j\}.
+\]
+Accumulate a histogram of positive counts for each observed word and take reverse cumulative sums.
+Since $\sum_w\max_h a_w^{(h)}\leq\sum_{h,w}a_w^{(h)}=HK$, storage for nonzero tail levels is $O(HK)$,
+not $O(MK)$. A heap of next tails allocates the output in $O(C_s+K\log C_s)$ work, where $C_s\leq HK$
+is the number of observed words. Labels, waveform storage and inference remain separate costs.
+
+For a retained multiset beam, weights are proportional to the physical likelihood divided by
+$\prod_w a_w!$, normalized over unique retained multisets. This is the posterior conditioned on the beam.
+Ordered-slot samples instead use prior $M^{-K}$; adding another factorial factor would count the source twice.
+
+\subsection{Restricting outputs differs from restricting explanations}
+For a candidate set $C$, define
+\[
+ \mu_{\rm out}=\frac1K\E\sum_{w\notin C}a_w,\qquad
+ \varepsilon_C=\Prb\left(\sum_{w\notin C}a_w>0\mid y\right),
+\]
+where the expectation is under the full posterior. Every $C$-supported action has risk at least
+$\mu_{\rm out}$. If its tails are still computed under the full posterior, the best such action has
+\emph{excess} risk at most $\mu_{\rm out}$: remove outside entries from a global optimal action and refill
+inside. Uniform retained-tail error $\eta$ adds at most $2\eta$. Refilling requires nonempty $C$ for IID
+counts, or $|C|\geq K$ for distinct counts.
+
+Conditioning the entire posterior on all words belonging to $C$ gives a different bound. Its Bayes action
+has excess risk at most $\varepsilon_C$, because the full law is a mixture of the conditional law and
+its complement. Conditional inference regret $\delta_C$ gives
+$(1-\varepsilon_C)\delta_C+\varepsilon_C$.
+
+For example, assign probability $1/4$ to $a^4$ and $3/4$ to $b^3c$, with $C=\{a,b\}$.
+The outside-copy fraction is $3/16$, but conditioning selects $a^4$, with excess risk $1/2$.
+The full-posterior constrained action is $b^3a$. Their risks are $.75$ and $.375$, versus Bayes risk $.25$.
+This decision-law example shows why candidate recall alone cannot justify conditioning the posterior.
+
+\subsection{Representation can be small even when obtaining it is hard}
+If $H$ independent exact posterior samples were available, Bernoulli concentration and a union bound give
+\begin{equation}
+ \Prb\left(\max_{w,j}|\widehat T_{w,j}-T_{w,j}|>\eta\right)\leq2MK e^{-2H\eta^2}.
+ \label{eq:uniformtails}
+\end{equation}
+Thus $H\geq[B\log2+\log(2K/\delta)]/(2\eta^2)$ suffices for excess risk at most $2\eta$ with probability
+$1-\delta$. Unseen words have empirical tail zero, so sparse readout suffices despite the all-word bound.
+Only $\log M$ enters this sample count. Producing the independent samples is the unresolved step;
+correlated chain states or weighted importance draws do not satisfy this premise automatically.
+
+\section{Use overlap parities to separate a mixed-pattern block}
+\label{sec:parity-cover}
+The same-pattern channel does not handle general mixed-pattern overlaps. Report 7 supplies their
+exact parity factorization, but its pair operator still groups and copies all $2^b$ payload weights.
+Combining those parities with affine one-user envelopes gives another finite operation. Its cost is
+exponential in a chosen interaction rank; a small rank is a condition to test, not an assumption.
+
+\subsection{Condition one endpoint of every retained interaction}
+Fix $m$ slot indices, their hypothesized ordered patterns $p_1,\ldots,p_m$, and the residual $r$ after
+subtracting the other slots. Removing the common residual norm and $m$ unit self-energies leaves
+\begin{equation}
+ S(v_1,\ldots,v_m)=\sum_k s_k(v_k)
+ -\sum_{k<l}\sum_{g,h}J_{kl}(g,h)\chi_g(v_k)\chi_h(v_l),\qquad
+ s_k(v)=r^T\phi(p_k,v)/\sigma^2,
+ \label{eq:cover-score}
+\end{equation}
+where $J_{kl}(g,h)$ sums $\sqrt{e_{p_k,i}e_{p_l,j}}/\sigma^2$ over shared resources whose local
+generator rows are $g,h$. Terms with a zero row are constants or unaries; absorb them first.
+This can reduce the interaction rank without approximation.
+
+For slot $k$, choose a character subspace $W_k$ with independent row basis $H_k$, rank $r_k$.
+Call a remaining factor \emph{covered} when $g\in W_k$ or $h\in W_l$. Condition
+$\alpha_k=H_kv_k$. For $g\in W_k$, its sign is now a known function of $\alpha_k$.
+A covered factor therefore becomes a constant if both endpoints are fixed, or shifts the unary
+coefficient at its unfixed endpoint. Keeping all covered factors gives exactly
+\begin{align}
+ S_W&=c(\alpha)+\sum_k t_{k,\alpha}(v_k),\qquad H_kv_k=\alpha_k,\nonumber\\
+ Z_W&=\sum_\alpha e^{c(\alpha)}\prod_{k=1}^m Z_{k,\alpha},\qquad
+ Z_{k,\alpha}=\sum_{v:H_kv=\alpha_k}e^{t_{k,\alpha}(v)}.
+ \label{eq:cover-partition}
+\end{align}
+There are $2^R$ sectors, $R=\sum_kr_k$. Every payload tuple belongs to exactly one, so no extra
+$2^{-R}$ factor appears. Write each affine support as $v=v_0+Nz$ and use the restricted character
+algebra. It retains all polar and CRC constraints; ordinary unconstrained SCL does not automatically
+enforce these additional parity conditions.
+
+For a pair, let $W_p$ span all nonconstant left overlap rows and set $W_q=\{0\}$. Conditional on the
+left overlap signs, the right law is an ordinary polar likelihood with shifted LLRs; the left law
+is affine-restricted. This needs $2^{r_p}$ sectors, versus $2^{r_p+r_q}$ entries in the two-sided
+overlap table, and avoids its full-payload grouping stage. Reversing the orientation gives another
+choice. Neither sector's polar partition is free.
+
+For several users, form each slot's \emph{joint} row span across its assigned interactions.
+Rows shared by different neighbours are charged once. A three-user star control below has two
+rank-two edge interfaces at the center but only rank two jointly, hence four sectors. Independent
+edge summaries would fail to enforce that they came from the same central payload.
+
+\subsection{Limit rank, bound the omitted factors, or correct exactly}
+With a rank budget, some factors may remain uncovered. Set
+\[
+ D=S-S_W,\qquad T(W)=\sum_{\text{uncovered }(k,l,g,h)}|J_{kl}(g,h)|.
+\]
+Then $|D|\leq T$, giving
+\begin{equation}
+ e^{-T}Z_W\leq Z\leq e^TZ_W,\qquad
+ \TV(\pi,\pi_W)\leq\tanh(T/2).
+ \label{eq:cover-error}
+\end{equation}
+The variation bound uses log-weight oscillation at most $2T$. It bounds every conditional count-tail
+error. For this fixed outside configuration and pattern tuple, a Bayes action under $\pi_W$ has
+conditional PUPE regret at most $2(m/K)\tanh(T/2)$: only $m$ true copies can change, so each action's
+loss varies by at most $m/K$. This does not bound the stationary error of approximate block updates
+whose contexts keep changing.
+
+Exact correction need not evaluate the inner partitions. For every sector, construct available
+pointwise envelopes $e^{t_{k,\alpha}}\leq U_{k,\alpha}q_{k,\alpha}$ and lower partition bounds
+$L_{k,\alpha}$ using Section~\ref{sec:envelope} or its refinements. Define
+\begin{equation}
+ U_W=\sum_\alpha e^{c(\alpha)}\prod_kU_{k,\alpha},\quad
+ L_W=\sum_\alpha e^{c(\alpha)}\prod_kL_{k,\alpha},\quad
+ Q(\mathbf v)=\frac{e^{c(\alpha)}\prod_kU_{k,\alpha}}{U_W}
+                         \prod_kq_{k,\alpha}(v_k).
+ \label{eq:cover-proposal}
+\end{equation}
+Sample a sector with the displayed finite weights, then sample its independent affine payload laws.
+The sector is determined by the resulting tuple, so its density is evaluable. The full physical
+weight satisfies $e^S\leq e^TU_WQ$. Accept with $e^S/(e^TU_WQ)$ to obtain an exact fixed-pattern
+block draw, with
+\begin{equation}
+ \mathcal A=Z/(e^TU_W)\geq e^{-2T}L_W/U_W.
+ \label{eq:cover-accept}
+\end{equation}
+Alternatively use this full-support proposal in a valid block MH update. The IID prior is uniform
+on ordered slots, including repeated messages; count factorials must not be added again. Distinct
+sampling introduces further exclusion factors requiring separate treatment.
+
+\subsection{Choose and pay for the representation}
+An executable rank-limited heuristic starts with empty spans, adds an endpoint row that captures the
+largest total uncovered coefficient magnitude after taking its span, and stops at budget $R$.
+It is not the earlier optimal independent-basis selection. Even one-sided selection can fail:
+give keys $e_1,e_2,e_1+e_2$ weight 9 each and keys $e_3,e_4$ weight 10 each. With rank budget two,
+greedy captures 20; the first two coordinates capture 27. General cover selection includes graph
+vertex-cover choices when every slot has one bit. Small families of declared candidate covers can
+therefore be compared without claiming a globally optimal choice.
+Naively testing all endpoint rows and rescanning factors after each addition costs
+$O(RE^2b^2)$ binary/scalar work for $E$ factors; the complete one-sided pair cover avoids that search.
+
+Let $E$ count grouped cross-factors and $C_{k,\alpha}$ be the cost of constructing a restricted unary
+envelope. After geometry and binary-linear preprocessing, setup costs
+\[
+ O\!\left(2^R\left[E+\sum_kC_{k,\alpha}\right]\right)
+\]
+with the worst sector cost understood. Independent-basis envelopes have polynomial construction
+cost in $d,b$, but their acceptance can be exponentially small. Store $2^R$ sector weights and
+rebuild the selected sector, or cache its inner proposals at additional memory cost. Rebuilding pays
+the selected inner construction cost on every attempt. Charge physical
+rescoring and all repeated attempts; the certified mean-attempt bound is $e^{2T}U_W/L_W$.
+A larger cover can simplify inner laws enough to compensate for its extra sectors, so minimum rank
+alone is not the runtime objective.
+
+For $J$ contexts and $H$ tested pattern tuples per context, pay these costs $JH$ times unless a
+specific reuse bound applies. Exhaustive pattern search costs $P^m$ tuples; conditioning on one
+tuple does not discover it. Geometry may be cached, but residual-dependent unary coefficients change.
+The pattern bank still costs $\Theta(Pd)$, and complete inference still needs count-tail readout.
+For independent uniform $d$-subsets of $n$ resources, expected pair overlap is $d^2/n$; increasing
+payload length does not ensure small overlap rank. Rank $b$ still gives $2^b$ sectors in this
+one-sided procedure. Low noise also amplifies $T$ by $1/\sigma^2$.
+
+\subsection{Evidence and relationship to earlier work}
+Conditioning variables to simplify inference is established; see
+\href{https://arxiv.org/abs/1110.2740}{Bidyuk and Dechter, \emph{Cutset Sampling for Bayesian Networks}}.
+Report 10's DEC-09 already admits conditioned feature cutsets. The concrete extension here combines
+Report 7's physical overlap characters, Report 9's affine inner algebra and Report 11's pointwise
+envelopes to avoid an explicit payload table in a fixed-pattern block operation. This targeted
+comparison does not establish research novelty.
+
+The independent script \path{tests/polar_tractability_structural_checks.py} checks all 512 payload
+tuples in each of 12 tiny three-user fixtures, four cover choices, a same-pattern duplicate control,
+partition bounds, normalized proposal correction and the greedy counterexample. Maximum discrepancy
+is $5.33\times10^{-15}$. In the first fixture the exact rank-two cover uses four sectors; its
+envelope acceptance is $.350$, illustrating that exact separation still leaves inner sampling cost.
+
+A placement/generator census for $B=12,b=6,d=32,n=256$, seed 3201, gives 31,941 one-sided sectors
+over all 2,016 distinct unordered pattern pairs, versus 1,093,347 two-sided nonconstant table entries.
+Constant-row interactions were absorbed into unaries in both counts. These are representation counts,
+not a runtime or large-payload result: sectors require inner calculations. A measured rank/acceptance/
+construction-cost comparison on actual residuals is the next useful boundary.
+
+\section{Turn proposal bounds into expected decoder loss}
+\label{sec:expected-decoder}
+The preceding guarantees have different scopes. Envelope slack bounds conditional rejection cost and
+importance variance. Omitted mass, residual oscillation and omitted interactions bound changes in a
+specified posterior or conditional decision. None alone controls a finite joint chain's distance from
+the full posterior. A high acceptance rate, or an empirical importance ESS, is not such a guarantee.
+We now combine the parity envelope, multiset search and independent sampling to obtain a complete
+decoder with an expected-loss bound.
+
+\subsection{Bound the whole configuration with one shared word law}
+For any fixed $t\in\mathbb R^n$, construct the earlier normalized parity proposal so that
+\[
+ e^{t^\top\phi(w)}\leq U_tq_t(w)\qquad\text{for every message }w.
+\]
+For ordered $W=(w_1,\ldots,w_K)$, let $S(W)=\sum_k\phi(w_k)$ and
+$f_y(W)=M^{-K}e^{-\|y-S(W)\|^2/(2\sigma^2)}$. Completing the square gives
+\begin{align}
+ -\frac{\|y-S\|^2}{2\sigma^2}-t^\top S
+ &=-t^\top y+\frac{\sigma^2\|t\|^2}{2}
+   -\frac{\|S-(y-\sigma^2t)\|^2}{2\sigma^2},\nonumber\\
+ f_y(W)&\leq C_tQ_t(W),\qquad Q_t(W)=\prod_{k=1}^Kq_t(w_k),\label{eq:tuple-envelope}\\
+ C_t&=\left(\frac{U_t}{M}\right)^K
+       \exp\left[-t^\top y+\frac{\sigma^2\|t\|^2}{2}\right].\nonumber
+\end{align}
+The product is a proposal, not an independence assumption about the posterior. The final negative
+square accounts for every user interaction. The bound is valid for any fixed $t$; the present
+isotropic choice $t=y/[\sigma^2+(K-1)/n]$ is only a guide, not an optimized tilt.
+For $K=1$ this choice gives $y-\sigma^2t=0$ and $\|S\|^2=1$. Retaining that known square
+tightens $C_t$ by the factor $e^{-1/(2\sigma^2)}$; the implementation uses this specialization.
+
+Let $A$ be a finite beam of complete multisets. Its exact unnormalized count weights are
+$f_\#(a)=o(a)f_y(W_a)$, where $o(a)=K!/\prod_w a_w!$.
+Then $Z_A=\sum_{a\in A}f_\#(a)\leq Z_y$. Drawing a multiset with probability $f_\#(a)/Z_A$ and
+uniformly shuffling its slots defines an ordered proposal $q_A(W)=f_\#(a)/(Z_Ao(a))$ on that beam.
+Use the full-support mixture
+\begin{equation}
+ Q_\lambda(W)=(1-\lambda)Q_t(W)+\lambda q_A(W),\qquad 0\leq\lambda<1.
+ \label{eq:exchangeable-mixture}
+\end{equation}
+Both components are exchangeable. A tuple's density needs only its product probability and multiset
+orbit factor; no enumeration of $K!$ orderings is required. Arbitrary slot-specific products would
+lose this simplification when symmetrized.
+
+Freeze the beam, tilt and proposal before drawing $H$ independent tuples. Their physical importance
+weights and normalized density ratios obey
+\begin{equation}
+ \omega(W)=\frac{f_y(W)}{Q_\lambda(W)}
+ \leq C=\frac{C_t}{1-\lambda},\qquad
+ r(W)=\frac{\omega(W)}{Z_y}\leq \bar\kappa=\frac{C}{Z_A},\qquad
+ \E_{Q_\lambda}r=1.
+ \label{eq:global-ratio}
+\end{equation}
+This supplies a computable bound without evaluating the full partition. A common product can still
+assign negligible mass to useful multiuser configurations, and the envelope can be loose. The beam
+component helps represent correlated explanations, but neither useful variance nor a useful
+$\bar\kappa$ is automatic.
+
+\subsection{Compare decisions before normalizing their tails}
+For a count-tail indicator $I_{w,j}(W)=\ind\{a_w(W)\geq j\}$, define
+$\widetilde T_{w,j}=H^{-1}\sum_h r(W_h)I_{w,j}(W_h)$.
+It is unbiased for $T_{w,j}$. Its empirical normalized version divides every tail by the same
+positive number $H^{-1}\sum_h r(W_h)$, so both versions select the same count action $\widehat c$.
+If $c^*$ is the exact Bayes action, direct comparison of their total tail rewards gives
+\[
+ 0\leq \risk_y(\widehat c)-\risk_y(c^*)
+ \leq 2\max_{w,j}|\widetilde T_{w,j}-T_{w,j}|.
+\]
+There is therefore no additional denominator-error term for this decision comparison.
+
+Each $rI_{w,j}$ lies in $[0,\bar\kappa]$ and has variance at most $\bar\kappa$.
+The Bernstein exponential-moment inequality for both signs, followed by a maximum over the $MK$ tails,
+gives, with $\ell=\log(2MK)=B\log2+\log(2K)$,
+\begin{equation}
+ \boxed{\quad
+ \E\!\left[\risk_y(\widehat c)-\risk_y(c^*)\mid y,A,t\right]
+ \leq \min\left\{1,\;
+ 2\sqrt{\frac{2\bar\kappa\ell}{H}}+\frac{2\bar\kappa\ell}{3H}\right\}.
+ \quad}
+ \label{eq:expected-regret}
+\end{equation}
+Specifically, the centered sample means have exponential-moment bound
+$\log\E e^{s(\widetilde T-T)}
+\leq (\bar\kappa/H)s^2/[2(1-\bar\kappa s/(3H))]$.
+Applying this to the $2MK$ signed errors and optimizing $s$ bounds their expected maximum by
+$\sqrt{2\bar\kappa\ell/H}+\bar\kappa\ell/(3H)$.
+The expectation is over independent proposal draws conditional on the frozen construction.
+It is not a guarantee for every realized output, and correlated MH samples cannot be substituted for $H$.
+Unvisited words have empirical tail zero, so the calculation remains sparse despite the all-word proof.
+
+\subsection{What can be predicted, and what still requires measurements?}
+Averaging \eqref{eq:expected-regret} over observations and any independent pilot randomness gives an
+ensemble excess-PUPE bound. Absolute expected PUPE is the Bayes risk plus that excess:
+\[
+ \E[\mathrm{PUPE}]=\E_Y[\risk_Y(c_Y^*)]
+                  +\E_{Y,\mathrm{draws}}[\risk_Y(\widehat c)-\risk_Y(c_Y^*)].
+\]
+Thus even a useful approximation-error bound does not determine the fixed encoder's irreducible error.
+Evaluating the Bayes term, or obtaining tight typical envelope ratios, may itself be difficult.
+The bound in \eqref{eq:expected-regret} may simply equal one.
+This occurs throughout the current multiuser smoke, despite much smaller measured conditional regret.
+It is therefore a valid diagnostic but not yet a useful numerical multiuser performance prediction.
+
+Bounds are useful for rejecting unsafe simplifications, transferring a conditional guarantee,
+and exposing which quantity must improve. Repair monotonically improves a fixed envelope bound;
+it need not improve runtime at a fixed budget. A smaller upper bound also does not prove that one
+decoder outperforms another. Compare matched PUPE and cost empirically, while retaining these
+diagnostics to explain failures. The coding bounds plotted in the benchmark concern different codes
+or ensembles; their gap is not an estimate of this encoder's recoverable decoder loss.
+
+\section{Use geometric aliases without discarding count uncertainty}
+\label{sec:affine-alias-update}
+Report 7's first four-user ambiguity now has a complete finite coset classification. More generally,
+for a payload subspace $U$, put
+$W_U=\operatorname{span}(\mathcal G\cap U^\perp)^\perp$.
+All cosets of $U$ inside $a+W_U$ have exactly the same same-pattern waveform.
+Report 8 owns their physical distance and energy-design consequences. The receiver question here is
+whether this equality can be used without constructing the $2^b$ payload table.
+
+\subsection{An exact conditional move found from the current messages}
+Maintain the existing ordered $K$-slot representation under the IID uniform source. Choose four slots
+on one hypothesized pattern. If their payloads are distinct and have XOR zero, they form an affine
+plane $a+U$: two independent differences give its basis. Otherwise leave the state unchanged.
+Compute a binary basis of $W_U$, draw a uniform $d\in W_U$ using independent basis coefficients,
+and replace all four selected payloads $v_i$ by $v_i\oplus d$.
+
+\textbf{Invariance.} Translation leaves $U$ and hence $W_U$ unchanged. The reverse shift is the same
+$d$, with the same probability. The block waveform is identical by the Report-7 criterion, so the
+full likelihood, including every outside pattern and any observation noise, is identical. The IID
+ordered-slot prior is uniform. Acceptance is therefore one. Conditional on this ordered translation
+orbit, the draw is an exact uniform heat-bath update; it is not a draw from the entire four-slot
+conditional posterior. Uniform selection among all slot quadruples is valid. Selection among
+same-pattern quadruples is also valid if it depends only on pattern occupancies, which this move preserves.
+Payload-dependent selection requires its reverse probability.
+
+The distinct-message source can use the same symmetric proposal and reject shifts intersecting any
+outside message. This gives an invariant kernel, not an exact conditional draw on the legal part of
+the orbit. With a nonuniform source the prior ratio must enter acceptance. In count space, uniform
+coset replacement alone is generally wrong: outside duplicates change $1/\prod_w a_w!$.
+For example, outside counts $c_{12}=2,c_1=1$ give prior factors $1/6$ and $1/2$ for the two
+four-user aliases in Report 7. Ordered-slot selection supplies the compensating factor of three
+automatically. It must not be discarded when projecting the operation to counts.
+
+\subsection{Preserve the tails analytically, or sample full identities}
+Let $c$ be the outside counts, $A=a+W_U$ and $J=2^{\dim W_U-2}$.
+Each translated plane contains four distinct payloads; every payload in $A$ belongs to exactly one
+of its $J$ cosets. On this IID ordered-slot orbit, for a word on the chosen pattern,
+\begin{equation}
+ \Pr(c_v+\mathbf1\{v\text{ in the block}\}\geq j\mid\text{orbit})
+ =\mathbf1\{c_v\geq j\}
+  +\frac{\mathbf1\{c_v=j-1\}\mathbf1\{v\in A\}}{J}.
+ \label{eq:affine-orbit-tail}
+\end{equation}
+Outside-pattern counts remain fixed. This identity keeps each message's multiplicity information;
+one arbitrary representative plane would not. Membership in $A$ uses binary linear equations,
+not a payload scan. For a bounded list of queried words this is a direct Rao--Blackwell operation.
+Alternatively, draw the shift and retain the four explicit full-message IDs in the ordinary sparse
+count-tail accumulator. That avoids constructing the affine set, while retaining sampling uncertainty.
+
+These compact tail functions do not automatically solve the final allocation over a mixture of many
+overlapping affine sets. Discovering the maximum aggregate score can require additional intersection
+work. The sampled-ID route uses the existing finite-chain or importance framework and its actual
+error account; orbital invariance alone supplies no finite-sample confidence or mixing bound.
+
+\subsection{Complete cost and why this is a local repair}
+The generator can be cached once by encoding $b$ basis payloads; charge those $b$ polar/CRC operations
+and $N_cb$ bits of storage. For a supplied plane, row restriction, rank and nullspace construction cost
+conservatively $O(N_cb^2+b^3)$ bit operations with $O(N_cb+b^2)$ storage. A shift costs $O(b^2)$ bit
+operations and four ID updates; no likelihood normalization or rejection loop is needed for IID.
+An independent check can re-encode the four words. Grouping slots by pattern costs $O(K)$; searching
+all eligible quadruples instead of selecting one costs $\sum_p\binom{K_p}{4}$ plane tests.
+For $T$ visited contexts these preparation costs recur unless the identical $U$ is cached explicitly.
+$S$ recorded full configurations still cost $O(SK)$ sparse count updates and the Report-10 readout.
+
+The retained finite script checks the physical orbit, analytic tails, factorial-prior warning and a
+100-bit nullspace calculation with no alphabet allocation. It does not implement a new DEC family.
+The method cannot leave its waveform class, discover an unrelated missing mode or remove irreducible
+encoder uncertainty. In the current bank, Report 7 bounds the prior probability of the recorded
+four-user witness by only $6.8\,10^{-5}$ at B12/$K=26$. This is therefore an exact targeted repair,
+not a promising explanation of a large PUPE gain by itself. Near-alias moves require physical rescoring;
+Report 9 gives a conditional likelihood-variation bound for merging them.
+
+\textbf{Prior work.} Symmetry-based orbital MCMC is established
+(\href{https://arxiv.org/abs/1206.5396}{Niepert, 2012}). The specialization here obtains an exact
+local translation group from binary row restrictions, with explicit slot/count accounting and tail queries.
+It does not inherit a general rapid-mixing guarantee or establish a new general MCMC principle.
+
+\subsection{Sparse Fourier discovery requires an actual measurement design}
+There is also a direct connection to sparse Walsh recovery. If the encoder supplies every character
+$H^Tt+d$, $t\in\GF(2)^q$, for a rank-$q$ binary map $H$, then
+\begin{equation}
+ 2^{-q}\sum_t\chi_t(j)\sum_v a_v\chi_{H^Tt+d}(v)
+ =\sum_{v:Hv=j}a_v\chi_d(v).
+ \label{eq:character-bin}
+\end{equation}
+This follows by character orthogonality. The $d=0$ packet gives nonnegative bin counts.
+Additional offsets completing the rows of $H$ to a basis identify a bin containing just one distinct
+payload, even if its multiplicity exceeds one: all offset magnitudes equal its count exactly when
+all supported payloads have the same basis bits. This is a noiseless singleton test, not a noisy rule.
+
+For $C$ hash maps, $D=b-q+1$ such packets per map require $CD2^q$ physical symbol observations
+before sharing identical rows, $O(CDq2^q)$ short-transform work, plus row construction, singleton
+processing, association and peeling. Constructing explicit row keys costs $O(CD2^q b)$ bit operations
+after $O(Cb^3)$ basis completion; procedural generation can instead retain $O(Cb^2)$ map bits.
+With a queue and each bin decoded at most once, at most $K$ recovered distinct payloads incur
+$O(KCb^2)$ additional conservative bit work for labels, hashing and updates. Memory includes
+$CD2^q$ observations/bin values, map data and $O(Kb)$ output bits, with count and numerical precision
+specified separately. Repeated residual contexts multiply this work; searching all patterns adds $P$
+conditional problems unless a discovery rule avoids that scan. Known integer counts and full payload
+labels must survive peeling.
+Worst-case supports can have no singleton. Under uniform energy over these observations, division by
+the symbol amplitude and the normalized short transform give bin-noise variance
+$\sigma^2N_c/2^q$; reusing observations also creates inter-packet dependence. More queries at fixed
+unit power therefore do not come with unchanged noise precision.
+
+The affine-query and peeling principle is established in
+\href{https://arxiv.org/abs/1508.06336}{Li et al., SPRIGHT, 2015}, whose analysis uses designed
+queries and stated random-support/noise assumptions. Repeated IID messages change the nonzero-coefficient
+law. The fixed generator need not contain these packets, and an unknown mixed-pattern observation
+is not direct access to one payload's Walsh
+coefficients. Adding the packets changes the signature length, energy distribution and receiver.
+The identity identifies a concrete design interface; it does not establish scalable count-PUPE recovery
+for the reference. A next useful control is packet availability and physical bin precision before
+implementing a complete peeling receiver.
+
+\section{Combine the operations and charge the complete cost}
+Let $J$ count residual contexts, $R_p$ patterns decoded per context, $L_s$ the SCL width, $C$ pooled words,
+$W$ beam width and $H$ complete proposals. An efficient SCL implementation costs $O(L_sd\log d)$ time
+and $O(L_sd)$ space\cite{tal}; prototype copying, sorting and CRC work require their own accounting.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.25\textwidth}YY@{}}\toprule
+Operation & Principal work & Remaining question\\\midrule
+Polar lists then multiset beam & $J[Pd+P\log P+R_pL_sd\log d]$; then $KWCd$ plus bookkeeping & Do the lists and retained configurations cover useful explanations?\\
+Parity reference & Per pattern/context: $Dq^2+q^3+D\log D$; draw: $q^2+Dq$ & Is its envelope tight enough to justify construction?\\
+Radius-$t$ refinement & $N_tDr_F$ scores and $r_F(t+1)$ suffix tables & Is a small radius effective on the residuals encountered?\\
+Arbitrary-list refinement & Coordinate conversion, exact scores and $|A|q$ tree work & Does reduced envelope slack repay the preparation cost?\\
+Residual reuse & Center selection, comparison and new physical scores & Can enough contexts share a small bank?\\
+Joint same-pattern list & $16J_2R_pL_2d\log d$ plus sorting, screening and scores & Is joint discovery useful often enough to repay its cost?\\\bottomrule
+\end{tabularx}
+\end{center}
+
+Here $D$ is the number of grouped characters. Bounds use elementary arithmetic; binary packing and cached
+maps can improve implementation costs. All-pattern preparation multiplies by $P$. Persistent encoder storage
+is $O(Pd+dq)$, cached basis maps can add $O(Pq^2)$, and dense residual storage costs $O(n)$ per retained context.
+Dense Gaussian guidance additionally requires covariance work, up to $O(n^3)$ factorization and $O(n^2)$ memory.
+
+Fresh discovery at every beam parent gives $J$ of order $KW$; sequential importance sampling can give $J=HK$.
+Sampling $H$ ordered tuples from their actual proposal $q(W\mid y)$ uses weights
+\[
+ \omega(W)=\frac{M^{-K}\exp[-\|y-\sum_k\phi(w_k)\|^2/(2\sigma^2)]}{q(W\mid y)}.
+\]
+A whole-tuple prior mixture bounds these unnormalized weights by $1/\alpha$; separate stagewise mixtures
+only give $\alpha^{-K}$. Neither controls evidence-relative variance by itself. Similarly, good one-slot
+rejection acceptance does not guarantee global mixing. Shared lists, small exact factor groups, selective
+refinement and residual reuse can combine, but their joint construction and discovery costs must be counted.
+The shared product in \eqref{eq:exchangeable-mixture} instead prepares one all-pattern reference,
+then uses $HK$ word draws/density evaluations and $H$ physical scores. It avoids $HK$ fresh reference
+builds, at the cost of a less conditional guide. Beam setup, orbit bookkeeping and waveform caching
+remain additional costs. Mixture importance sampling is established methodology\cite{owen}; the
+encoder-specific envelope and count-decision bound are the constructions examined here.
+
+\section{Finite decoder implementations}
+The following IID-source variants now use procedural waveforms and sparse count tails. All know $K$
+and the physical noise variance. They are complete finite-budget receivers, not exact posterior solvers.
+Their numbering continues Report 10's bank and the DEC-14--24 combination study.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lYY@{}}\toprule
+ID & Discovery or proposal & Inference and count decision\\\midrule
+DEC-25 & Screen patterns; ordinary polar SCL lists & Bounded multiset beam; exact posterior restricted to retained states\\
+DEC-26 & Screen patterns; reliable-basis flip candidates & Same multiset beam and restricted count tails\\
+DEC-27 & Independent-parity envelope across all patterns & Physically corrected single-slot MH; empirical count tails\\
+DEC-28 & Replace selected envelope weights by exact weights & Same MH kernel with direct complement sampling\\
+DEC-29 & Freeze a small bank of repaired proposals & Select by outside residual; exact physical MH correction\\
+DEC-30 & Four-symbol same-pattern joint polar lists & Alternate pair-list MH and single-slot SCL-list MH\\
+DEC-31 & XOR-first same-pattern pair lists & Same alternating kernels; exact retained-pair scoring\\
+DEC-32 & Single-slot polar list mixed with the uniform prior & Corrected single-slot MH; empirical count tails\\
+DEC-33 & Common tilted parity product mixed with a multiset beam & Independent physical importance weights; expected-loss bound \eqref{eq:expected-regret}\\
+DEC-34 & Union of SCL and reliable-basis candidates & Multiset beam; candidate containment at a fixed context only\\\bottomrule
+\end{tabularx}
+\end{center}
+
+The beams merge identical partial multisets. Their continuation score uses the isotropic residual guide;
+at the final depth, each retained multiset has weight proportional to
+$[K!/\prod_w a_w!]\exp[-\|y-\Phi a\|^2/(2\sigma^2)]$.
+The chains start from a declared bounded beam, update ordered slots, and add no further factorial term.
+Their default remains SCL; the matched Job037 comparison uses the same width-32 basis initializer for
+all correction variants. Its top configuration need not equal the beam's count-tail Bayes output.
+Pair moves have full support through their uniform ordered-pair mixture; ordinary single-slot moves also
+change patterns. Same-pattern list proposals therefore do not impose a same-pattern posterior restriction.
+Each finite chain has initialization and sampling error; invariant kernels alone do not bound that error.
+DEC-33 freezes its proposal before independent draws and records the expectation bound separately from
+per-output certificates. DEC-34's candidate union need not give nested final beams: pruning changes
+later residual contexts, so adding candidates does not guarantee lower PUPE.
+
+Refinement explores a capped set of actual payloads; the exclusion tree retains every other payload.
+A cache is fixed after initialization, and its selected proposal depends only on the outside residual,
+which is identical forward and reverse for that block. Each proposal's actual normalized density enters
+MH. No stale likelihood or uncorrected adaptive chain is substituted. An empty CRC-valid discovery list
+remains empty: list proposals then use the prior, while a beam parent receives one declared prior draw.
+The latter prevents an empty output but supplies no candidate-coverage guarantee.
+
+The procedural interface stores integer message IDs, on-demand waveforms, retained configurations and
+only visited-word tail entries. It has no $M$-length array. The implementation currently caches a
+dense $n$-vector per generated waveform, costing $O(nC_{\rm generated})$ within a call; budgets still
+control this cost. Parity proposals rebuild all $P$ pattern envelopes unless cached. Pair recursion uses
+explicit array copies, so an optimized SCL complexity claim would be premature.
+The common small-$B$ harness retains its explicit encoder and converts sparse hard counts to its legacy
+array format. That harness is not itself a large-$B$ execution path.
+
+Independent tests recover REF tails from exhaustive tiny beams, verify repaired draw laws and
+single/pair MH balance, and match procedural outputs to the legacy adapter. A separate bounded
+$B=100$ test uses $P=4,b=98,d=128,n=256$, CRC16 and integer IDs beyond 64 bits. All variants execute
+for $K=1,2$ without an alphabet table; the noiseless single-user observation is recovered at declared
+positive variance. This is an execution/control test, not evidence of useful multiuser PUPE at $B=100$.
+The new mixed-pattern parity-cover operation in Section~\ref{sec:parity-cover} remains a checked algebraic
+construction; it is not silently included in DEC-25--34. Further tiny exhaustive checks verify
+DEC-33's ordered mixture, repeated-word orbit factors, global envelope and beam evidence lower bound.
+
+\section{Returned evidence and the next tractability question}
+The 30 October local audit checks 1,130,406 frames from Jobs035--037 against saved configurations,
+reviewed source snapshots, physical matrices, observation hashes and recomputed multiset count loss.
+The following comparisons use certified complete runs only: three exploratory seeds, 256 IID frames
+per cell, the balanced $n=256,b=6,d=32$ encoder, known $K$ and physical noise. Runtime is recorded
+across different HPC executions, excluding training/setup; it is not a controlled same-node benchmark.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{2}{c}{$B=12,K=26$} & \multicolumn{2}{c}{$B=14,K=26$}\\
+Count-PUPE (percent) & 4dB & 10dB & 4dB & 10dB\\\midrule
+D2 & 2.519 & .456 & 40.400 & 8.569\\
+DEC-14, explicit multiset beam & .310 & .045 & 6.030 & .341\\
+DEC-25, SCL beam & 14.108 & 1.808 & 69.381 & 35.732\\
+DEC-26, basis beam & .671 & .050 & 31.510 & 4.778\\
+DEC-31, XOR pair correction & .366 & .020 & 30.464 & 3.400\\
+DEC-32, single-slot correction & .270 & .010 & 30.198 & 3.135\\\bottomrule
+\end{tabular}
+\end{center}
+At $B=14,K=26,4$dB the recorded seconds/frame are $.049,.587,2.236,3.855$ for
+D2/14/26/32. Thus the procedural implementation has not yet bought practical speed or matched the
+explicit beam's accuracy at this payload size. The large $B=14$ gap cannot be interpreted as a
+large-payload result: only the pattern-bank size increased. The paired three-seed interval for
+DEC-32 minus DEC-26 is $[-.01939,-.00685]$ at 4dB and $[-.01947,-.01339]$ at 10dB. These exploratory intervals
+are not simultaneous model-selection guarantees or held-out validation.
+
+\textbf{Locate the information loss.} Let $\mathcal C$ be the visited-word union and let
+$c_w=\max\{j:\widehat T_{w,j}>0\}$ for a saved numerical tail table, with empty maximum zero.
+Any action confined to these capacities satisfies
+\[
+ \ell(a,\widehat a)\geq 1-\frac1K\sum_w\min(a_w,c_w).
+\]
+This follows directly from $\widehat a_w\leq c_w$; it is an optimistic capacity bound, because the
+capacities need not occur together in one retained configuration. It is evaluated using truth and
+is not a receiver certificate. Numerical zeros may arise from state omission, finite sampling or underflow.
+For DEC-26 at $B=14,K=26,4$dB, the visited-word missing-copy bound is $.04412$, the positive-tail capacity
+bound $.24439$, and actual loss $.31510$. At 10dB they are $.00336,.02639,.04778$.
+Word discovery alone therefore understates the remaining joint-state/tail problem. This diagnostic
+does not yet separate pruning from numerical concentration or finite-chain effects.
+
+The correction DEC-32 accepts on average 114.37 of 128 proposals at $B=14,K=26,10$dB, but changes its state
+only $.582$ times. Self-proposals explain why nominal acceptance is not a mixing diagnostic.
+For DEC-33 at $B=12,K=26,4/10$dB, all 768 decisions per cell equal DEC-26's decisions, despite ESS about 512
+and more than five times its recorded cost; its expected-risk bound remains 1. These data close neither
+importance sampling in general nor the unreturned $B=14$ runs. They do deprioritize this fixed mixture.
+Likewise SCL-only DEC-25, the fixed cache DEC-29 and union-beam DEC-34 are not priorities for another broad sweep at
+these budgets. XOR-pair DEC-31 remains an ablation against simpler DEC-32; B14 variants DEC-27/28 and four-symbol DEC-30
+remain unresolved pending completed runs.
+
+\textbf{Next discriminating test.} Keep DEC-14 as the explicit accuracy reference and DEC-26 followed by DEC-32 as
+the procedural reference. On a declared set of physical frames, record where true prefixes disappear
+from the beam, and vary screening breadth separately from state width. Truth is used for diagnosis,
+never for proposal selection. Then compare a small correction budget at matched elapsed work, retaining
+all normalization, repeated contexts and count readout. A mixed-pattern affine provider is worthwhile
+only if coordinated replacement is the measured obstruction and its setup/conditional draw cost is
+competitive. More decoder families are not required before this test.
+
+\section{Cost boundary against the original ODMA--polar receiver}
+For the Gaussian system of \href{https://doi.org/10.1109/LWC.2024.3359270}{Ozates, Kazemi and Duman},
+one screening pass over $P=2^{B_p}$ length-$d$ patterns costs $O(Pd)$ additions. The paper quotes an
+idealized $O(LKd\log d)$ polar-list term, where $L$ is list size. A complete accounting includes
+selected patterns, all SIC/screening rounds and decoded-word reconstruction. Their native $B=100$
+setting uses $n=30000,d=512$, CRC16 and list128, with $B_p=12/13$ for $K=50/100$. Fixed $P$ avoids
+the full payload alphabet, but increasing $B_p$ increases pattern work exponentially. These are
+paper model and operation counts, not a timing prediction for the current NumPy implementation.
+
+DEC-26 builds a beam of at most $W$ partial multisets and repeats a full pattern scan for each parent.
+With a full beam its $K$ depths have $1+(K-1)W$ residual contexts. Each pays $O(Pd)$ screening,
+up to $R$ reliable-basis constructions and their candidate evaluations, with $R$ the screened-pattern
+budget. At flip order $r$, no more than $\sum_{i=0}^{r}\binom bi$ basis payloads are generated per
+pattern, subject to the explicit cap. Residual updates, deduplication, physical rescoring and count-tail
+allocation add work; cached waveforms currently cost $O(nC)$ memory for $C$ generated words. Required
+$W,R,r$ and collision/approximation error at fixed PUPE are unknown. DEC-32 pays for its initializer
+and repeated pattern-screened SCL list/proposal normalization; DEC-27/28 instead rebuild all-pattern
+parity envelopes, and DEC-30 pays for four-symbol pair lists as well as singles. Exact invariant
+kernels do not bound required samples or ensure mixing.
+
+In the completed $B=14,n=256,K=26$ balanced/IID comparison, the paper-inspired receiver is an
+energy-aware small-$B$ adaptation with CRC8/list8, not a reproduction. Three-seed count-PUPE at
+4/10dB is $70.628/52.619\%$ for that adaptation, $6.030/.341\%$ for DEC-14, $31.510/4.778\%$
+for DEC-26, and $30.198/3.135\%$ for DEC-32. DEC-32 uses list16; the original receiver's deduplicated
+message list does not estimate repeated counts. Thus these experiments compare a fixed physical
+fixture and loss, not equal internal budgets or the published $B=100$ curve.
+For seed3201 at 4dB, averaged over 256 frames, the adaptation makes 113.81 polar trials; DEC-14
+scores 13,123,584 full words; DEC-26 has 801 contexts, 205,056 pattern scores and 6,408 basis builds;
+DEC-32 additionally makes 128 proposals and 1,024 SCL calls. These counts are different operations.
+The explicit small-$B$ benchmark builds $nM$ columns even for procedural receivers, whereas the
+procedural interface itself does not. DEC-14 additionally scans $M=2^B$ words at each beam context.
+
+For scale only, a fully populated $W=32$ beam at the paper-like $K=100,P=8192,d=512$ would have
+3,169 contexts and $1.329\,10^{10}$ pattern-coordinate evaluations. One original-receiver pattern
+pass has $4.194\,10^6$, but multiple SIC rounds must also be charged. This extrapolates a fixed budget,
+not a successful $B=100$ run or a hardware-time ratio. Reuse and hierarchical screening could reduce
+repeated work; no such reduction is included or established here.
+
+\textbf{Nearby research.} \href{https://arxiv.org/abs/1911.01009}{Pradhan et al.} use spreading
+identification, MMSE, polar lists and SIC with a different waveform construction.
+\href{https://arxiv.org/abs/2010.04364}{CCS-AMP/BP} sections messages and uses an outer graph for
+association. Its paper reports $O(m\log m)$ per AMP iteration using a subsampled Hadamard matrix;
+BP, association and iterations are additional, and $m$ indexes section states. These systems have
+large-payload empirical results under their own models, not matched multiplicity-aware comparisons.
+A 2026 \href{https://arxiv.org/abs/2608.28085}{soft-output ODMA--polar preprint} already exchanges
+polar soft information and pattern probabilities in a pilot-based multi-antenna fading system. It
+reports per-iteration complexity orders. Its system and inferred quantities differ from this work's
+single-antenna known-$K$ full-message count posterior, but general polar/pattern feedback is prior art.
+No receiver here has yet demonstrated a paper-scale PUPE/compute advantage.
+
+\section{Algebraic controls after the external synthesis}
+\subsection{Character-aware screening: an upper bound, not posterior evidence}
+For a centered beam residual $r$, write
+\[
+ H_{p,g}=\sum_{i:\ell_i=g}\sqrt{e_{p,i}}r_{r(p,i)},\qquad
+ U_p=H_{p,0}+\sum_{g\ne0}|H_{p,g}|.
+\]
+Then $r^T\phi(p,v)=\sum_gH_{p,g}(-1)^{g\cdot v}\leq U_p$. The constant character
+retains its signed coefficient. All $P$ bounds cost $O(PN_c)$ work and $O(PN_c)$ temporary storage
+(or streaming pattern work); there is no $2^b$ query. The grouped quadratic statistic
+$\sum_gH_{p,g}^2/E_{p,g}$ instead gives a Cauchy upper bound after taking its square root, since
+$\sum_g E_{p,g}=1$; it is not the maximum correlation or a calibrated posterior probability.
+Parity dependencies can make the triangle bound loose: coefficients $(1,1,-1)$ on
+$e_1,e_2,e_1+e_2$ give $U=3$ and maximum 1. Ranking these bounds and retaining eight patterns
+therefore remains a discovery approximation.
+
+For a parent count $a$ of size $j$, $h=K-j-1$ and $v_h=\sigma^2+h/n$, the existing Gaussian beam guide
+scores a child, up to a parent-independent prior constant, as
+\[
+ S(a+\delta_w)=\log\frac{j!}{\prod_u a_u!}+\log(j+1)-\log(a_w+1)
+ -\frac{\|r\|^2+1}{2v_h}+\frac{r^T\phi_w}{v_h}.
+\]
+Replacing the last numerator by $U_p$ and dropping the nonpositive multiplicity penalty bounds all
+children of pattern $p$. A threshold could certify omitted patterns only after competing children
+are actually found; bounded basis flips do not certify each pattern's maximum. It is a certificate
+for this \emph{guide ranking}, not for the exact posterior or final count risk.
+
+Taking each parent's top $W$ distinct children preserves the global top $W$: any child below that
+rank has $W$ distinct better children from its own parent. Global multiset deduplication does not
+invalidate this argument. Thus the per-parent truncation in DEC-14 cannot itself explain protection
+from one-parent crowding; the difference to DEC-26 is discovery of the relevant children, not this cap.
+Ties require a common ordering or accepting any tied top set.
+
+\subsection{Excluded-self independence MH: exact correction and its limit}
+Fix the outside users, with conditional target $\pi$ and the deterministic full-support list/prior
+proposal $q$. For current $x$, propose $y\ne x$ from $q(y)/(1-q(x))$ and accept with
+\[
+ \alpha_\ne(x,y)=\min\!\left(1,\frac{\pi(y)q(x)}{\pi(x)q(y)}
+                   \frac{1-q(x)}{1-q(y)}\right).
+\]
+This satisfies detailed balance. Omitting the last ratio generally changes the posterior. Moreover,
+\[
+ P_\ne(x,y)=\min\!\left(\frac{q(y)}{1-q(x)},
+          \frac{\pi(y)q(x)}{\pi(x)(1-q(y))}\right)\geq
+ \min\!\left(q(y),\frac{\pi(y)q(x)}{\pi(x)}\right)=P(x,y),\quad y\ne x.
+\]
+This is off-diagonal/Peskun ordering, not a finite-start PUPE improvement theorem. The exact-conditional
+case is classical metropolized Gibbs sampling
+(\href{https://doi.org/10.1093/biomet/83.3.681}{Liu, 1996}); here $q$ is an approximate SCL-list mixture
+and physical MH weights retain the IID ordered-slot posterior. No extra count factorial is introduced.
+The two-state case $q=\pi=(1-\epsilon,\epsilon)$ accepts escape from the dominant state with only
+$\epsilon/(1-\epsilon)$ probability. For a uniform two-state target the excluded chain alternates,
+so aperiodicity and mixing still require attention.
+
+Rejection conditioning reuses one constructed proposal. For defensive weight $d>0$ and $M=2^B$,
+its expected draw count is at most $[d(1-1/M)]^{-1}$; the worst count is unbounded. No extra polar
+construction is needed, but RNG/list work is not free. Rejected MH steps must remain in the empirical
+sample; recording only changed states biases the target. Uniform defensive draws and evaluated log
+normalizers retain full support. The current diagnostic uses $d=.1$, stable $\log(1-q)$ and the existing
+finite burn-in/sample budget, with no claim of convergence or receiver improvement.
+
+\subsection{Focused finite evidence and the next question}
+An isolated script replays the first two archived B14/seed3201/K26 frames at each of 4/10dB.
+Truth is used only to label prefix loss; a separate explicit $M=16384$ score oracle diagnoses the
+best-ranked parent at each depth. All four original DEC-26 count decisions replay exactly. At 4dB,
+the two-frame mean PUPE is $46.15/36.54/19.23/36.54\%$ for raw8/W32, character8/W32,
+character16/W32 and character8/W64; at 10dB it is $25.00/1.92/1.92/0\%$.
+Four frames and one seed establish neither a general ordering nor a calibrated gain. They justify
+amplitude-aware discovery as the next controlled question. Width and screening are not interchangeable.
+The trace cannot identify a unique cause solely from disappearing truth-compatible prefixes:
+count-tail decisions can combine marginal information from different retained states. An earlier lost
+exact prefix can still give lower PUPE than a later one; that happens in the 10dB control.
+
+On the two 10dB frames, original and excluded-self SCL corrections both change state zero times and
+leave PUPE unchanged. The original kernels make $115/118$ self-proposals out of 128; excluded kernels
+make none but reject all alternatives, using $1223/1161$ proposal draws. Thus removing self draws
+alone does not resolve these examples. Coupled errors or poor alternative proposals remain competing
+explanations; this experiment does not establish that a mixed-pattern pair move is necessary.
+The prototype preserves the common counts/meta contract but is not a new DEC identifier or campaign default.
+
+Costs include $KW$ repeated residual contexts, all $P$ pattern bounds, $R_p$ basis constructions and
+up to $\min(L,\sum_{i\le r}\binom bi)$ candidates per selected pattern, physical scoring, stored
+waveforms, normalized tails and allocation. The diagnostic additionally charges $KM$ explicit oracle
+word scores per frame and an $nM$ matrix; those are analysis-only, not scalable receiver operations.
+The list kernel is already mathematically correct. Vectorizing inversion/caching may reduce overhead,
+but no speed factor or inference improvement follows without evidence. The next discriminator is a
+small independent-seed character-screen control, followed by analysis of the remaining high-score
+alternatives before adding coordinated proposals. Report 8 owns the separate generator-scaling gate.
+
+\section{Separate exact guide discovery from useful state retention}
+\label{sec:ranked-discovery}
+\subsection{The exact continuation is the missing information}
+Keep Eq.~\eqref{eq:posterior}, the IID source and the count-tail decision in Eq.~\eqref{eq:loss}.
+If $a$ is the multiset of the \emph{first} $j$ labeled slots, Report 7's unnormalized residual function gives
+\[
+ \Prb(A_{1:j}=a\mid y)=\frac{j!}{\prod_w a_w!}
+ \frac{H_{K-j}^{\mathcal W}(y-\Phi a)}{H_K^{\mathcal W}(y)}.
+\]
+Thus a good partial explanation depends on its remaining-user evidence, not just its present residual.
+The Gaussian beam replaces that continuation by the scalar moment guide described above. At depth $K$
+it restores the physical likelihood and count factorials, but cannot restore states discarded earlier.
+Its final tails are exact only for the conditional law on its retained multisets. This identifies two
+separate questions: can we find the best children of that guide cheaply, and does that guide retain the
+information needed by the final count decision? The following control holds the guide and width fixed.
+
+\subsection{An adaptive payload search reproduces the guide ranking}
+For a parent $a$ of size $j$, let $r=y-\Phi a-h\mu$, $h=K-j-1$, $v_h=\sigma^2+h/n$ and
+\[
+ A_a=\log\frac{(j+1)!}{\prod_u a_u!}-\frac{\|r\|^2+1}{2v_h}.
+\]
+Restrict a pattern's payload to a binary prefix (or, algebraically, an affine set $v=v_0+Rz$).
+Regroup its scaled characters as $H_g(v_0,R)$. Every child in that cell satisfies
+\[
+ S(a+\delta_{(p,v)})=A_a+\sum_g H_g\chi_g(z)-\log(a_{(p,v)}+1)
+ \leq A_a+H_0+\sum_{g\ne0}|H_g|=:U_{a,p,v_0,R}.
+\]
+The signed constant and the parent orbit are essential. Dropping the nonpositive repetition penalty
+is safe for the bound; restore it at a leaf. Restricting another bit and regrouping is exact, and
+each child's bound is no larger than its parent's bound. No list or partition oracle is needed.
+
+Initialize a maximum-priority frontier with every retained-parent/pattern root. Split its largest
+bound, evaluate complete payload leaves with the original guide, and retain the best $W$ \emph{unique}
+child multisets. Stop only when every remaining upper bound is strictly below the $W$th retained score;
+resolve ties by a fixed ordering or explore the tied frontier. Every omitted leaf is covered, so this
+returns the full-alphabet guide's top $W$ children in exact arithmetic. Duplicate derivations of a child
+have one score and one count prior; they must not contribute extra probability. Induction over depths
+therefore reproduces DEC-14, subject to common tie handling. This is a different implementation of an
+existing reference, not a new DEC family or an exact-posterior decoder.
+
+The diagnostic uses natural payload-bit prefixes, float64 and a $10^{-10}$ pruning guard. Exhaustive
+small checks and matched replays verify it numerically; the guard is not an interval-arithmetic proof.
+A two-million-pop limit per depth raises an unresolved-search error rather than silently certifying a
+truncated ranking. It was never reached below. With zero coefficients all payloads tie, and this
+implementation visits all $P2^b$ leaves even for $W=1$. Adaptive traversal is not a worst-case
+subexponential guarantee; a more careful tie rule would remove this particular obstruction only.
+
+Let $A_t\leq W$ be the parents at depth $t$, $G\leq d$ the character groups, $X_t$ the nodes popped,
+$F_t$ the peak frontier, $L_t$ the leaves evaluated and $C$ the cached distinct waveforms. Setup and
+search cost, including canonical count-state scoring, are bounded by
+\[
+ O\!\left(\sum_t[A_t(Pd+Kn)+X_t(G+\log F_t)+L_t(Kn+K\log K+WK\log(W+1))]
+       +C(n+E_{\rm enc})\right).
+\]
+Here $E_{\rm enc}=O(b(c_{\rm CRC}+1)+d\log d)$ for the implemented CRC division and polar transform.
+Building the binary generator costs $O(bE_{\rm enc})$, grouping it at most $O(d^2+db)$ in this prototype,
+and validating/loading the supplied bank costs $O(Pd\log d)$. Energy construction remains the separately
+recorded fixed-encoder setup. Integer labels are also charged; $b$-bit
+operations require the corresponding machine words. The implementation stores root coefficients,
+frontier coefficient dictionaries, complete retained messages and dense cached waveforms:
+\[
+ O\bigl(\max_t[A_tPG+F_tG]+Cn+WK+Pd+db\bigr)
+\]
+scalar/key storage, plus labels and Python container overhead. Sparse tails need $O(WK)$ storage and
+$O(WK+K\log(WK))$ readout. There is no mandatory payload-axis allocation, but $X_t,F_t,C$ can grow
+exponentially. All-pattern work is still repeated for every parent. A leaf count alone is not a cost claim.
+
+\subsection{Independent-of-pilot seeds and an omitted-state witness}
+The predeclared control takes frames 0--3 at B14/K26 and 4/10dB for seeds 3202/3203: eight frames per
+SNR, separate from the earlier seed3201 pilot. The fixed balanced b6/CRC8/$d=32,n=256,P=256$ encoder,
+IID source, known $K$, unit power and $\sigma^2=[2B10^{E_b/N_0/10}]^{-1}$ are unchanged.
+Every raw-beam output replays DEC-26; every adaptive ranked output replays DEC-14. All arms return
+full-message counts through normalized physical weights on their final beam and sparse tail allocation.
+Truth never guides either search. Archived D2 and energy-aware small-B ODMA use the same observations.
+
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Complete receiver & Missed copies / 208 at 4dB & At 10dB\\\midrule
+Raw8/W32 (DEC-26) & 48 & 5\\
+Character8/W32 & 23 & 3\\
+Adaptive ranked/W32 = DEC-14 & 21 & 0\\
+D2 & 93 & 14\\
+Adapted ODMA CRC-SCL/SIC & 154 & 103\\\bottomrule
+\end{tabular}
+\end{center}
+These are paired diagnostic counts, not population rankings or a native-paper comparison. Character
+screening improves four of eight 4dB frames and two of eight 10dB frames, with the others tied.
+Exact discovery is not monotone in realized PUPE: at seed3202/4dB/frame2 it misses 18 copies versus
+16 for the screened beam, despite finding every required top-guide child.
+
+The ranked search averages 301134/154272 prefix pops and 1749/1869 payload leaves per frame at
+4/10dB, versus 13123584 explicit child scores for DEC-14. It still scores 205056 pattern roots.
+Peak frontiers range from 17427 to 29578 nodes; root coefficient arrays occupy 1900544 bytes, in addition
+to dictionaries and cached waveforms. Local diagnostic means are 5.48/2.65 seconds, versus .90/1.03
+for character screening. These timings include competing local work and are not controlled hardware
+comparisons to archived DEC-14. Small leaf counts do not imply lower total work or growing-payload success.
+
+There is a sharper failure witness than word recall. For a retained beam $\mathcal B$, any known legal
+state $a^\star\notin\mathcal B$ gives, using the \emph{same} unnormalized count weights,
+\[
+ \Prb(\mathcal B\mid y)\leq\frac{Z_{\mathcal B}}{Z_{\mathcal B}+\omega(a^\star)}
+ =\frac1{1+\exp[\log\omega(a^\star)-\log Z_{\mathcal B}]}.
+\]
+This is an upper bound on retained posterior mass, not an upper bound on count regret. It is available
+without full normalization once the witness is supplied. Using the transmitted state \emph{only after}
+decoding, the four erroneous ranked runs have log-ratios 27.386, 75.690, 22.517 and 15.973; the last
+truth-compatible prefixes disappear at depths 9, 10, 13 and 7. All retained-mass upper bounds are below
+$1.16\,10^{-7}$. Yet three outputs miss only one copy: accurate count decisions require less than an
+accurate full posterior. This oracle diagnostic proves lost high-weight explanations in these frames;
+it neither supplies a receiver certificate nor identifies the full Bayes action from truth alone.
+
+\subsection{Separate isolated errors from a larger likelihood basin}
+Starting at each failed beam's highest-weight state, exhaustively maximize each ordered slot's physical
+conditional over all $M$ messages until a full pass changes nothing. This is a diagnostic of the IID
+\emph{ordered} target, not posterior sampling or count-tail readout. Three cases reach the transmitted
+state after one replacement. The 18-error case changes no slots; its best distinct one-slot log-likelihood
+gain is $-6.1164$. Exact random-slot Gibbs would leave this state with probability .0002438 per update.
+This one-state escape calculation does not prove a global mixing time or impossibility of a single-slot chain.
+
+For waveform changes $d_1,d_2$, exact joint log improvement is
+\[
+ \Delta(d_1+d_2)=\Delta(d_1)+\Delta(d_2)-d_1^Td_2/\sigma^2,\qquad
+ \Delta(d)=(r^Td-\|d\|^2/2)/\sigma^2.
+\]
+Negative coupling can enable a pair move even when both singles lose. A separately checked generic
+unit-energy four-word example exhibits this; it is not a polar-family theorem. On the actual hard
+frame, however, \emph{all} $\binom{18}{2}^2=23409$ replacements of two excess copies by two missing
+true copies lose likelihood. The best gains $-24.718$, despite a $+20.650$ interaction term. This
+excludes those direct improving repairs only: other intermediate words, downhill moves and larger
+blocks remain possible. It is not a certificate of optimality against all $M^2$ pair alternatives.
+A post-hoc ranked width64 run on this same hard observation still misses 18 copies. Thus one width
+doubling does not repair it; this says nothing universal about other widths, guides or search schedules.
+
+The explicit diagnostic pays $(s+1)KnM$ dot-product work for $s$ passes, $nM$ codebook storage and
+$O(M+n+K)$ working space. It uses 851968--1277952 word scores per failed frame; truth-pair checks add
+$O(\binom e2^2 n)$ work at $e=18$. None of this oracle/full-alphabet work is hidden in the procedural run.
+
+\textbf{Prior work and resulting scope.} Adaptive tree search and on-demand polar codeword generation
+are established, including \href{https://arxiv.org/abs/1808.07268}{Trofimiuk et al.}; character bounds do
+not make that general idea new. The \href{https://arxiv.org/html/2608.28085v1}{2026 soft-output ODMA work}
+already refines candidate patterns using polar soft information. Its Algorithm 2 holds other users at
+their leading patterns while testing a user's alternatives, under its pilot/channel-estimation and
+fading model. It does not establish this known-channel IID count-tail target or our guide-ranking result.
+The contribution here is a checked specialization and a discriminating experiment, with no novelty or
+paper-scale performance claim. Retain character screening as a cheap lead and ranked search as a
+reference. Close the explanation that missed guide children alone cause the hard frame. Park automatic
+pair-correction implementation: continuation quality and retention of alternative complete explanations
+are the next question, with isolated-error revision kept separate. Increasing one beam budget would
+not by itself establish the required scaling.
+
+\section{Which decision information is missing?}
+\label{sec:decision-information}
+\subsection{Fixed encoder decision and the statistical target}
+The user has selected repair plus balanced energy as the preferred encoder for this fixture and
+closed broad encoder searches. Decoder research continues on the original balanced bank for continuity.
+No payload, placement, rate, power, resource, source or receiver-knowledge assumption changes in this
+section. Larger-payload and full-setup published-receiver comparisons are deferred. Report 8 records
+the encoder decision without strengthening Job038's finite evidence.
+
+The exact posterior and count loss remain Eqs.~\eqref{eq:posterior}--\eqref{eq:loss}. The earlier
+omitted-state witness measures joint-law coverage, which can be much stronger than the required
+decision information. Report 9's new count-tail distance bounds excess risk by twice the normalized
+tail-array error, and gives disjoint joint laws with identical tails and a unique common Bayes action.
+This does not give a cheap certificate: discovering the relevant words and controlling unseen tails
+still cost work. It does rule out treating near-complete joint posterior mass as a necessary objective.
+
+Report 9 also sharpens its existing mean/collision result. With exact posterior means and $M\geq K$,
+selecting the top $K$ distinct words has conditional excess risk at most the expected excess copies
+among those words divided by $K$. Averaging over the correctly specified IID source bounds this by
+$\{K-M[1-(1-1/M)^K]\}/K$. At B14/$K=26$ it is .076257 percentage points. This is an averaged
+\emph{regret} bound for exact means, not a per-frame guarantee, absolute recovery result, new source
+law or permission to report support recovery as count recovery. Mean-estimation error remains separate.
+The exact first moment is a $(K-1)$-user continuation query; the common evidence cancels from ranking,
+but the interference inference does not disappear. These are consequences of the existing target,
+not novelty claims about a mean-based decoder.
+
+\subsection{Remove the isotropic approximation before inventing another guide}
+One inexpensive algebraic possibility is that the scalar guide discards important prior covariance.
+Report 9 already constructs the exact one-word covariance without a payload scan:
+\[
+ \Sigma=P^{-1}\sum_p S_pD_pJ D_pS_p^T-\mu\mu^T,
+ \qquad J_{i\ell}=\mathbf1\{g_i=g_\ell\}.
+\]
+Here $g_i$ are generator-character keys. Constants and repeated rows must be retained. For $h$ future
+IID words, replace only $v_hI$ by $C_h=\sigma^2I+h\Sigma$. All children at one depth share the Gaussian
+determinant, so it cancels from their ranking. If $r=y-\Phi a-h\mu$, the score is
+\[
+ \log\frac{(j+1)!}{\prod_u a_u!}-\log(a_w+1)
+ -\tfrac12r^TC_h^{-1}r+r^TC_h^{-1}\phi(w)-\tfrac12\phi(w)^TC_h^{-1}\phi(w).
+\]
+The last term is not constant across words under a general precision matrix, despite unit physical
+energy. Omitting it would test a different, inconsistent guide. Final retained weights still use the
+physical scalar noise and the full count factorials.
+
+This score also has a finite character representation: the linear term uses keys $g_i$, and the
+quadratic term uses $g_i\oplus g_\ell$, with coefficients
+$-\tfrac12\sqrt{e_{p,i}e_{p,\ell}}(S_p^TC_h^{-1}S_p)_{i\ell}$. Thus prefix bounds could be extended
+without an unconditional payload scan, but there can be $O(d^2)$ groups per pattern and exponential
+adaptive traversal. Implementing that extension before determining whether covariance helps would
+confound the statistical question with another search implementation. The following test therefore
+uses an explicitly charged full alphabet and changes only the continuation metric.
+
+\subsection{Matched covariance and readout controls}
+Reuse the same 16 diagnostic frames of Section~\ref{sec:ranked-discovery}, with width32 and complete
+child discovery. This is a follow-up on inspected frames, not an independent validation panel.
+The exact covariance has relative Frobenius deviation from $I/n$ of .08864/.08854 for seeds3202/3203.
+The empirical result is:
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Complete count decision & Missed copies / 208 at 4dB & At 10dB\\\midrule
+Isotropic explicit beam / DEC-14 & 21 & 0\\
+Exact-prior-covariance beam & 19 & 0\\
+One-copy output from isotropic beam means & 21 & 1\\
+One-copy output from covariance beam means & 19 & 1\\
+One-pass prior-Gaussian first-moment ranking & 121 & 104\\\bottomrule
+\end{tabular}
+\end{center}
+Covariance reduces the hard frame from 18 to 15 errors, but another frame worsens from one to two.
+The hard frame loses its last truth-compatible prefix at the same depth10. Other failed-frame depths
+are 9/14/7, versus 9/13/7 with isotropic guidance. There is no monotone improvement, repaired hard basin
+or population ranking. Park covariance-only continuation as the primary next mechanism; keep the
+explicit control and character expansion available.
+
+For each beam law, the exact mean and count-tail actions agree on 15 of 16 frames. The exception,
+seed3202/10dB/frame2, contains a repeated true message: count tails recover it, while a one-copy action
+necessarily misses one copy. The restricted-law regret and excess-copy bound both equal $1/26$ there.
+The low-SNR hard errors therefore survive a change between these readouts, while the actual repeated
+message demonstrates why the count contract cannot be silently replaced. These are statements about
+the retained laws and observed frames, not accurate full-posterior means or a conditional certificate.
+
+For the last row, evaluate Report 9's $r=1$ factorial-moment formula using an unconditioned prior
+Gaussian continuation and select its top $K$ words. Its rank score is precisely the covariance guide
+at the first depth. Its large losses distinguish a potentially sufficient information target from a
+poor method for estimating it. Park this one-pass closure for effective recovery at this load;
+the evidence does not close data-conditioned cavity, tilted or multimodal moment methods as a class.
+
+\subsection{Complete costs, checks and the narrower next question}
+The covariance control constructs $\Sigma$ in $O(Pd^2+n^2)$ time and $O(n^2)$ space after the usual
+generator setup. It diagonalizes it once and rotates the supplied $n\times M$ dictionary. The dominant
+dense work is $O(n^3+n^2M+KWnM+KWn^2)$, plus $O(K^2Wn+K^2W^2\log(WK))$ conservative canonical-state
+and selection work. Supplying the dictionary itself costs $O(M(n+E_{\rm enc}))$ generation and $nM$
+storage. Memory is $O(nM+WM+n^2+W^2K)$; physical rescoring and sparse tails remain charged.
+All 16 frames score 13,123,584 explicit children. Three major $nM$ arrays occupy 33,554,432 bytes
+each; the peak score array uses 4,194,304 bytes and covariance/rotation use 1,048,576 bytes, plus the
+other temporaries and Python state. These are array accounting, not measured peak RSS.
+Local means are .422/.404 seconds at 4/10dB; they neither establish payload scaling nor a hardware
+comparison to earlier runs. The one-pass Gaussian mean control separately pays $O(n^3+n^2M)$ dense
+linear algebra and an $M$-word ranking. The post-hoc beam-mean calculation uses sparse $O(WK)$ count
+accumulation plus candidate sorting, without solving the missing posterior inference.
+
+Independent tests compare character covariance with full enumeration, including zero/repeated rows;
+compare retained children with direct quadratic scoring; recover exact tails at exhaustive tiny width;
+and verify the averaged collision bound, a physical pointwise counterexample and disjoint-law tail
+equivalence. Tiny aliases can reorder tied scores in floating arithmetic; no directed-rounding
+certificate is claimed. The original experiment source snapshots, runtime and Job038 sources remain
+unchanged; the existing diagnostic contains the new controls, and the experiment index owns commands.
+
+The narrower question is now how to estimate useful \emph{data-conditioned marginal contrasts} while
+representing alternative interference explanations. Complete joint-state storage is one possible means,
+not the information target itself. A next construction must explain why its conditional approximation
+can cross or bypass the measured basin, charge all discovery and normalization work, and retain a
+multiplicity mechanism. No new decoder family, broad sweep or full-setup paper comparison is warranted
+by these controls alone.
+
+\subsection{A separate screening panel and a pooled-explanation control, 2 November}
+To assess whether the earlier screening gain survives other observations, predeclare frames4--11
+for seeds3201--3203 at 4/10dB: 48 physical frames, 24 per SNR, separate from the preceding diagnostic
+frames. The codebook seeds and archived reference results are already known; this is not fresh-seed
+validation. The original balanced B14/$K=26$ contract is unchanged. Character8/W32 improves the
+4dB total from 190 to 143 missed copies, but seed3201 worsens from 31 to 35. At 10dB its total changes
+24 to 21: seed3202 worsens 3 to 20 while seed3203 improves 20 to zero. Bounds used for screening
+therefore do not supply a uniformly superior ordering or posterior scores.
+
+Those complementary failures motivate a specific \emph{post-hoc} retention control. Run the fixed
+raw and character screens independently at width32. Keep their final full-count states, form the
+unique union $\mathcal U=\mathcal B_{\rm raw}\cup\mathcal B_{\rm char}$, and compute
+\[
+ Q_{\mathcal U}(a\mid y)=\frac{\mathbf1\{a\in\mathcal U\}
+       [K!/\prod_w a_w!]\exp[-\|y-\Phi a\|^2/(2\sigma^2)]}
+       {\sum_{c\in\mathcal U}[K!/\prod_w c_w!]\exp[-\|y-\Phi c\|^2/(2\sigma^2)]}.
+\]
+Allocate its count tails in the usual way. This keeps alternate interference explanations as full
+messages and restores their relative physical evidence; it does not average support lists or choose
+using truth. Overlap contributes once, with no importance-proposal factor or arbitrary mixture weight.
+It is exact only for the posterior conditioned on this union, not the full posterior. Neither a
+monotone realized-PUPE improvement nor a useful omitted-mass certificate follows. This is a small
+construction within the existing bounded-state approach, not a new decoder family or novelty claim.
+
+Compare against raw width64 to distinguish changed discovery from merely doubling width. Both use
+the same candidate budgets per context. The observed contexts are 1602 for the pooled width32 searches
+and 1593 for raw width64: the latter first depth supplies only 56 candidates. This is nearly matched
+context work, not identical operation count or a comparison with every possible budget allocation.
+The complete decisions on the 48-frame panel are:
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Receiver & Missed copies / 624 at 4dB & At 10dB\\\midrule
+Raw8/W32 / DEC-26 & 190 & 24\\
+Character8/W32 & 143 & 21\\
+Raw8/W64 & 163 & 13\\
+Pooled raw+character W32 & 126 & 3\\
+Archived DEC-32 correction & 186 & 15\\
+Archived explicit DEC-14 & 43 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+Pooled errors by seed are 21/48/57 at 4dB and 1/2/0 at 10dB. The 4dB result improves on raw32 on
+each seed, but still trails explicit discovery substantially. Relative to raw32's observed gap to
+DEC-14, character screening closes 32.0\%/12.5\% and pooling closes 43.5\%/87.5\% at 4/10dB.
+These are descriptive ratios on this finite panel, not confidence statements or predictions for the
+completed campaign. Pooling is worse than the better component's realized loss on two 4dB frames;
+no genie component selection is used. It is not established better than an untested character-width64
+allocation. Retain as an active focused lead, without changing frozen campaign defaults.
+
+Let $U\leq2W$ be unique complete states and $C\leq UK$ their distinct words. In addition to both complete
+search costs, union construction, physical rescoring, new waveform encoding and tails cost conservatively
+$O(UK[n+\log U]+C(n+E_{\rm enc})+K\log(UK))$. The searches run sequentially, so waveform-cache storage
+is $O(n\max\{C_{\rm raw},C_{\rm char},C\})$, plus their retained metadata, $O(UK)$ count/tail state,
+model storage and the original search working arrays. Both searches and repeated encodings are charged.
+No explicit $M$ dictionary is loaded by this receiver. It still repeats all-pattern work and has no
+demonstrated growing-payload accuracy guarantee.
+
+The measured pattern evaluations are 410112 pooled versus 407808 wide, with 12816 versus 12744
+basis builds. The union has 33--64 states; its new waveform cache uses 106496--301056 bytes, while
+component caches use 6199296--11915264 bytes, excluding object/other-array overhead. Local mean
+seconds are 1.401/1.483 pooled versus 1.242/1.282 wide at 4/10dB. Thus the gain is not a measured
+speedup. Source snapshots, per-frame counters and paired checks are saved; every pooled component
+replays its archived raw or screening decision. Independent tiny tests check unique multiset weights,
+physical probabilities, multiplicity tails and accounting for both searches.
+
+\subsection{What the present gap does and does not imply}
+The completed three-seed campaign has 768 B14/$K=26$ frames per SNR: explicit DEC-14 gives
+6.030/.341\% count-PUPE at 4/10dB, versus 30.198/3.135\% for procedural DEC-32. These full-campaign
+values must not be replaced by the smaller, selected diagnostic-panel figures. Because both use the
+same encoder and physical observations, the measured gap is receiver headroom, not evidence of a
+tractable-specific encoder floor. Encoder ambiguities affect both; no result here proves that all
+tractable approximations must pay the observed gap.
+
+The exact-guide prefix construction proves that a mandatory payload scan is not logically required
+to reproduce that beam, but its adaptive work can still be exponential. The new fixed-budget pool
+demonstrates partial closure on the panel without such a scan, at increased procedural work. Together
+they support pursuing better discovery and economical retention of competing interference explanations.
+They do not prove that the complete gap can be closed at bounded cost, that global posterior inference
+is easy, or that present benefits survive large payloads. The existing vacuous upper certificates,
+finite local traps and single/pair failure examples are not computational lower bounds for an entire
+class of receivers. The next evidence should discriminate retention/conditional-information mechanisms
+within this reference setup, with held-out observations before adopting any new default.
+
+\section{Return to a continuation law, rather than pool search outcomes}
+\subsection{A fixed-cut question with an exact algebraic origin}
+The 2 November user steering parks pooled search outcomes as the main construction. Its finite evidence
+remains a reference, but the next approximation should follow from the exact posterior. For an unordered
+prefix $a$ of $d$ labeled slots, its exact marginal is proportional to
+$[d!/\prod_w a_w!]L_{K-d}(y-\Phi a)$. Here $L_h$ averages the physical likelihood over $h$ IID
+uniform future messages, allowing repeats; it is not the likelihood of the best completion.
+Report 9, Entry F, now derives a positive discrete/Gaussian convolution hierarchy and its exact
+signed-defect identity. Keeping one future word discrete is its smallest non-Gaussian step, with exact
+endpoints and a specified information loss. It is a continuation diagnostic, not a new DEC family.
+
+Keep the original balanced B14/$K=26$/b6/Nc32/CRC8/n256/P256 fixture, unit word energy, rate and
+resources, IID source, known noise and matched-copy loss. Replay the original explicit beam to the
+first depth at which it loses every truth-compatible prefix in each of its four previously inspected
+failed frames. Freeze its 32 parents. The panel consists of the top256 isotropic children plus every
+truth-compatible child of those parents. Truth supplies this diagnostic panel and labels only;
+it would be an oracle if used in a receiver. All comparisons below use these same residual queries.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}\toprule
+Seed/frame & Depth & Future $h$ & Panel & Isotropic rank & Covariance rank & One-discrete rank\\\midrule
+3202/1 & 9 & 17 & 269 & 86 & 63 & 55\\
+3202/2 & 10 & 16 & 268 & 40 & 37 & 37\\
+3203/0 & 13 & 13 & 297 & 36 & 25 & 19\\
+3203/3 & 7 & 19 & 289 & 34 & 44 & 25\\\bottomrule
+\end{tabular}
+\end{center}
+Ranks refer to the best truth-compatible child within the panel. The one-discrete closure uses exact
+prior covariance for its other Gaussian increments, so compare it with the covariance column to isolate
+that change. On the hard 3202/frame2 cut its best compatible score still trails the 32nd incompatible
+score by .121666 log units. Every compatible child of the frozen parents was included. Therefore
+enlarging this panel cannot rescue that child ranking under this particular one-discrete score.
+Conversely a rank below32 in the panel is not a complete-alphabet retention guarantee, and none of
+these ranks is a full-message PUPE result. The non-Gaussian correction is not a sufficient repair here.
+
+Each panel explicitly evaluates 4.39--4.87 million future-word scores, in addition to 3.16--6.31 million
+scores for replay to its cut. The supplied dictionary is 32MiB and a batch of32 partition queries is
+4MiB, plus rotated dictionary, residuals, covariance, score and bookkeeping arrays. Entry F gives
+the full asymptotic accounting. The roughly .17 seconds per panel are local diagnostics, not a
+tractable implementation or a growing-payload result.
+
+\subsection{Why multiplying a small discrete correction is unsafe}
+The hierarchy restores only $q/h$ of each higher cumulant when $q$ future users are kept discrete.
+Report 9's exact source-mixture derivative gives the first-order response
+$hL_h^{[1]}-(h-1)G_h$, not merely $L_h^{[1]}$. It is negative on 0/269, 71/268, 113/297 and
+54/289 of the four respective candidate panels. Hence this response cannot be used directly as
+a likelihood or count law. The scalar physical counterexample and the independent unit-energy
+ordering counterexample in the tests show that neither positivity nor monotone ranking improvement
+is an algebraic consequence of the hierarchy. Park the one-discrete closure as the primary repair;
+close the unmodified first-order signed response as a positive likelihood provider at this fixture.
+Clipping is not a validated repair and no such receiver is introduced.
+
+Entry Q specializes the existing character algebra to exact second through fourth directional
+cumulants, using a sparse XOR square with $O(PD^2)$ work per direction and no mandatory payload scan.
+The four diagnostic checks agree with direct enumeration within $9\,10^{-19}$, including separate
+tiny tests for zero/repeated character rows. The square reaches all64 character keys on this fixture.
+This operation verifies retained/discarded information; moments in a few directions neither determine
+the full continuation nor certify a count decision. Uniform-character shortcuts do not automatically
+apply under a data-conditioned tilted law.
+
+\subsection{Condition the reference law of all remaining users}
+The preceding failure concerns a prior-centered closure. Entry N supplies an exact alternative
+reference for the \emph{same} future source: at residual $r$, solve the strongly convex problem
+\[
+ \theta_*(r)=\argminop_\theta
+ \{h\log\psi(\theta)-\theta^Tr+\tfrac12\sigma^2\|\theta\|^2\},\qquad
+ h\mu_{\theta_*}+\sigma^2\theta_*=r.
+\]
+Retain Entry N's exact change-of-measure factor and approximate only its shifted, tilted continuation.
+The Gaussian normalization/determinant is essential across different residuals. Also evaluate one
+discrete user under the same tilted law, with its nonuniform prior weights restored. This does not adopt
+the tilted product as the posterior and is not the earlier DEC-02 product readout.
+
+On the hard frozen cut, an initial49-query check uses all17 compatible children and the 32 strongest
+covariance-incompatible competitors. Per-query tilt ranks a compatible child first and keeps all17
+in the top32. The subsequent check evaluates the entire saved268-candidate panel: the tilted Gaussian
+keeps14 compatible children, and its one-discrete refinement keeps15. Both rank a compatible child
+first; its margins over the 32nd incompatible state are 4.62072 and 4.94153 log units respectively.
+Thus conditioning all remaining increments changes the specific failed contrast much more than
+restoring one unconditioned discrete increment. This is positive mechanism evidence on an inspected,
+oracle-labelled panel, not full-alphabet ranking, a new accuracy curve or a posterior certificate.
+
+The full-panel check uses 10,630 explicit partition evaluations across268 independent optimizations;
+all terminate successfully, with maximum gradient infinity norm $1.49\,10^{-6}$. Each query also forms
+tilted covariance and its dense Gaussian/one-discrete calculations. For $R$ queries and $L$ evaluations
+per fit the cost is $O(R[LnM+n^2M+n^3])$ plus waveform construction and retained diagnostics, with
+$O(nM+n^2+M)$ working arrays per streamed query. Direct score work alone includes $LM$ words per fit.
+The local total is40.48 seconds for these queries. Exact Jensen/tilt bounds remain separated by
+545--548 log units, so they do not certify these rankings. Optimization convergence is not an
+approximation-accuracy certificate, and the explicit partition must not be hidden in an M-free claim.
+
+\subsection{A complete receiver control for inexpensive reference reuse}
+Per-query optimization may simply restore the full computational bottleneck. Test a precise cheaper
+reuse assumption before proposing an adaptive construction: fit one tilt using $h=K,r=y$ and keep
+its $(\theta,\mu_\theta,\Sigma_\theta)$ fixed for the entire observation. For a prefix $a$, $d=|a|$,
+$h=K-d$, use the continuation guide
+\begin{align*}
+ \log\widetilde L_h(y-\Phi a)
+ ={}&h\log\psi(\theta)-\theta^T(y-\Phi a)+\tfrac12\sigma^2\|\theta\|^2
+      -\tfrac12\log\det(I+h\Sigma_\theta/\sigma^2)\\
+ &-\tfrac12(y-\Phi a-\sigma^2\theta-h\mu_\theta)^T
+      (\sigma^2I+h\Sigma_\theta)^{-1}(y-\Phi a-\sigma^2\theta-h\mu_\theta).
+\end{align*}
+Add $\log(d!/\prod_w a_w!)$ before comparing prefixes. Factors common at a depth may be dropped,
+but the state-dependent $\theta^T\Phi a$ cannot. At $h=0$ the tilt terms cancel exactly, recovering
+the physical likelihood. The final unique complete states use physical count weights and the same
+multiplicity-tail allocation. A single global reference also avoids assigning different approximate
+weights to the same child depending on which parent discovered it. This is an explicit-alphabet
+control within the existing covariance-beam implementation, not a new receiver registration.
+
+On the same inspected16-frame panel as Section18, this complete W32 receiver misses19/0 copies
+out of208 at 4/10dB, versus21/0 for isotropic DEC-14 and19/0 for the prior-covariance control.
+The hard frame changes18 to11, but other frames worsen, including newly introduced errors on
+previously successful observations. No population improvement follows. Every 10dB frame, including
+the repeated-message case, is recovered. The cheaper global reference has not reproduced the
+per-query discriminator as a reliable receiver advantage; retain it as a control and park it as
+the main remedy.
+
+This receiver pays the original 13,123,584 explicit child scores/frame, one full-alphabet tilt fit,
+tilted covariance construction, a full dictionary rotation and per-depth quadratic tables. Relative
+to the earlier covariance beam, setup adds $O(LnM+n^2M+n^3)$ time and $O(nM+n^2+M)$ temporary/reference
+storage. The three principal dictionary arrays remain32MiB each, plus the earlier score, state and
+model storage. Its local times are recorded in the experiment index; no growing-payload cost or
+performance result is claimed. Tests recover exhaustive tiny physical count tails at full width and
+independently verify cancellation of the tilt at final depth.
+
+\textbf{Narrowing.} Pooling and one fixed root tilt are reference controls. The strongest retained
+algebraic lead is now the data-conditioned continuation itself: how much residual-specific conditioning
+must be retained, and can partition/moment calculations be reused with controlled error? Entry N
+gives the change of measure and Entry Q the character query machinery; neither supplies an inexpensive
+accurate implementation automatically. No broad sweep, new DEC family or full-setup comparison is
+justified yet. The finite positive hierarchy remains an algebraic reference, while its one-user and
+signed first-order shortcuts are parked/closed as specified above. No novelty or tractable performance
+ceiling is claimed from these identities or the selected diagnostics.
+
+\section{Large-alphabet simplifications and the conditioned partition bottleneck}
+\label{sec:large-alphabet-partition}
+\subsection{Simplify the decision when the source justifies it}
+The user asks whether eventual large payloads allow useful simplifications that small fixtures obscure.
+Keep the existing balanced B14 receiver benchmark fixed: this section adds algebra and three selected
+query diagnostics, not a different payload campaign. Report 9 Entry M owns the exact-mean decision
+bound and its nonuniform extension; Entry N owns the tilted collision identity. Their consequences are:
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Uniform full-message source & Any-repeat probability / upper bound & Mean-action regret upper bound\\\midrule
+$B=12$, $K=26$ & $.0764320$ (exact) & $.00305176$\\
+$B=14$, $K=26$ & $.0196511$ (exact) & $.000762939$\\
+$B=100$, $K=26$ & $2.564\times10^{-28}$ (bound) & $9.861\times10^{-30}$\\
+$B=100$, $K=1000$ & $3.940\times10^{-25}$ (bound) & $3.940\times10^{-28}$\\\bottomrule
+\end{tabular}
+\end{center}
+All loss entries are fractions, not percentages. The convenient regret column uses $(K-1)/(2M)$;
+Entry M's exact expected-excess-copy expression is slightly smaller. The B100 rows are arithmetic
+illustrations under the stated IID uniform source. They establish neither channel feasibility nor an
+implemented decoder. Exact posterior-mean ranking retains the original IID source, avoids excluded-word
+tail queries, and needs only one output copy per selected word with this averaged excess-loss allowance.
+Approximate means need their own selection-error allowance; low prior collision probability does not
+make them accurate. Current count outputs remain multiplicity-aware, including the repeated-message
+frame already recorded in Section~18.
+
+The small fixture's $P=256$, $K=26$ instead has equal-pattern probability $.731235$ and expected
+$1.26953$ equal-pattern pairs. Increasing only payload bits leaves those values unchanged.
+For example $P=4096$, $K=26$ has equal-pattern probability $.0764320$, irrespective of full-message $B$.
+These are different events. Likewise, known distinct messages still interfere on overlapping resources.
+For independently uniform supports, expected pair overlap is $N_c^2/n$: it is 4 for the current
+$N_c=32,n=256$, and about 8.738 for the illustrative $N_c=512,n=30000$. Actual banks need their own
+overlap statistics. A larger polar code does not by itself imply weaker dependence or a Gaussian residual.
+
+Any later parameter study must state $B=B_p+B_c$, $P=2^{B_p}$, CRC/rate-matching details, $N_c,n,K$,
+the source, and power/noise convention. In this unit-energy real-AWGN convention,
+$\sigma^2=1/[2B(E_b/N_0)]$; holding $E_b/N_0$ while changing $B$ changes physical noise.
+Both nominal payload rate $B/n$ and active-symbol loading $KN_c/n$ must be reported. These are
+conditions for later comparisons, not a reopening of the closed encoder search.
+
+\subsection{The computational reference can have frequent repeats}
+Use three saved $h=16$ hard-cut queries: the highest tilted-Gaussian-scoring compatible child, highest
+scoring incompatible child, and most diffuse fitted one-user tilt among the 268 saved candidates.
+Selection uses prior diagnostic results and truth labels, so this is an inspected oracle-selected
+mechanism check. All physical inputs and encoder arrays are the archived original balanced B14 fixture.
+Fit the same explicit-alphabet reference, then compute the probability that 16 independent draws from
+its $q_\theta$ repeat a word using the positive elementary-symmetric recurrence. This is a property of
+the computational reference, \emph{not} a measured posterior collision probability:
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+Query & Effective words $1/\sum q_w^2$ & Word repeat & Pattern repeat\\\midrule
+Best compatible &152.47 &.534616 &.744150\\
+Best incompatible &188.07 &.464673 &.741444\\
+Most diffuse &251.65 &.377048 &.633859\\\bottomrule
+\end{tabular}
+\end{center}
+The uniform 16-user source repeat probability is only .00729976. The expected repeated-pair counts
+under these tilts are .78704/.63805/.47686 and must not be substituted for any-repeat probability.
+Report 9 derives exactly how the injectivity factor enters a distinct-source tilt partition and gives
+the known-set slot-permutation counterexample. This closes the implication ``rare transmitted repeats
+justify a distinct independent tilted reference''. This does not invalidate
+the IID change of measure: its remaining smoothed likelihood still restores all required dependence.
+
+Each fit uses 37--44 explicit full-alphabet partition evaluations and dense tilted moment construction.
+The repeat calculation then costs 262,144 positive scalar updates per query, $O(Mh)$ time and $O(h)$
+extra memory after the $M$ probabilities. No cheap implicit collision estimator is supplied here.
+
+\subsection{Full-cover character partition intervals: a useful operation, insufficient savings}
+The next test isolates the inner operation from receiver architecture. Implement Report 9 Entry Q's
+Jensen/chord cell bounds and exact independent-character contraction using the existing payload-prefix
+restriction code. Every pattern is covered throughout; no high-scoring-word shortlist substitutes for
+a partition sum. A cell's score is bounded and integrated, and the largest unresolved mass gap is split.
+All bounds are checked against the full-alphabet reference at the same fitted $\theta$.
+
+For 16 future users, request log-partition widths $1/16$ and $.1/16$, bounding the log-prefactor width
+alone by 1 and .1. Neither tolerance is a likelihood-error or decision certificate. Results are:
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+Query & Nodes at width $1/16$ & Nodes at width $.1/16$ & Exact / unresolved cells, tighter run\\\midrule
+Best compatible &9,582 &12,168 &4,492 / 1,720\\
+Best incompatible &9,758 &12,356 &4,622 / 1,684\\
+Most diffuse &9,624 &12,008 &4,342 / 1,790\\\bottomrule
+\end{tabular}
+\end{center}
+All six intervals contain the explicit reference and meet their requested floating-point widths.
+No individual payload waveform is enumerated by this operation. Nevertheless thousands of exact
+terminal groups and about 12,000 created cells per tight query constitute substantial refinement of a
+16,384-word alphabet. The frontier peaks at 2,640--2,697 cells and 16,232--16,288 grouped coefficient
+keys; roots, exact-cell scalar totals, heap metadata, keys and the model add storage. The existing
+explicit dictionary used to \emph{fit/check} each tilt still costs 32MiB, plus the other fit arrays.
+Local interval times .046--.071 seconds are not a speed or scaling comparison.
+
+Report 9 gives $O(PN_c+ND^2+N\log N)$ conservative arithmetic/key work and charges key bit length,
+frontier/root/exact-cell storage and the worst-case $O(P2^{B_c})$ node growth. Partition bounds alone
+do not provide the nonuniform mean, covariance, determinant or optimization gradients. Independently
+bounded numerator/derivative queries would add work, and every changed residual can require another
+tree. Thus plain per-query prefix contraction is a \textbf{reference / parked primary implementation};
+neither the absence of a dictionary nor the absence of individual leaf visits proves tractability.
+
+Exact independent-character blocks remain useful. A synthetic 100-independent-key test contracts
+exactly without payload traversal, but the relevant CRC/polar rows are not generally independent.
+Basis-only checks of the local generators give 28 nonzero grouped keys/rank 6 for the six-bit fixture
+and 511 nonzero keys/rank 87 or 88 for the recorded larger local generators. Distinct rows therefore do
+not supply the independent-character condition. These larger-generator checks are structural only;
+the local implementation retains the previously documented differences from the full published encoder.
+
+\textbf{Narrowing.} Retain large-alphabet exact-mean targeting as a principled simplification with an
+averaged multiplicity allowance, and retain residual-conditioned continuation as the main inference
+question. Neither requires adopting the present beam as the final architecture. The open task is useful
+conditional partition/moment information shared across queries or contracted by stronger structure;
+there is no evidence yet for inexpensive per-query refinement. No full-message improvement, general
+computational lower bound, new decoder family, encoder search or B100 receiver result follows from this
+three-query diagnostic. The existing count-decoder contract and campaign sources are unchanged.
+
+\section{Decision contrasts: exact cancellation and a checked limitation}
+\label{sec:decision-contrast-audit}
+\evidence{Algebra and tiny exact mechanism checks, 2 November. No complete receiver or performance curve.}
+The user's renewed algebra-first direction asks what information can be removed without damaging
+the eventual decision. Report 9, Sections ``Compare continuations before approximating their
+normalization'' and ``A midpoint identity isolates the odd projected interference law'', now gives
+two concrete statements. First, if approximate log-continuation errors have range $\Omega$ across
+the full alphabet, selecting their top-$K$ means has conditional excess count loss at most
+\[
+ \min\{1,\E[D(A)\mid y]/K+\tanh(\Omega/2)\}.
+\]
+Common error cancels. A shortlist adds its omitted posterior mean mass divided by $K$; the small
+source-averaged collision allowance does not eliminate candidate discovery or continuation error.
+
+Second, compare $x,z$ at midpoint $r=y-(x+z)/2$, with $d=x-z$ and $h=K-1$.
+Let $Q_r$ be the exact $h$-user law conditioned on that residual, $\mu_r=\E_{Q_r}S_h$,
+$v=\sigma^2$ and $Z=d^T(S_h-\mu_r)/(2v)$. The exact contrast is
+\[
+ \log L_h(y-x)-\log L_h(y-z)
+ =d^T(r-\mu_r)/v+\log\E_{Q_r}e^{-Z}-\log\E_{Q_r}e^Z.
+\]
+All even terms cancel in this scalar comparison. Symmetry of the centered projected law is sufficient
+for an exact linear comparison even for a non-Gaussian law. Report 9 bounds the odd remainder by
+$\E[|Z|^3\cosh Z]/3$ and by $\Delta_d^3/(96v^3)$, where $\Delta_d$ is the support span of $d^TS_h$.
+Character bounds give a conservative span without enumerating payloads. The first bound still uses
+the exact conditioned law, and even the range-only control needs a supplied conditioned mean for
+the linear comparison. The range bound can worsen as $B^3$ at fixed unit energy and $E_b/N_0$;
+no large-$B$ benefit follows from the identity alone.
+
+\textbf{Independent checks.} The new isolated module
+\path{tests/polar_decision_contrast_checks.py} uses the existing exact balanced polar fixture:
+$B=4$, $P=4$, $b=2$, CRC4, $N_c=8$, $n=12$, placement seed3217 and uniform IID messages.
+Seven tests compare normalized continuations with exact count means, independently integrate the
+posterior-mean path, check both error bounds, verify the mean/count/shortlist regret account, test
+character span bounds, and retain symmetric and same-moment counterexamples. The physical eight-word
+counterexample in Report 9 has identical conditioned mean/covariance but opposite contrasts
+$\pm .288793$; it does not change the benchmark encoder.
+
+\textbf{Finite discriminator.} For $K=3$, use four IID truth draws and paired standard-normal noise
+seeds9100--9103, scaled to variances $.05,.3,1$. Thus these are 12 observations of four paired draws,
+not 12 independent trials. Enumerate all 136 two-user count states with their correct multinomial
+weights. For every observation, check all 120 word pairs and the 39 exchanges between the exact
+top-three set and its complement. Dropping the odd term while supplying the \emph{exact} midpoint
+mean gives the following totals. A certified sign means that the absolute linear term exceeds a
+proven remainder bound; bounds are evaluated in float64, not directed interval arithmetic.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$\sigma^2$ & Reversed /480 & Boundary /156 & Certified /480 & Character-only /480 & Max. log error\\\midrule
+.05 &29 &8 &159 &0 &11.008\\
+.30 &1 &1 &407 &2 &.31624\\
+1.00 &0 &0 &479 &294 &.01066\\\bottomrule
+\end{tabular}
+\end{center}
+The ``Certified'' column takes the better of the exact-law weighted third-moment bound and the exact
+support-span bound. Its boundary certificates are48/137/156 out of156. The ``Character-only'' column
+uses the conservative character span, still with an oracle midpoint mean; it is not a tractable
+decoder result. Exact support ranges alone certify0/2/296 pairs, respectively. All 1,440 midpoint
+identities and bounds pass numerical checks, and every certified sign agrees with direct continuation
+enumeration. Errors and sign reversals show that accurate conditioned mean information alone is not
+sufficient at all tested noise levels. They do not imply that every conditioned approximation fails.
+
+\textbf{Cost and next question.} Each observation uses120 pair-dependent midpoint posterior queries,
+each over136 count states, plus16 single-word continuation evaluations and the direct endpoint
+evaluations used for validation. There is no favourable scaling inference from this small audit:
+$\binom{M+h-1}{h}$ states and potentially $K(M-K)$ exchanges remain. In particular, $Q_r$ is a
+conditioned multiuser sum law, not N's independent one-user tilted reference. No receiver may use
+the exact means or weighted moments supplied here as uncharged oracles.
+
+The useful outcome is a more precise approximation target: shared conditioned projected means and
+odd comparison corrections, with error transported to selection and discovery charged separately.
+The next derivation should establish a tractable provider or a bank-specific reason the odd remainder
+is controlled along decisive comparisons. Merely inserting a Gaussian, a prior third cumulant or a
+larger beam would not supply that missing step. Existing codebook, count readout and campaign defaults
+are unchanged. The experiment index records the source snapshot, hashes and reproducible command.
+
+\section{A shared tagged-user law with exact count correction}
+\label{sec:tagged-law-audit}
+\evidence{Algebra and exhaustive finite-state checks, 2 November. Constructible transition densities;
+no complete-receiver or B100 performance result.}
+The next continuation supplies a shared conditional calculation with explicit work. For a fixed
+nonempty candidate set $C$, integrate one tagged user's likelihood over $C$ and retain the original
+full alphabet for all other $h=K-1$ users. Write $U$ for those labeled nuisance words,
+$r_U=y-\sum_U\phi$, $g_c=e^{-\|r_U-\phi(c)\|^2/(2\sigma^2)}$ and $G_C=\sum_Cg_c$.
+Report 9 derives
+\[
+ Q_C(U)\propto\pi_h(U)G_C(U),\qquad \rho_c(U)=g_c/G_C,\qquad
+ \E_{Q_C}\rho_c=m_c/\sum_{w\in C}m_w.
+\]
+One shared law therefore gives all original posterior-mean comparisons within $C$ through bounded
+responsibilities. It integrates the previously isolated odd correction implicitly; no Gaussian or
+odd-term truncation is used. The target density is evaluable from supplied words, although sampling
+it efficiently remains a separate problem.
+
+\textbf{Preserve counts by correcting exchangeability bias.} The tagged condition induces count
+weights proportional to $a_C P_y(a)$, where $a_C$ counts copies whose words lie in $C$.
+Dividing by $a_C=b_C(U)+1$ gives the shared law
+\[
+ \overline Q_C(U)\propto\frac{\pi_h(U)G_C(U)}{b_C(U)+1}.
+\]
+Draw the tag from $\rho$ after drawing $U$. The resulting full count vector has exactly the original
+posterior conditioned on $E_C=\{a_C>0\}$. Equivalently, thinning $Q_C$ samples with probability
+$1/(b_C+1)$ costs at most $K$ supplied samples per retained sample; it does not remove input correlation.
+Conditional count tails can be integrated directly:
+\[
+ T^{E_C}_{w,j}=\E_{\overline Q_C}
+ [\mathbf1\{b_w\geq j\}+\mathbf1\{b_w=j-1\}\rho_w],
+ \qquad \rho_w=0\quad(w\notin C).
+\]
+Outside-$C$ messages and repeated copies are retained. The output is unrestricted. The exact count
+Bayes action has conditional excess original loss at most $P_y(a_C=0)$. For a candidate rule based on
+the observation, its averaged allowance is the probability that $C$ misses \emph{all} transmitted
+words. This is a weaker discovery requirement than complete recovery inside a shortlist, but neither
+that probability nor finite-chain accuracy is supplied for free. For $C=\mathcal W$, the conditioning
+event is certain and the correction is the constant $1/K$.
+
+\textbf{What marginalization provably changes.} Use the same tag-independent nuisance proposal in
+two chains: one refreshes a tag and performs MH while holding it fixed, the other sums over the tag
+before the MH test. The latter's off-diagonal transition probabilities dominate the former's,
+because a minimum of two sums is at least the sum of their componentwise minima. Both preserve the
+same shared law; the statement holds for $Q_C$ and for the count-corrected $\overline Q_C$.
+The lazy finite-state spectral gap cannot decrease. This is a specialization of established
+collapsing and marginal/auxiliary ordering, credited in Report 9. It is not a dominance theorem for
+arbitrary DEC-32 proposals, a wall-clock comparison or a fast-mixing guarantee.
+
+\textbf{Independent checks.} Ten added tests in \path{tests/polar_decision_contrast_checks.py}
+check the shared-mean identity for $K=1,2,3$, the incorrect all-users-in-$C$ shortcut, raw count
+size bias, reciprocal-count correction, exact conditional tails, missing-all-candidates regret,
+both kernels' detailed balance/off-diagonal ordering with symmetric and asymmetric proposals,
+the sparse physical target evaluation and a surviving three-user barrier. In particular, the common
+residual norm cancels in tag responsibilities but must be retained in nuisance-state MH ratios.
+The corrected tails agree with an independently enumerated original posterior conditioned on $E_C$.
+
+\textbf{Paired finite audit.} Reuse the same four IID truth/noise draws at three variances from the
+preceding B4/P4/b2/CRC4/$N_c8$/$n12$/$K3$ fixture. For each observation use $C=\mathcal W$ and the
+fixed eight even message IDs, neither selected using the transmitted words. Every nuisance law has
+256 ordered two-user states; every comparison uses an exact $256\times256$ transition matrix.
+The proposal replaces a uniformly selected nuisance slot by a uniform full-alphabet word.
+The table gives stationary probabilities of actually changing the nuisance state in the
+\emph{count-corrected} chains, averaged across four observations. These exclude self-proposals.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}\toprule
+$|C|$ & $\sigma^2$ & Refreshed tag & Marginal tag & Marginal/refreshed lazy-gap range\\\midrule
+16 &.05 &.015054 &.077023 &1.84--5447.84\\
+16 &.30 &.214053 &.269542 &1.17--1.57\\
+16 &1.00 &.489300 &.510239 &1.02--1.04\\
+8 &.05 &.008823 &.019061 &1.22--1.84\\
+8 &.30 &.210383 &.243465 &1.07--1.14\\
+8 &1.00 &.493956 &.510188 &1.0002--1.02\\\bottomrule
+\end{tabular}
+\end{center}
+The large ratio in one full-alphabet case is relative to a particularly slow matched refreshed kernel;
+it is not a speedup of a complete receiver. Marginal proposals evaluate all $|C|$ candidate factors at
+the new state, whereas the refreshed proposal needs its selected tag's factor there. Cost per proposal
+differs. All shared-mean identities agree within $5.6\times10^{-16}$ and corrected count tails within
+$6.7\times10^{-16}$ in this audit. For the even-ID set, posterior no-candidate probabilities range
+from below $10^{-6}$ to $.140155$ across these observations; the set is not a universally safe anchor.
+Reciprocal-count thinning acceptance lies between $.333422$ and $.999644$ for that set, and equals
+$1/3$ for the full alphabet. Neither exact stationary averaging nor a measured gap is an M-free
+finite-chain decoder experiment.
+
+\textbf{A limitation from the algebra.} Take six unit vectors in two equilateral triangles in
+$\R^2$, with angles $\{0,120,240\}$ and $\{30,150,270\}$ degrees. At $K=3,y=0,C=\mathcal W$, the two
+zero-sum triples induce two disjoint sets of six ordered nuisance pairs. No one-slot nuisance proposal
+links those sets without passing through a positive-energy state, even with the tag marginalized.
+The lazy marginal gap tends to zero as noise vanishes. Direct finite matrices give
+\[
+ \begin{array}{c|rrrr}
+ \sigma^2&.30&.10&.03&.01\\\hline
+ \text{marginal gap}&.08652&.06551&.003788&5.0633\times10^{-7}
+ \end{array}
+\]
+At $.01$, the cut bound is $1.0127\times10^{-6}$; the refreshed gap is below the declared
+$2\times10^{-12}$ numerical resolution, not a reported negative gap. This generic physical control
+rules out automatic fast mixing, not the method or the fixed polar bank. Equal-sum symmetric modes
+can have tied optimal actions, so this mixing obstruction alone is not a PUPE failure certificate.
+It is consistent with retaining higher-order barriers as a separate concern after the earlier hard
+frame's unsuccessful truth-directed pair repairs.
+
+\textbf{Cost and next gate.} With supplied $C$, one density evaluation uses its $|C|$ sparse waveform
+dot products, a residual norm and the count factor. One nuisance replacement costs
+$O(|C|N_c)$ target arithmetic plus proposal and polar encoding work; model and candidate construction,
+initialization and the number of useful transitions remain charged. Count-tail readout costs
+$O(h+|C|)$ sparse updates per retained state. No payload-alphabet partition is required inside this
+supplied-state calculation, and the other users are never restricted to $C$.
+The next subsection performs the hard-frame discriminator with a frozen receiver-generated $C$.
+No new decoder ID, production implementation or campaign default is introduced here.
+
+\subsection{Hard-frame discriminator: accepted movement is mostly tag exchange}
+\label{sec:tagged-hard-frame}
+\evidence{Exact local-flow enumeration, 3 November. One previously selected hard frame;
+not a finite-chain experiment, runtime comparison or population PUPE result.}
+Reuse the original balanced B14/$n256$/$K26$ IID frame at seed3202, 4dB, frame2. Freeze $C$ as
+the 183 words cached by its archived ranked-width32 receiver, and $a$ as that receiver's first
+retained complete state. Both choices precede truth inspection in this diagnostic. The receiver
+required 801 guide contexts, 431929 prefix-node removals and 1525 payload-leaf scores; its archived
+local runtime was 8.41s. Prefix discovery can be exponential, and is not supplied as a B100 result.
+The state $a$ is the previously recorded single-slot local optimum, with 18 wrong copies.
+
+Use the same fixed, tag-independent proposal in both corrected kernels: select one of 25 nuisance
+slots uniformly, then draw its replacement from $.9\,\mathrm{Uniform}(C)+.1\,\mathrm{Uniform}(\mathcal W)$.
+This retains full support outside $C$ and has an exactly evaluable reverse probability. Enumerate
+every replacement word for each of the 26 omitted-tag states, aggregating nuisance permutations
+exactly. The set $\mathcal A_a$ consists of those states and all their permutations. A replacement
+by the missing word rotates which user is integrated while permitting the same full explanation;
+every other nonself replacement exits that set. At each state in the set, conditional reconstruction
+probability of $a$ lies between $.997325$ and 1.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Probability per proposal, conditional on $\mathcal A_a$ & Refreshed tag & Marginal tag\\\midrule
+Accepted self-proposal &$.00492414$&$.00492414$\\
+Internal tag exchange &$2.54649\times10^{-11}$&$.00492362$\\
+Exit to different nuisance counts &$1.18551\times10^{-6}$&$2.41578\times10^{-6}$\\\bottomrule
+\end{tabular}
+\end{center}
+Averages use the exact target conditioned on $\mathcal A_a$, not a simulated stationary trace.
+Marginalization raises total nonself movement by a factor4155, but exit flow only by a factor2.038.
+Internal tag exchanges account for99.975\% of the additional movement. Thus a large acceptance
+gain would be seriously misleading as evidence that this wrong explanation has been repaired.
+Exiting the set still does not establish correct recovery.
+
+Here the obstruction also controls the decision. Since the anchor-completion probability is at
+least $.997325$ at every state in $\mathcal A_a$, every mixture confined to that set puts more than
+half its reconstructed count mass on $a$. Its exact count-tail action is therefore uniquely $a$,
+retaining all18 wrong copies. This holds for any finite confined trace using exact tag responsibilities,
+without a mixing assumption inside the set. At least49.866\% outside sample weight is necessary
+before this sufficient majority argument can cease to force the same action; that weight does not
+guarantee improvement. Report9 gives the general tail argument.
+
+The largest marginal row exit probability is $2.41045\times10^{-5}$. Consequently every starting
+state inside the set has expected first-exit time at least41486 proposals; the corresponding
+refreshed lower bound is813311. These are lower bounds from maximum row exit probabilities, not
+the reciprocals of the average exits or measured decoding runtimes. The supplied-state marginal
+test evaluates183 candidate factors at a proposed state versus one for the matched refreshed
+test, with current-state responsibilities cached. A factor2.038 exit-flow gain alone therefore
+does not establish a benefit at matched computational cost.
+
+The transmitted count vector is used only as an explicit mass witness. It has one repeated message,
+so its factorial correction is essential. $C$ hits18 distinct transmitted words, representing19
+copies; this observed hit does not certify the candidate rule's posterior all-miss probability.
+The truth-to-anchor log count-weight ratio is76.5712. Report9's disjoint-component bound gives
+$\overline Q_C(\mathcal A_a)\leq5.56690\times10^{-34}$ and hence lazy-gap upper bounds
+$1.20789\times10^{-6}$ (marginal) and $5.92756\times10^{-7}$ (refreshed). These are exact-arithmetic
+inequalities evaluated in float64, without interval rounding. They show a surviving trap for this
+proposal and initialization, not a global impossibility theorem or a count-Bayes-risk estimate.
+
+The explicit reference scans $M=16384$: 325 old-word pairs, 974438400 candidate likelihood factors
+and10648950 directed nonself nuisance edges. Its dense candidate/full-alphabet Gram matrix occupies
+23986176 bytes; other arrays are additional. The20.37s diagnostic runtime is not a decoder timing.
+The candidate waveforms replay the archived matrix exactly. Five independent tests verify the
+flow-cancellation identity with asymmetric proposals, compare the aggregated calculation with full
+ordered-state kernels, retain the low-noise triangle trap, verify repeated-count witness weights,
+and confirm the confined-mixture count action.
+The cancellation identity and ordering discrepancies are below $5.6\times10^{-16}$.
+
+\textbf{Decision.} Retain tagged marginalization as a correct finite-work inference operation, but
+do not promote one-slot marginal MH as the solution to this measured barrier. The next algebraic
+gate is a constructible proposal for different count explanations, with coordinated waveform
+changes and known reverse probabilities. Charge discovery of those changes and compare exit flow
+per unit work; neither simply increasing acceptance nor uncharged enumeration of replacement tuples
+addresses that gate. Higher-order proposals remain a hypothesis to derive and test, not a selected
+receiver family. The full-alphabet calculation here is diagnostic evidence only.
+
+\section{Established results and remaining questions}
+Normalized proposals, finite-set repair, residual reuse and sparse count decisions avoid payload
+enumeration in declared operations. Overlap conditioning extends these to mixed patterns, but interaction
+rank and inner acceptance can still be costly. The counterexamples rule out automatic sufficiency of
+independent factors, fixed flip radii or small lists.
+
+The new discriminators make data-conditioned count information and competing interference explanations
+the next question, with isolated-error revision separated from larger likelihood basins. A new correction
+must explain the measured obstruction before implementation. Deferred payload validation still requires declared $P,n,d,K$
+scaling and its generator/discovery gates. The present identities and returned small-payload results
+establish no fixed-PUPE large-payload scaling result.
+
+\textbf{Relation to existing methods.} Reliable-basis reprocessing and polar list decoding are
+established\cite{fossorier,tal}, as are combinations of search, bounding and importance sampling, and
+partition refinement for rejection sampling\cite{lou,kuck}. Approximate codebook probability has also
+been used for polar reliability and soft outputs\cite{yuan}. The present operations specialize these
+principles to the balanced ODMA posterior and count decision. A research contribution must identify a
+specific new construction or guarantee, or a useful measured improvement in complete-receiver cost and PUPE.
+
+\textbf{Verification.} The four earlier algebra scripts check 40 character fixtures, 30 refinement
+fixtures, 40 balanced residual pairs and 20 same-pattern pair fixtures, including the stated failure
+controls, with discrepancies below $10^{-11}$. The mixed-pattern checks and independent implementation
+tests are described above. Commands, finite budgets and local smoke outcomes are indexed in the experiment
+bank and research log. These double-precision checks are not interval certificates or evidence of global mixing.
+
+\begin{thebibliography}{9}
+\bibitem{tal} I. Tal and A. Vardy, ``List decoding of polar codes,''
+\href{https://arxiv.org/abs/1206.0050}{arXiv:1206.0050}.
+\bibitem{fossorier} M. P. C. Fossorier and S. Lin, ``Soft-decision decoding of linear block codes based on
+ordered statistics,'' \emph{IEEE Transactions on Information Theory}, vol. 41, no. 5, pp. 1379--1396, 1995.
+\href{https://doi.org/10.1109/18.412683}{doi:10.1109/18.412683}.
+\bibitem{lou} Q. Lou, R. Dechter and A. Ihler, ``Dynamic importance sampling for anytime bounds of the
+partition function,'' \emph{NeurIPS}, 2017.
+\href{https://proceedings.neurips.cc/paper_files/paper/2017/file/1f1baa5b8edac74eb4eaa329f14a0361-Paper.pdf}{Paper}.
+\bibitem{kuck} J. Kuck, T. Dao, H. Rezatofighi, A. Sabharwal and S. Ermon,
+``Approximating the permanent by sampling from adaptive partitions,'' \emph{NeurIPS}, 2019.
+\href{https://proceedings.neurips.cc/paper_files/paper/2019/file/d914a6c6d93c8df063b9099a076a488c-Paper.pdf}{Paper}.
+\bibitem{yuan} P. Yuan, K. R. Duffy and M. M\'edard, ``Near-optimal generalized decoding of polar-like
+codes,'' 2024. \href{https://arxiv.org/abs/2402.05004}{arXiv:2402.05004}.
+\bibitem{owen} A. Owen and Y. Zhou, \emph{Safe and effective importance sampling},
+Journal of the American Statistical Association, vol. 95, no. 449, pp. 135--143, 2000.
+\href{https://doi.org/10.1080/01621459.2000.10473909}{doi:10.1080/01621459.2000.10473909}.
+\end{thebibliography}
+\end{document}

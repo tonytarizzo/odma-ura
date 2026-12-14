@@ -1,18 +1,76 @@
 # Current state: polar multiuser decoding
 
-Updated **23 November 2026**. This page owns the current research direction. The
-[experiment bank](EXPERIMENT_BANK.md) owns script/setup/result mappings; the reports below own the
-derivations, computational accounting and retained lessons.
-[Report 7](reports/07_polar_decoding_from_posterior.pdf)
-contains the exact Bayesian foundations, with adjacent [source](reports/07_polar_decoding_from_posterior.tex).
-[Report 9](reports/09_polar_bayesian_approximations.pdf), with [source](reports/09_polar_bayesian_approximations.tex),
-separately owns algebraically motivated assumptions and their error bounds. Report 8 defines the reference
-encoder and separately labelled geometry modifications.
-[Report 10](reports/10_polar_decoder_designs.pdf), with [source](reports/10_polar_decoder_designs.tex),
-owns the mathematical decoder catalogue; implementation evidence is indexed in the experiment bank.
-[Report 11](reports/11_tractable_polar_decoding.pdf), with [source](reports/11_tractable_polar_decoding.tex),
-owns the separate investigation of tractable approximations for the same encoder and loss.
-The [tractability log](logs/POLAR_TRACTABILITY_LOG.md) records exploratory reasoning, checks and implementation decisions.
+Updated **3 December 2026**. This page is the handover for the fixed polar study. [Report 7](reports/07_polar_decoding_from_posterior.pdf) defines the exact target; [Report 8](reports/08_polar_energy_geometry.pdf) explains the encoder; [Report 9](reports/09_polar_bayesian_approximations.pdf) retains the lettered algebra and tractability observations through BM; and [Report 10](reports/10_polar_decoder_designs.pdf) catalogues REF and DEC-01–39, linked to those observations. The [experiment bank](EXPERIMENT_BANK.md) owns commands and results; the [tractability log](logs/POLAR_TRACTABILITY_LOG.md) preserves dated research and corrections. Former [Report 11](archive/polar_reference/11_tractable_polar_decoding_full_2026-11-03.pdf) is retained as a historical reference, not an active report.
+
+## K250 on the published waveform — completed comparison, 3 December 2026
+
+Job 045 returned all 256 confirmation geometries at each of 40 energies for both power policies and all four receivers. With three power levels the 5% membership crossings are 2.69 dB for the DEC-38 transfer, 3.24 dB for the shortlist-power Özates reconstruction and 4.79 dB for the scalar-variance reconstruction. The scalar soft-output adaptation stayed above target through 10.20 dB. The shortlist-power reconstruction missed 48.18% at 2.70 dB and 5.24% at 3.20 dB. Neither reconstruction met the published-point calibration criterion. The earlier 144-frame laptop checkpoint overlaps the cluster panel. [Complete comparison](../results/dec45_power/analysis.md) · [Figure 3 replication diagnostic](../jobs/044_polar_matched/reference.md#figure-3-replication-diagnostic)
+
+Job 044 holds the transmitter fixed at the Özates Figure 3 configuration and compares the reconstructed native SIC receiver with a class-aware transfer of DEC-38. Every receiver sees the same 250 reports, 16,384 possible placements, 256-chip code and three power classes. A native real-magnitude control isolates the effect of the paper's complex-magnitude placement score. The 5.119 dB Job 043 crossing below belongs to the original balanced encoder. The original 14-point Job 044 grid is included in the cluster comparison. [Frozen comparison](../jobs/044_polar_matched/README.md) · [Paper reconstruction](../jobs/044_polar_matched/reference.md)
+
+On a separate 16-frame panel at the published 2.70 dB point, the complex-magnitude native reconstruction missed 3,749 of 4,000 reports using a single interference variance. Computing a variance at each chip from the shortlisted placements reduced this to 2,182. The DEC-38 transfer missed 132. False copies were 36, 94 and 44 respectively. The alternative native reconstruction advanced to the independent threshold test. The 32-frame placement study also finds that the three designated powers raise first-shortlist recall in the strongest class from 77.3% to 98.0% while dropping the weakest from 76.8% to 38.8%. [Independent diagnostic panel](../jobs/044_polar_matched/tin_threshold.md) · [Placement comparison](../jobs/044_polar_matched/placement_diagnostic.md)
+
+## Balanced B100 load curve — four confirmed loads, 25 November 2026
+
+With 256 independent geometries per tested energy and the same 13-bit placement map at every load, the 5% missed-copy thresholds for DEC-38/39 were **−0.056/−0.058 dB at K50, 0.235/0.261 at K100, 2.606/2.906 at K200 and 5.119/5.780 at K250**. The K50 difference is unresolved. The interpolated K100 saving for DEC-38 is 0.026 dB; its interval includes zero when the full measured energy brackets are retained. At K200 and K250 the DEC-38 savings remain positive under that grid uncertainty: [0.10, 0.60] and [0.30, 1.00] dB. At K250 and 5.15 dB the two receivers missed 2,777 and 26,327 of 64,000 copies, with 45 and 411 false copies, at 37.07 and 48.60 s per frame. Against the published load-adapted Özates points, the fixed-encoder DEC-38 crossing is lower at K50/K100 and higher by 0.84/2.42 dB at K200/K250. The published comparison also changes the encoder configuration. [Load figure and numerical references](../results/dec43_balanced_load/partial_load_return.pdf) · [Audited results and intervals](../results/dec43_balanced_load/partial_load_return.json)
+
+The K150 and K300 confirmation panels have no observations. Four pilot tasks failed while subtracting nearly cancelling terms in the conditional nuisance-variance calculation. Later stages required those missing pilot cells to select the confirmation grid. The completed four panels retain their original release, including their original seed and noise fingerprints. [Release, audit and recovery](../jobs/043_polar_balanced_load/README.md)
+
+## DEC-38 at the 5% target, 25 November 2026
+
+On the flat B100 encoder, DEC-38 reached 5% missed-copy PUPE at **−0.029 dB for 50 users and 0.236 dB for 100 users**. Native SIC required 0.249 and 0.509 dB. Paired savings were 0.278 [0.262, 0.302] and 0.273 [0.256, 0.309] dB (95% intervals). DEC-39 reached 0.258 dB at K100. It missed fewer copies than DEC-38 at 0.50 dB (142 versus 152 of 25,600), while DEC-38 reached the 5% target first. On the same 256 K100 frames at 0.25 dB, DEC-38 improved over native on 253 frames with zero regressions, and its mean geometry-inclusive time was 21.37 s against 25.31 s. At K50 and 0.25 dB it reduced misses from 638 to 177 of 12,800, with false copies rising from 47 to 69 and time from 4.25 to 8.18 s. [Flat receiver curves](../results/dec42_paper_curve/flat_receiver_curves.pdf) · [Frozen study and costs](../jobs/042_polar_combinations/curve_design.md)
+
+Jobs 039 and 042 reuse all 6,656 flat observations. Their native outputs agree exactly. The former uses DEC-35 with all five count-growth configuration switches enabled. The latter uses its original catalogue defaults. Against the stronger count-growth configuration, the paired DEC-38 savings were 0.095 and 0.187 dB at K50 and K100. In the separate K100 flat/balanced comparison, all twelve paired 95% intervals for the change in PUPE included zero. The three fixed-energy controls give no resolved balancing advantage on this panel. [Returned comparison](../results/dec42_paper_curve/summary.json)
+
+## Flat B100 paper comparison, 25 November 2026
+
+On 256 independent geometries per load, DEC-35 reached 5% missed-copy PUPE at **0.066 dB for 50 users** and **0.422 dB for 100 users**. The matched native SIC receiver required 0.249 and 0.509 dB. The paired energy savings were 0.183 and 0.087 dB, with simultaneous two-load intervals of [0.170, 0.207] and [0.059, 0.130] dB. Progressive rollback alone reached 0.094 and 0.484 dB. The optional final magnitude query bought a further 0.011 and 0.003 dB over original DEC-35. The encoder used constant packet amplitudes and 12/13 placement bits at K50/K100 respectively. [Energy estimates and intervals](../jobs/039_polar_paper/results/energy_gain.csv) · [Performance and cost](../jobs/039_polar_paper/results/performance_cost.csv)
+
+At K100 and 0.50 dB, native SIC and DEC-35 missed 1,337 and 398 of 25,600 copies, with 269 and 208 false copies. Their mean costs including geometry were 11.27 and 18.36 seconds. On the separate 128-frame panel, DEC-35 missed 227 copies against 328 for each conventional search bracketing its runtime. At 210 fixed continuation calls, reversible fitting missed 550 copies against 594 for add-only and 595 for conventional search. All five prespecified control gates passed. The replay on DEC-35’s own query schedule isolates the effect of updating the residual. [Design and controls](../jobs/039_polar_paper/README.md) · [Complete curves](../jobs/039_polar_paper/results/list_pupe.pdf)
+
+## Balanced B100 required energy versus active users, 24 November 2026
+
+Job 043 measures the minimum tested/interpolated energy for 5% missed-copy PUPE across 50, 100, 150, 200, 250 and 300 users with the original fixed 13-bit placement map. DEC-38 and DEC-39 each see the same unknown-pattern observation. Sixteen scout geometries select the energy grid, followed by 256 independent confirmation geometries per load, paired across energy and receiver. The plot includes published Özates GMAC points, a matching 5% finite-length random-coding achievability curve and a genie/list-Fano converse. The separate eight-geometry preview gives estimated DEC-38/39 thresholds of 0.05/0.00 dB at 50 users and 0.22/0.23 dB at 100. The latter estimates both interpolate between 0 and 0.25 dB. A refined 12-frame-per-load run gave DEC-38/39 energies of 0.038/0.023 dB at K50 and 0.126/0.146 dB at K100. Both K100 crossings lie inside the directly probed [0.12, 0.15] dB bracket. Sampling and energy-grid uncertainty remain distinct. [Study, sources and submission](../jobs/043_polar_balanced_load/README.md)
+
+## DEC-38 and DEC-39 — conditioning the next SCL search, 24 November 2026
+
+**DEC-38 changes what SCL sees after each cancellation.** It ranks unknown placements on their tagged chip channel, updates the interference estimate once, then immediately subtracts each accepted complete waveform and updates its power footprint. On two fresh balanced B100/K100 cohorts at 0.25 dB, using the same two raw terminal searches, it cut misses from 300/242 to 112/106 against the held DEC-36 front end. Twenty-two of 48 frames improved and five regressed. Removing the best frame leaves 247 of 324 recovered copies. Native list calls fell from 30,934 to 20,506. Its independently confirmed default ending, a bounded raw scan followed by the rate-triggered occupied challenge, reduced misses further to **99/100**. In total this is 199 missed copies out of 4,800 and 48 false. With 50 users on 24 fresh flat 0.30 dB frames, native, original DEC-35 and DEC-38 missed 53, 26 and 14 of 1,200, with 3, 2 and 8 false. [Report 10](reports/10_polar_decoder_designs.pdf#page=31) · [Native mechanisms and controls](../jobs/042_polar_combinations/native_results.md) · [Complete comparison](../jobs/042_polar_combinations/results.md)
+
+The matched four-arm ablation attributes most of the waterfall improvement to the placement ranking and chip weights. With the same two-raw endpoint, held, tagged-only, serial-only and both missed **542, 222, 490 and 218**. Within the tagged queue the serial step did not repeat an accuracy advantage on both cohorts. It cut native SCL calls 28,115→20,506 and false copies 56→45. [Factorial design and observations](../jobs/042_polar_combinations/native_results.md)
+
+**DEC-39 changes which fitted payload to reopen.** It retains a common polar constituent and repetition constraint across 64 columns, then spends one ordinary SCL4096 query on the selected restored waveform. On 192 fresh balanced K100 frames at 0.5 dB, with an identical serial prefix and one paid call, misses fell **142→133**, false copies **89→80**, and measured complete time rose **0.62%**. Nine frames improved and none regressed. All eight earlier wins on the separate scalar-prefix historical panels recovered an unbanked true payload on a wrongly cancelled singleton placement. Adding a further 32 linear checks did not save another copy on 128 development observations. The batch DEC-36 with the same scan/rate ending is also a strong simple alternative (83/12,800 misses, versus 144 for its original ending and 423 for original DEC-35). [Code-dependent likelihood and scope](reports/09_polar_bayesian_approximations.pdf#page=179) · [Paid controls](../jobs/042_polar_combinations/innovation_results.md) · [Public catalogue](../framework/polar_catalogue.py)
+
+On the full 128-frame 0.5 dB comparison, native SCL/SIC, original DEC-35, DEC-38 and DEC-39 missed **838, 423, 140 and 81** copies. One DEC-38 trajectory missed 60 copies and DEC-39 recovered the entire frame, explaining the 59-copy aggregate gap between them. On the independent 48-frame 0.25 dB comparison the same receivers missed **2,146, 1,721, 199 and 455**. Against DEC-39, the DEC-38 gain there survives removing the largest frame (180 of 256 saved copies remain). A frozen check on twelve further geometries at both energies gave DEC-38/39 miss totals of 24/20 at 0.25 dB and 8/8 at 0.5 dB. It did not support selecting an energy-dependent rule. [Crossed catalogue results](../jobs/042_polar_combinations/results.md#complete-receivers-on-matched-observations)
+
+The common 16-frame balanced comparison gave 132 misses for Özates-style native SIC, 90 for original DEC-35, nine for DEC-38 and eight for DEC-39. A scalar five-pass transfer of Li et al.'s soft data stage missed 1,500 of the 1,600 transmissions. Their published 16-antenna fading result includes pilot-based channel/activity estimation and uses another error metric. The new flat Job 042 evaluates a required-energy contrast at both loads and includes a matched encoder comparison at K100. [Paper implementations and published operating points](../jobs/042_polar_combinations/paper_comparison.md) · [Curve and HPC command](../jobs/042_polar_combinations/curve_design.md)
+
+**Balancing at B100.** With 24 paired K100 frames at 0.40 dB, flat→balanced misses were 127→299 for native, 47→117 for original DEC-35, 24→23 for batch DEC-36 with scan/rate and 26→21 for DEC-38. The five-copy DEC-38 saving has a paired 95% interval of −0.04 to +0.54 percentage points. Balancing therefore stays an encoder setting whose effect depends on the receiver and operating point. [Matched energy observations](../jobs/042_polar_combinations/results.md#does-balancing-help-at-b100)
+
+The remaining errors point to different operations. Only one of DEC-39's 133 misses on its 192 frames was banked. The last wide scan had already reached 86 of 111 misses on wholly unbanked placements. Supplying the true placements and replaying the final raw list still exposed only 35 of those 111 words across all possible queries. For DEC-38 at 0.25 dB the final scan had reached 51 of 186 wholly unbanked copies. A severe count-deficit restart repaired one known 60-miss trajectory and never triggered on 24 new geometries at either of two energies. An optional repetition-node implementation saved 13.1% complete CPU on eight paired frames. [Error partition, oracle ceiling and qualification](../jobs/042_polar_combinations/results.md#what-the-final-bank-is-missing)
+
+Combining both full fits yielded a further lower-energy tradeoff. On two fresh groups of twelve geometries, DEC-38, DEC-39 and choosing one of their full outputs by physical count score missed 34, 29 and 27 at 0.25 dB. The full restricted count box also missed 27 and gave five more false copies than the simpler physical choice. It cost 1.93–1.95 times DEC-38. At 0.5 dB both combinations tied DEC-39 at 12 misses. The gate for a further catalogue entry required benefit at both energies. [Complete comparisons and cohort accounting](../jobs/042_polar_combinations/results.md#complete-receivers-on-matched-observations)
+
+## DEC-36 — placement-weighted native SCL, 23 November 2026
+
+On two fresh balanced B100/K100 panels at 0.5 dB, DEC-36 missed **51 and 56** copies, versus **124 and 68** for DEC-35 with terminal magnitude, and **125 and 68** for ordinary high-load SCL256. Across the 9,600 transmissions, false copies fell from 61 to 37 and geometry-inclusive time from 1,178.90 to 1,108.20 s. Of the 85 saved copies, 70 came from avoiding a severe cancellation stall on 973030. Removing it leaves 15 saved copies. The two arms differed on 23 of 96 frames, 16 in DEC-36's favor. The complete full-observation soft-weight control missed 59 and 51 copies, so the two cohorts disagree on whether leaving out folds helps. Use `framework.polar_catalogue.run("DEC-36", scenario)`. The historical catalogue and Job 039 scientific inputs retain their verified source hashes. [Report 10](reports/10_polar_decoder_designs.pdf#page=29) · [Complete outcomes and scope](../jobs/041_polar_search/fold_results.md) · [Catalogue](../framework/polar_catalogue.py)
+
+On twelve historical B100 first rounds, ordinary SCL128 made 199 correct first choices and ten false choices. Estimating nuisance power separately on each chip gave 278 correct and one false choice on exactly the same 105 unknown placements per frame. Moving those estimated variances to different coded chips gave 144 correct choices. Simpler full-observation soft weights gave 285/4, so the first-round evidence supports placing the interference power correctly; the benefit of holding out each chip's observations remains a separate comparison. The complete 16-frame feasibility result was smaller, 15→14 misses and 12→6 false, with 9,838→6,032 native calls. A two-path bank union reached its eight-copy bank floor but missed its gate against an ordinary two-width union. [Study 041](../jobs/041_polar_search/README.md) · [Algebra and controls](../jobs/041_polar_search/fold_results.md)
+
+## DEC-37 — rate-based occupied-word repair, 23 November 2026
+
+Restore one fitted copy and compare the likelihood of its particular chip signs with the expected aggregate likelihood of $2^{87}-1$ fair-sign alternatives. Challenge the least-supported fitted word only when those alternatives carry enough weight under the surrogate. The actual polar dual produces an explicit correction to that expectation (Report 9 BJ). On the two independent 128-frame cohorts 971001–971256, DEC-37 reduced misses 139→127 and 135→122. It paid 56 extra SCL4096 queries over 256 frames, saved a copy on 25 frames with no regression, reduced false copies 177→157 and cost 0.74% more end to end. Twelve saved copies were on initially saturated fits. The raw and weakest-restored destinations on the same triggers missed 262 and 266 copies, versus DEC-37's 249. Always paying for the signed challenge missed 241. Use `framework.polar_catalogue.run("DEC-37", scenario)`. [Two complete panels and alternatives](../jobs/041_polar_search/provisional_results.md) · [Receiver](../framework/polar_rate_challenge.py)
+
+## DEC-35 — where to reopen an SCL decision, 23 November 2026
+
+**Two ordinary searches are the strongest tested action on DEC-37's own frames.** Start before the terminal magnitude step. When unfitted slots remain, query the strongest raw placement at SCL4096, refit the candidate bank, then take a second raw search on the updated residual. Avoid an identical repeat if the fit stays fixed. On the same 256 frames this gave 195 misses and 149 false copies, versus 274/177 for the incumbent and 249/157 for DEC-37. The two searches cost 2.26% extra end to end over the incumbent (3,524.26 versus 3,446.23 s), versus 0.74% extra for DEC-37. Relative to the incumbent 53 frames improved and none regressed. The attempted switch between a raw and an occupied second query failed to repeat a benefit over these two ordinary calls. [Paired receiver costs and destination controls](../jobs/041_polar_search/provisional_results.md)
+
+**A bounded scan when slots remain.** Let $h$ be the known load minus the fitted count before terminal completion. For $h>0$, query the first $\min(h+1,4)$ magnitude-ranked placements with ordinary SCL4096 on the fitted residual, then jointly refit all new IDs. On two further 32-frame cohorts (972065–972128), this reduced missed copies from 33→21 and 28→20 against the one-slot magnitude incumbent. Pooled false copies fell 35→31, with 13 improved frames and zero regressions. On the same supplied scenarios, paired decoder time rose 687.74→712.18 s (+3.55%), including complete prefix and terminal stages. This timing excludes creation of the geometry. The same placements at width 512 gave 58 misses and 35 false copies; CRC-valid odd sums of failed SCL leaves gave 52 and 42. The latter missed its false-output gate. Use `framework.polar_catalogue.run("DEC-35", scenario, terminal_policy="scan")`. DEC-36 had separate fresh frames and used the original one-slot finish. [Construction, costs and scope](../jobs/041_polar_search/alternative_results.md) · [Receiver](../framework/polar_terminal_scan.py)
+
+The most repeatable new operation is a second look at an *occupied* placement. After the terminal magnitude query, restore one suspect fitted waveform before running SCL on its own placement. A signed-compatibility rule reduced development misses 191→186 on five of 128 frames. Suppressing just the restoration on those same placements found none of the five new true words. On the disjoint 128-frame balanced K100 panel, the magnitude incumbent and an additional raw search both missed 186 copies and returned 110 false copies. Restoring either the weakest fitted word or the least compatible signed word gave 184 misses and 108 false copies. The signed rule added 7.85 s (0.69%) to the charged incumbent time. Its extra advantage over weakest-word selection failed to repeat. Three preselected cold complete replays matched. The further unused panel remains reserved. [Study 040](../jobs/040_polar_repair/README.md) · [Panel accounting](../jobs/040_polar_repair/bank_results.md)
+
+Delaying pruning across frozen bits, taking two free decisions together, and restarting inside a common-prefix sibling all changed some final lists. On 2,048 previously paid contexts from 16 frames, the paired decision and restart rules each added one distinct true frame/ID over ordinary128. Only the restarted search reached a packet outside the ordinary512 union, with five additional false candidates and 658 extra searches. Neither met its complete-receiver advancement criterion. [Branching study](../jobs/040_polar_repair/branch_design.md)
+
+A second pass learned parity relations from the failed SCL128 list, combined them with the CRC and forced the resulting causal decisions during SCL. On development it saved six complete copies over the CRC-only pass. Fixing the individual bits on which the list agreed saved none. On 64 fresh complete frames, ordinary256, the learned pass and ordinary512 missed 80, 79 and 79 of 6,400 copies. Adding the learned proposal to ordinary4096 saved a true packet outside its returned list on 961002 (73→72 misses, 41→40 false). Both comparisons needed gains on two different frames. Keep this as a verified discovery mechanism with a failed performance gate. [Fresh experiment](../jobs/040_polar_repair/README.md#fresh-complete-receiver) · [Which equations mattered](../jobs/040_polar_repair/guide_hull_attribution_results.md)
 
 ## DEC-35 paper evaluation and retry research — 23 November 2026
 
@@ -22,12 +80,225 @@ The [tractability log](logs/POLAR_TRACTABILITY_LOG.md) records exploratory reaso
 
 A direction-aware retry score recovered two extra true words in eight-query batches on archived states. In a prospective complete comparison it only changed query order: across seven reordered blocks every pattern saw the same fitted residual, giving identical final banks on all 32 frames (48/3,200 misses and 37 false copies per arm). Two sufficient bounds for reusing a previously empty SCL list certified zero of 414 changed inputs. Stop these implementations. The confirmed final search changes the set of queried candidates and has a separate complete-receiver result. [Directional retry trial](../jobs/039_polar_paper/retry_results.md) · [Empty-list bounds](../jobs/039_polar_paper/retry_stability.md)
 
+## B100 energy balancing — 23 November 2026
+
+On 64 fresh K100 frames at .5 dB, flat→balanced chip energies changed missed copies from 292→226 for native SIC, 163→120 for ungated rollback and 86→91 for count-growth DEC-35 (6,400 transmitted copies per arm). The bootstrap 95% interval for flat minus balanced DEC-35 count-PUPE is −0.313 to +0.141 percentage points. A single frame contributed 57 of the 66 net native recoveries. The earlier low-B balancing gains do not carry through to the final receiver at this operating point. Treat balancing as an encoder control. The 64-frame result measures one energy and leaves small mapping effects unresolved. [Three receiver comparisons](../results/polar_dec35_exploration_2026-11-11/paper_position/energy_balance_64/main/summary.json)
+
+On constant-amplitude packets the complete receiver improves over native SIC by 206 copies (4.56%→1.34% PUPE), with 79→65 false copies, 54 frames improved and ten tied. On the paired balanced packets it saves 135 copies (3.53%→1.42%). The flat result gives the cleanest route to the published K100 single-power comparison. The next competitive measurement is required energy at 5% PUPE with complete-message list scoring, equal native-kernel optimization and charged cost. The encoder derivation and low-B readback are in Report 8 and the experiment bank. [Report 8](reports/08_polar_energy_geometry.pdf) · [Experimental record](EXPERIMENT_BANK.md#does-fixed-support-energy-balancing-help-the-complete-b100-receiver--23-november-2026)
+
+## DEC-35 — contribution and comparison, 23 November 2026
+
+The research has resumed. Job 037 is queued according to the operator. The working catalogue reference is the original balanced count-growth DEC-35. Its strongest matched B100/K100 comparison is 545→258 missed copies and 140→125 false outputs against the completed rollback action on 128 fresh frames. Forty-one frames improve, 87 tie, and removing the best frame leaves 224 saved copies. The much narrower count-growth extension accounts for 12 net recoveries on two frames. The complete count-growth receiver takes 1108.339 s including geometry and additional search. The readback separates matched actions, intervals for the native output, stage timings and comparisons on dependent frames. [Frame-level evidence](../results/polar_dec35_exploration_2026-11-11/paper_position/receiver_evidence.json)
+
+A possible paper contribution is the coupling of complete-word discovery to an affordable count fit that lets previously found words enter, leave or exchange places in the cancellation. Newly discovered words can change which other messages ordinary SCL retains. Historical shortlisting, fixed native anchors and reversible fitting changed together in the first comparison. A retrospective control restricts the count refit to additions starting from the same rollback. Restoring decrement and exchange moves reduces misses 302→258 and false copies 154→125. Twenty-eight frames improve, one loses a copy. The altered trajectories use 1105 additional continuation SCL calls. [Ablation audit](../results/polar_dec35_exploration_2026-11-11/paper_position/add_only/audit.json) The nearest direct paper benchmark is required energy at 5% PUPE in the Gaussian MAC. The published comparison needs a single-power, constant-amplitude control at K100, full-message list scoring, frame-level uncertainty and charged cost. The original balanced encoder remains the primary internal comparison. [Literature, transfer algebra and evidence](EXPERIMENT_BANK.md#dec-35-application-boundary-and-prior-work--23-november-2026)
+
+The six-frame paper-scale pilot now separates the mapping and receiver. On the constant-amplitude single-power mapping at .5 dB, native SIC misses 36/600 (6%) and DEC-35 misses 16/600 (2.67%), with eight and six false outputs. Five frames improve and one ties. On the paired balanced mapping the result is 23→15 misses. At 0 dB both receivers exceed 75% misses under both mappings, and at 1 dB all four arms are below 2.5%. These are six independent frames reused across SNR and mapping. No interpolated crossing follows. The published K100 marker reads approximately .4 dB for 5% PUPE. The next competitive test needs fresh independent frames around the 5% crossing and an equally optimized SIC comparator. [Pilot outcomes](../results/polar_dec35_exploration_2026-11-11/paper_position/benchmark_pilot/main/summary.json) · [Published figure readback](../results/polar_dec35_exploration_2026-11-11/paper_position/published_threshold.json)
+
+## DEC-35 checkpoint — 18 November 2026
+
+**18 November pause.** The verified catalogue receiver is DEC-35 with strict count growth. On the fresh 128-frame B100/K100 comparison it misses 258 of 12,800 transmitted copies, versus 270 for the preceding DEC-35 and 785–828 for the local native SIC receiver. These are matched observations at .5 dB. Published energy-at-target performance remains a separate comparison.
+
+**Restart with the prepared Job 037 terminal comparison.** At a fitted count of 99, try one SCL4096 query before the final count readout. On 128 reused development frames the original magnitude selector saves 23 copies and the folded-likelihood selector saves 25, each on a separate frame. Both reduce false copies from 106 to 89. Nine of the 49 eligible fitted states contain a false copy. Both selectors passed independent development review. The PBS job covers the untouched seeds 7501–7628, including every ineligible frame, and charges the full common receiver to each policy. The 6.51 MB transfer bundle passed a clean extraction and a full replay on archived frame 7166. Submission and the independent outcome audit are pending. Review the fresh results and independent audit before adding a terminal option to DEC-35. [Job 037](../jobs/037_polar_tractable/README.md#fresh-b100-terminal-confirmation) · [Frozen comparison](../results/polar_dec35_exploration_2026-11-11/algebra/folded_terminal/confirmation/design.json)
+
+Two other findings give a starting point after confirmation. On the archived fresh count-growth schedule, seven of twelve newly retained words require the updated physical residual under the two tested variance choices. Their true SCL paths were already lost before CRC with the frozen residual. At this checkpoint the deferred CRC readout had saved 10.87% in the matched query kernel on four archived frames. In the subsequent 23 November complete-receiver trial, geometry-inclusive time fell 150.880→144.977 s across 16 fresh frames, with identical count actions, 15 misses and 12 false copies in both arms. Fifteen frames were faster. [Complete receiver verification](../results/polar_dec35_exploration_2026-11-11/algebra/serial_next/receiver/stored_review.json) The broader goal and the original encoder/source contract are retained. [Conditional pruning traces](../results/polar_dec35_exploration_2026-11-11/count_growth/feedback_attribution/pruning/fresh/summary.json) · [Native kernel verification](../results/polar_dec35_exploration_2026-11-11/algebra/serial_next/stored_review.json)
+
+The first new complete-receiver result is a computation saving. Established rate-zero polar subtree collapse first passed finite examples and 630 saved queries, then a separately frozen 16-frame fresh comparison on 6701–6716. Changing only native SCL128 reduces geometry-inclusive full time 181.112→138.426 s (23.57%), with identical ordered candidate lists, banks, counts and stops. Both arms have 74/1600 misses and 19 false copies; exact query reuse and terminal support completion are enabled in both. All source/input, native-replay and metric checks pass. The registry exposes this measured combination as `run("DEC-35", scenario, memoize=True, complete_support=True, native_rate_zero=True)`; the original default is unchanged. This uses established algebra and is not a comparison against an optimized published SCL implementation.
+
+The accuracy branches remain separate. A persistent lower-count constraint keeps original K, observations and full factorials, but its frozen 64-frame development test finds no new retained true ID and leaves 139 misses unchanged; its independent trace audit verifies all 3780 branch contexts, 365 fits and 432 selected SCL replays. Extra terminal queries help on these reused contexts, so their cause must be distinguished from retaining an older hypothesis. The specified two-move escape and source-covariance correction also fail their opportunity gates. An exact one-interferer coordinate marginal changes none of the 1938 ordered SCL128 candidate lists, despite its extra computation; the independent physical/context audit passes. These are scoped failures, not closure of count branching or interference modeling.
+
+Conditional legal-tail decoding has a real but limited capability: on 270 supplied-target contexts, its exact dimension-15 CRC/polar suffix search recovers six omitted IDs across three frames, two absent from SCL512's union. SCL4096 finds all six and 53 more, at 56.846 s against the tail's 52.527 s. Its frozen conditional gate passes, but this cost/capability balance does not yet justify a receiver. A subsequent exact parent-bound calculation can skip only 125 of 34,560 transforms (0.362%), failing its separately frozen 50% compression gate. The tested bound and tail integration stop here. Independently uniting two shorter terminal query branches also cannot yield an ID outside the union of their longer controls; this containment proof rejects that proposed discovery gate before consuming fresh frames.
+
+Repetition-node compression adds a second verified cost improvement. After saving 9.18% on the frozen query-kernel panel, it passes a separate fresh 16-frame complete-receiver comparison on 6901–6916: 131.730→125.664 s including geometry, a further 4.60% beyond native rate-zero, faster on all sixteen frames. Both arms have 19/1600 misses and 13 false copies, with identical receiver semantics and all 8829 native query pairs verified. Independent stored-result checks and 77 post-integration tests pass. Use `run("DEC-35", scenario, memoize=True, complete_support=True, native_repetition=True)` for this option; it includes rate-zero compression, so select it instead of `native_rate_zero=True`. Seventeen finite synthetic ordering counterexamples, including two first-candidate changes near floating ties, rule out universal floating equivalence despite agreement on both measured panels.
+
+Two further accuracy constructions fail their frozen gates, with independent audits complete. Exterior magnitudes give an exact normalized nuisance-pattern law under a correct full-bank count hypothesis, including zero counts. Their use in scalar SCL metrics changes nine candidate lists but adds only one false bank ID: misses stay 26, versus 25 for SCL512. In 22 valid distinct target contexts, the true companion is ranked first in fifteen with median probability .9971, yet both SCL128 metrics retain the same five targets. Useful pattern information therefore does not by itself establish useful decoding. Immediate current-residual reranking at the unchanged query budget gives 139→136 misses, but combines twelve recoveries on 6506 with nine losses on 6624; all other 62 frames tie. Its thirteen exclusive discoveries occur on only one frame, and the declared concentration gates fail. Neither construction triggers a fresh receiver phase.
+
+Extending repetition/rate-zero compression to rollback512 and continuation128 gives another independently audited complete-receiver cost improvement. Explicit constructor parameters preserve the default path and archived source versions. All 7164 saved query pairs agree across three rounds, with 38.20% kernel savings; a separate fresh 16-frame comparison on 7001–7016 then reduces geometry-inclusive time 123.483→106.815 s (13.50%) relative to native-only repetition, faster on every frame. Both arms have 92/1600 misses and twelve false copies. All native, rollback and continuation input/list replays and full count semantics agree. Use `run("DEC-35", scenario, memoize=True, complete_support=True, all_stage_repetition=True)`; select this instead of either native-only flag. All 77 focused integration tests pass. The separate finite list512 study retains eighteen ordering counterexamples, including three first-candidate changes; universal floating equivalence is not claimed. Percentages from different panels are not compounded.
+
+One conditional fourth fixed-queue sweep now has a fresh complete-receiver improvement, independently audited. After its 96-frame reused development gate (232→177 misses, unchanged 76 false copies), all 128 previously unused frames 7101–7228 complete. Native repetition with the original three sweeps has 343/12,800 misses; adding one fourth sweep after actual third-sweep count moves gives 290, with 107→110 false copies. Gains of 2/23/14/14 occur on four frames, 124 tie and none regresses; removing the largest gain leaves thirty. All 53 new true IDs are retained. The 420 extra SCL calls add 7.042 s to the accelerated complete receiver: 1008.920→1015.962 s including geometry, a 0.698% overhead. The original unaccelerated three-sweep reference takes 1393.681 s with the same 343 misses, so the tested combined receiver is 27.10% cheaper while recovering 53 more copies. All three arms enable exact query reuse and terminal support completion; the original reference is therefore distinct from the registered no-option default. These are measured same-panel costs, not compounded savings from earlier panels.
+
+All capability, reinvestment and separate acceleration-attribution gates pass. The original initialization and first three sweeps agree, including cache and complete count-fit metadata. Independent verification regenerates all 128 physical frames and checks 60,900 continuation contexts, 1022 fits/828 moves and 384 completions; it replays every fourth query and fixed baseline samples. Native/rollback replay is restricted to the two declared endpoint frames, so no unrecorded native-list claim is made for the other 126. The 196.185 s audit is concurrent diagnostic work. Final banks attain their 343/290 count-miss floors. There are 84 repeated-pattern copies and no repeated-message copies in this IID panel; finite repeated-message tests remain separate. Use `run("DEC-35", scenario, memoize=True, complete_support=True, native_repetition=True, progress_extra_sweep=True)` for this verified combination. Sixteen focused registry/continuation tests pass; the default and the separately tested all-stage acceleration profile remain unchanged. No fifth block follows automatically. A separate finite count-growth argument bounds further started blocks by `K-c4+1`, including a final non-growing block, if each preceding block increases the cancellation count. Exhaustive tiny checks pass, but physical counterexamples show that growth can worsen count-PUPE and count-neutral corrections can help. Its separately frozen development comparison is described below; the stopping proof itself is not a receiver result.
+
+Two cheap candidate calculations close additional scoped branches. Existing dynamic-CRC completion retains none of the 275 omitted target payloads at its final CRC-only node: they were already pruned. A min-plus prefix score has an exact relaxed-minimum-energy interpretation and verified finite help/hurt examples, but on all 270 saved contexts it finds only one additional target, already in SCL512's union. Its cheaper kernel does not pass the repeated-discovery gate. Neither result closes early code conditioning or other prefix approximations.
+
+Exact conditioning of the actual constant output coordinate has passed both its independent finite algebra audit and implementation preflight, including original-metric restoration and a counterexample to finite-beam dominance. Entry AS already applies this support restriction inside its joint/conditional prefix calculations; the new fixed question is whether a cheaper binary specialization has a useful ordinary-query role. Its declared census on all 2048 paid continuation contexts of the old 7001–7016 panel fails the repeated-discovery gate: one new true ID on one frame, also found by SCL512. Hard conditioning costs 14.989 s versus repetition128’s 14.986 s; erasure adds no true ID, wider512 adds nine at 69.086 s. The independent stored audit passes, with no new physical regeneration or SCL replay. This specified binary specialization stops without a fresh receiver.
+
+Exact rate-one boundary selection has a verified finite subset-heap construction and both helpful and harmful CRC-survival examples, but its fixed nineteen-node query policy now fails: all 2048 ordered valid-message lists equal repetition128, with no new complete ID. Its paid union costs 32.949 s versus wider512’s 70.478 s; the independent stored audit passes.
+
+A distinct nonlocal parity-conditioned prefix sum passes finite verification: one parity state preserves a relation that coordinate-wise masks discard, with the static eight-coordinate check 399 independently verified. The nonlocal parity operation also fails its fixed test after finite/source preflight: all 2048 ordered valid-message lists equal ordinary128, with no new true ID. Its paid union costs 90.233 s; wider4096 adds 36 true IDs at 430.045 s. The independent stored audit and all 2048 observer replays pass. The guide is nonflat and changes same-pool selection on 428/1325/0 queries at cuts 252/319/383, yet yields no new final ID. This is not a true-prefix survival trace or a complete ordinary-beam comparison. Neither construction has a complete receiver gain.
+
+Strict count-growth continuation passes its frozen development gate on all 128 reused frames, starting from the original saved initialization: misses fall 290→214 and false outputs 110→106. Gains of 1/10/30/35 occur on four frames, 124 tie and none regresses; removing the best leaves 41 saved copies. All 76 new true IDs are retained. The fifteen later blocks add 1575 logical queries, comprising 1214 actual calls and 361 exact cache hits. Newly measured continuation/completion time rises 216.591→233.557 s (+16.967 s); historical initialization and geometry remain separate, so this is not a fresh complete-runtime result. All original first-four metadata and integer bounds agree. Independent outcome verification passes all 128 recorded histories and regenerates six predeclared physical frames, including every extended trajectory; all 1575 post-fourth query occurrences are replayed. The other 122 physical histories inherit the earlier all128 audit through full metadata/action identity. The 31.754 s audit is separate. The separately frozen 7301–7428 panel supplies the complete receiver result below. Thirty-nine provider/driver tests and 59 independent preflight tests pass, with old source bytes preserved.
+
+On the same 7101–7228 frames the local balanced native SIC stage misses between 725 and 763 copies. These are sharp bounds from its stored CRC-valid union and accepted list size. Progressive rollback misses 516, conditional-fourth DEC-35 misses 290, and the count-growth development action misses 214. The growth action therefore saves at least 511 copies against native; at least 106 frames improve and none can regress within the bounds. The published Gaussian-MAC ODMA comparison reports required energy at a 5% target. This experiment measures local receivers on identical observations at .5 dB. The separate fresh count-growth run restarted in full after an interruption. The ten repeated records contribute no extra observations.
+
+On 128 fresh B100/K100 frames the complete count-growth receiver misses **258/12,800 (2.016%)** against **270 (2.109%)** for the conditional-fourth reference. Both return 125 false copies and attain their bank miss floors. Later sweeps are triggered on four frames. Two improve (6→3 and 12→3), two triggering frames tie, and all 124 other frames tie. Three copies remain saved after removing the best frame. Nine added blocks make 945 additional logical queries, including 615 actual SCL calls. Complete geometry-inclusive time is 1107.542→1108.339 s; continuation alone rises 233.168→239.268 s. Run-to-run variation in the common stages offsets much of the extra continuation time. The independent audit passes on all 128 physical inputs, 41,265 queries, 851 fits and 256 completions, replaying all 945 additional query occurrences and the two declared native/rollback endpoints. On this same panel, native SIC misses 785–828 and progressive rollback misses 545. Count growth recovers at least 527 more copies than native across at least 107 improved frames. The registered call is `run("DEC-35", scenario, memoize=True, complete_support=True, native_repetition=True, progress_extra_sweep=True, count_growth=True)`. All 31 focused tests pass.
+
+Minimum-resource group-count inference passes 72 exact finite cases and all twelve prior-only moment-error strata (192 count vectors). Its largest prefix conditional-Gaussian KL is .6434 nat, but full-observation errors reach mean 32.66 nats. This justifies considering only the declared prefix surrogate; physical Gaussianization, calibrated probabilities and useful allocation remain unvalidated. Independent stored verification of all 192 cases and direct moment checks on twelve declared vectors pass. The same geometry audit verifies an exact prefix compression: all 32,768 patterns use at most 24 initial code coordinates, whose nonconstant characters are independent under the uniform payload source. Unknown-pattern mixing still couples observations. A separately frozen finite calculation now verifies strong fixed-variance, cumulative Gaussian and positive compound count laws: 360 count-DP cases and twelve zero-input target checks pass. The compound factor recurrence costs O(J*h²) without collision truncation. A final NumPy-integer serialization failure was preserved and corrected without changing the model or tests; the unchanged rerun passes. That finite phase used zero observations. The subsequent noisy comparison appears below.
+
+The exact signed-prefix reference gives a population-level limit on prefix-only discovery. On four original geometries, a queue of 105 out of 8192 patterns can capture at most 25.0–27.3% of transmitted copies in expectation using the minimum-resource prefix alone. Enlarging it to the longest common contiguous prefix with independent nonconstant chips raises those upper bounds to 34.3–36.3%. This rules out the 50% target on those geometries at any remaining load, even with perfect inference.
+
+On 128 controlled observations with one or two correctly uncancelled messages, the exact prefix queue included **24 of 192 transmitted copies**. The existing full-resource magnitude queue included all 192. The fixed-variance group-count model already reached mean posterior KL of .00965–.02937 nats across the eight strata. Neither cumulative model passed its declared improvement gate. This closes the standalone prefix allocation tested here. The separate one-slot terminal experiment uses all resource magnitudes. [Controlled results](../results/polar_dec35_exploration_2026-11-11/algebra/minimum_groups/exact_prefix/run/noisy.json) · [Physical and numerical audit](../results/polar_dec35_exploration_2026-11-11/algebra/minimum_groups/exact_prefix/run/audit.json)
+
+For a supplied multiset of unresolved patterns, the exact full-magnitude likelihood admits a small parity-state calculation on every tested draw at loads 2, 4, 8 and 12, and 63/64 at load 20. All 64 load-100 draws fail the declared cost screen. A forced same-pattern pair has relative-sign rank 87 and 425 checks. This geometry-only diagnostic leaves the unknown-pattern proposal and payload reconstruction open. [Geometry results](../results/polar_dec35_exploration_2026-11-11/algebra/folded_terminal/overlap_geometry.json)
+
+## Completed DEC-35 continuation: verified computation and count-decision improvements
+
+The user has resumed goal mode to develop the positive large-B path further. The unchanged raw128/count-feedback receiver is now registered as **DEC-35** in `framework.polar_decoders`; its sparse partial-count output remains explicit. DEC-14 keeps a beam of multiuser multisets over an explicit alphabet and reads posterior count tails within that beam. DEC-35 instead discovers complete words procedurally with SCL and updates a single reversible cancellation-count state. It has no full-alphabet construction or retained-beam posterior claim. Both address the same physical/source model and count loss, with different approximations and computational roles; their existing small/large-B results are not a matched empirical comparison.
+
+The separately frozen follow-up passes both extension gates on 32 untouched frame-zero seeds 6601–6632. Exact byte-identical query reuse preserves every logical query, bank, count move, action and stopping decision: 4830 logical queries require 3780 SCL calls, with 1050 hits across 12 frames and 1.41 MB maximum cache storage. Continuation time falls 64.087→50.665 s (20.9%); geometry-inclusive receiver time falls 382.596→369.174 s (3.5%). Its 66 missed copies and six false outputs remain identical. Terminal bank-support completion then saves three copies across three frames, giving 63/3200 misses at 369.310 s, but raises false copies 6→26 by filling 23 previously unused output slots. This is pointwise nonworsening count-PUPE, not false-output dominance, new discovery or calibrated posterior inference. Existing multiplicities are preserved; missing repeats of already-output words are not repaired.
+
+The fresh rollback control misses 106 copies, versus 66 for unchanged DEC-35: seven improved frames, one regression and 24 ties. One stall, 6624, supplies 32 of 40 gains; the other 31 frames contribute eight. That frame reaches the declared sweep cap with new IDs. The panel corroborates the earlier bounded direction without pooling the old observations, changing a budget or claiming uniform superiority. The [declaration](../results/polar_count_feedback_2026-11-11/design.json), [complete outcome](../results/polar_count_feedback_2026-11-11/main/summary.json) and [independent audit](../results/polar_count_feedback_2026-11-11/audit/outcomes.json) preserve both decisions and all costs. The audit verifies every frame and logical query, 1050 full-byte cache hits, every count refit and completion, 116 selected SCL replays and two endpoint baseline replays; all 75 targeted tests pass.
+
+The default registered call remains the original confirmed receiver. `run("DEC-35", scenario, memoize=True)` enables the verified computation saving; optional `complete_support=True` selects the separately measured terminal tradeoff. At this phase's close, the next discovery question was to preserve one contested count assignment across multiple queries and constrained refits, then reconcile all candidates without that constraint. An established exact rate-zero polar simplification was also selected as a cost lead. Their subsequent scoped negative and positive results, respectively, appear in the active exploration above and Reports 9/10. Prior negative gates and the small-alphabet workstream remain unchanged.
+
+That phase's concrete-improvement criterion was met. Final report builds and visual checks pass; the [verification record](../results/polar_count_feedback_2026-11-11/pdf_build/verification.json) binds the results, audit, tests, unchanged receiver sources and synchronized PDFs. It completed the bounded phase; the broader exploration is summarized at the checkpoint above.
+
+## Overarching large-B investigation: independently confirmed receiver improvement
+
+The investigation now has a bounded positive complete-receiver result under the **unchanged original balanced encoder**. On 32 untouched B100/K100 frames (3200 transmitted copies, .5 dB), the fixed raw128 continuation with the all-bank CountBank refit reduces misses from **115 to 79** relative to progressive ungated rollback. Its equal-query legacy-readout control misses 109. Both prospectively frozen overall and readout-feedback attribution gates pass, and independent source, physical, scheduling, count, metric and cost audits reconcile the complete panel.
+
+| Receiver | Missed copies / 3200 | Count-PUPE | Total seconds including geometry |
+|---|---:|---:|---:|
+| Progressive ungated rollback | 115 | 3.59375% | 281.860 |
+| Same-query legacy readout-feedback control | 109 | 3.40625% | 342.368 |
+| Fixed raw128 with CountBank | **79** | **2.46875%** | **343.027** |
+
+This is 31.3% fewer missed copies for 21.7% more time than rollback, at essentially the legacy control's measured cost. The receiver keeps ordinary SCL128 proposals and the original code; it retains every discovered complete ID, represents undiscovered users through an explicit IID outside-source count category, and revises all cancellation counts through the common physical objective. The exact source coefficient and outside moments are distinct from its isotropic Gaussian outside approximation and local count-mode readout. Normalized full-posterior inference is not claimed. The executable entry point is `framework.polar_count_cavity.run(scenario, mode="raw128")`.
+
+**Scope and concentration matter.** Eight frames improve over rollback, two regress and 22 tie. Frame 6506 supplies 31 of the 36 recovered copies; the other 31 frames contribute five net gains. The attribution advantage is concentrated in that stall: outside it, primary misses one more copy than the legacy control. Initial-bank refitting alone worsens 115→117 misses; three of the final 79 misses are in the bank. The result supports this complete readout-feedback pipeline, especially on deep stalls, without identifying the Gaussian term alone as its cause, proving posterior calibration or establishing an optimal count-PUPE decision. It is one operating point, with finite three-sweep budgets and partial count outputs; code/source families and other large-B regimes remain open.
+
+The stall has a checked structural explanation. Both arms first discover the same true ID at query 18 from the same count state. The new receiver retains it and updates cancellation; the legacy readout excludes it from its ten-word list. On this frame, fixed native anchors and two reserved weak-word slots limit the legacy policy to 15 existing plus eight additional distinct true IDs: a 23-match ceiling that it reaches. The new receiver reaches 54 matches, comprising 22 more true IDs in its final bank and nine avoided legacy readout losses. This links affordable all-bank retention to further discovery, rather than crediting a candidate list alone.
+
+The primary was selected after earlier control results, then held unchanged for seeds 6501–6532. Those prior panels are not pooled into confirmation. Artifacts are in `results/polar_continued_largeB_2026-11-11/raw_confirmation/`, with independent verification in `raw_confirmation_audit/`; the experiment bank owns reproduction and costs. All 62 targeted implementation/algebra tests pass. Reports 9 BD/BG and Report 10 retain the mathematical derivation, failed alternatives, control provenance and bounded receiver claim. Their final PDFs pass build and visual checks, recorded with artifact hashes in the [final verification](../results/polar_continued_largeB_2026-11-11/pdf_build/verification_raw_confirmation.json). This completes the overarching investigation's requested positive-result branch; the small-alphabet final experiments and paper remain separate.
+
+The user has clarified that a bounded negative phase is a stopping point for that construction, not for the overall research goal. Continue across genuinely distinct algebraically justified directions until a repeatable positive large-B capability can be advanced toward a complete tractable receiver, or a broader evidence-backed assessment finds no credible next direction. Much higher cost than current receivers is acceptable for an informative prototype; competitive runtime is a later gate. Keep explicit construction, repeated-context and complete-message costs, and distinguish conditional capability from observation-driven count-PUPE performance.
+
+The original balanced encoder and IID known-K/noise contract remain the reference. The failed projection additive score/width64 join stays parked. Four further prospective constructions failed capability gates: exact root conditioning with separate right-list budgets, locally constrained raw-coordinate guessing, supercode pattern evidence, and a one-pass combination of exact individual projection extrinsics. Report 9 BF records their operations and information losses; the experiment bank owns costs and reproduction. Those failures did not close the overarching goal; the independently confirmed receiver above came from continuing the investigation. The small-alphabet final experiments/paper remain separate, and the existing report structure/style is retained.
+
+On 32 paired supplied-pattern targets across four fresh K100 frames, conditional reconstruction gives 7 mixed and 32 isolated hits versus SCL512's 9 and 32. It fixes the earlier isolated information loss but supplies no mixed target absent from SCL512. Local syndrome enumeration gives 0 mixed/14 isolated hits, versus 0/7 for its zero-check guessing control and 6/32 for SCL128. On the same four frames, all-pattern supercode ranking followed by 105 ordinary queries matches 67/400 true copies in one pass, versus 69 for independent-bit evidence and 67 for absolute-residual ranking; each arm outputs one false copy. This is not a completed receiver, and reusing these frames across constructions is not independent population evidence. Artifacts are under `results/polar_continued_largeB_2026-11-11/`.
+
+A separate fresh panel5801–5804 checks exact leave-one-pair projected-code messages before one averaged update and original SCL128 reconstruction. Standalone feedback finds2/32 mixed and31/32 isolated targets; its union with ordinary128 gives4/32 and32/32, versus7/32 mixed for SCL512 and12/32 for SCL4096. No new target comes from feedback. Individual supercode messages and exclusion of the output’s own observation are verified exactly on finite examples; combining dependent messages remains approximate. This one-pass allocation is parked, not the whole projection family.
+
+The complete full-pattern test now provides a real but insufficient gain: across four fresh frames5701–5704, misses fall6→5 and false outputs2→0, at42.122→892.976 seconds including geometry. All66322 continuation queries,70 count refits, metrics and sources pass independent audit. The frozen two-new-ID/two-miss improvement gate fails with sufficient opportunity, so its reserved validation is not triggered. The final bank miss floor equals all five remaining misses. This closes the full-scan allocation, not the overarching goal. Report9 BG owns the exact pointwise IID outside-source category and its Gaussian/local-mode approximation; `full_pattern_design.json` retains the prospective declaration.
+
+The one new true ID appears at the fifth query, restoring an already occupied pattern; an accepted false word is then replaced with a large physical-score improvement. Exhaustive pattern coverage was not needed for that witness. The old readout given the paid final bank also attains the same 97 matches in that frame, but emits three false copies versus zero for the new count action. Thus restoration supplies observed discovery, while unrestricted count replacement supplies observed false-output cleanup; its necessity for the count-miss gain is not established.
+
+The separately frozen current-ID cavity comparison passes development but fails fresh validation. On eight development frames 6101–6108, misses fall 18→15 versus 16 for both ordinary extra-query controls, at 74.659→92.817 seconds including geometry. Three new true IDs are retained across two frames. On the eight reserved frames 6201–6208, misses fall 7→6, tying both raw controls; only one new true ID is retained. Costs are 85.456→100.762 seconds, versus 100.743 for the stronger raw control. Both panels pass independent source, physical, scheduling, count and cost audits. Development and validation are not pooled to repair the failed gate. Existing weak-copy rollback, restored top-24 and random-slot work remain the nearest precedents; this is not a new cavity family or a validated advantage over ordinary extra queries.
+
+The saved traces explain the boundary: current-ID queries reach false cancellations whose patterns the raw rankings omit, while the fixed 105-query allocation can miss an undecoded pattern found by the raw controls. Each restoration witness has one fitted copy on its pattern, so these data distinguish scheduling, not one-copy versus whole-pattern restoration. A common count refit also drops one correct development output; its partial cancellation action is not an optimal final known-K count decision. The tested policies remain parked, with their concrete complementary discoveries retained as evidence; the later positive result does not reverse their failed gates.
+
+The changed-encoder replication is also complete. The existing eight length-64 polar sections joined by CRC16, with unchanged 128-bit factor rounding and 128 legal samples, recover 23/64 supplied-pattern targets in four fresh frames; paired original SCL128/512/4096 recover 12/18/23. The nominal rounded-law expected inclusion is 25.451, but the required observed gain of at least two over SCL4096 fails. Eighteen changed-code targets are absent from every ordinary list, across all four frames; their different transmitted waveforms prevent combining these discoveries with an original-code receiver's bank. Conditional cost including geometry/setup is 134.996 versus 17.631 seconds for SCL4096. Independent finite and full-panel audits pass, including all 8192 samples and five exact integer-normalizer/sampler replays. `section_design.json` preserves the prospective gate. No resampling, encoder adoption or full receiver is triggered.
+
+The earlier 4/8 versus 1/8 section-code result retains its historical cost-gate failure. The new phase removes that cost restriction under the user's revised instruction, then fails its own observed-capability requirement. This closes the fixed 128-sample allocation as a standalone discovery lead, not every use of its tractable weighted interface. The original-encoder cavity/raw discoveries also remain complementary in saved traces. Any follow-on must explain how to preserve that information, charge both kinds of work and pass fresh complete-receiver controls; the already-paid banks are diagnostic evidence, not a new population test.
+
+The independent-branch receiver also completes its fresh development test and fails its specificity gate. It preserves separate current-ID cavity and raw128 trajectories, then refits their full candidate union once from common rollback; branch probabilities are not multiplied and duplicate discoveries are not extra users. On 16 fresh frames it misses 40/1600 copies, versus rollback's 82 and 41 for both raw128 and the same-maximum-budget raw210 control. Only one retained ID is absent from raw210, on one frame. That witness compares a failed raw query with a successful restored query at the same pattern, state and variance, but does not pass the required two-ID/two-frame gate. Of the 42 gains over rollback, 35 come from one stalled frame and are also obtained by raw queries. Independent audits pass. The reserved 6401–6416 panel is not triggered, and the old allocation gates remain failed.
+
+The simpler unchanged raw128+CountBank control supplied the lead for the successful confirmation above. Across its three selection panels (32 distinct frames), it missed63 copies versus rollback's107; removing the largest35-copy improvement left nine net gains. This remains post-outcome development evidence. `raw_confirmation_design.json` then fixed the32 untouched confirmation frames and separate overall/attribution gates before their observations. The equal-query legacy trajectory preserves old native anchors, two weak copies, the ten-candidate restriction and actual discovery provenance. Its result isolates a complete readout-feedback policy comparison, not one formula in that policy. No small-alphabet work or parameter sweep was introduced.
+
+## Coordinate-derivative investigation: affordable weighting, failed discovery
+
+The resumed large-B phase independently verifies the projection lead and tests one bounded construction on fresh data. All 36 second-coordinate derivatives of the actual b87/CRC16/Nc512 code have dimension at most 16 and jointly retain all 87 payload dimensions. Third derivatives retain only 59. Exact Walsh scoring makes these small images computationally accessible; this is stronger than a rank observation, but does not establish noisy recovery. Report 9 BE owns the derivation and observation model. Artifacts and prospective declarations are under `results/polar_projection_2026-11-11/`.
+
+The frozen prototype combines two affordable first derivatives with 21 second derivatives, retaining shared payload constraints in a width-64 beam and reranking complete legal messages on the original channel. The 23-leaf bank spans all 87 dimensions. Ancestor-redundant observations are excluded; remaining overlapping scores are explicitly an uncalibrated discovery surrogate. Every payload is initially available, without an inherited candidate bank. No encoder change is made.
+
+**The capability gate fails before receiver integration.** On the first 16 source slots in each of four fresh K100 frames, supplied-pattern queries recover **0/64** target messages versus **13/64 SCL128 and 18/64 SCL512**. With exactly the same physical noise but all nuisance removed, recovery remains **0/64**, versus **63/64** for both SCL controls. Query computation is affordable: 1.445 seconds for all 128 projection queries versus 1.646/4.319 seconds for SCL128/512, plus .067 seconds reusable projection setup and 4.121 seconds common geometry. Thus the failed mechanism is not explained only by ODMA interference or table cost.
+
+The exact isolated parity channel explains why small codes need not be useful codes: a selected second-derivative observation carries at most about .951–.957 bits by numerical evaluation of a channel-information upper bound. That bound concerns one projected observation, not their dependent joint use. First-order axis8 still places truth in its isolated top8 list in64/64 cases. This local capability is lost in reconstruction: true prefixes disappear by payload rank44 in every mixed query and by rank60 in every isolated query. Independent scoring finds an explicit legal candidate preferred by the surrogate but rejected against truth by the original likelihood in122/128 queries. In the other six isolated queries truth also beats every retained composite score, demonstrating pruning loss separately. These are64 paired conditional targets in four frames, not128 independent population samples or a count-PUPE result.
+
+**Research decision:** retain the checked projection/channel/Walsh/reconstruction operations; park this projection bank, additive surrogate and fixed join policy without a beam, ordering or weighting sweep. Exact noisy joint use of projections, alternative dependence-aware aggregation, and direct use of original observations with projected constraints remain open, but none is selected or validated here. Unknown-pattern discovery, repeated-pattern association and multiplicity-aware output remain requirements for a complete receiver. The small-alphabet final experiments and paper remain the user's separate workstream; earlier recommendations below to finish that paper are historical and superseded for this investigation.
+
+## Remaining-question investigation: scoped negative outcome, 11 November
+
+The user-authorized follow-up is complete for its declared constructions. **No strong matched-cost large-B receiver direction passed.** The fixed-encoder tests retain the IID, known-K/noise count-PUPE contract; the one changed-code diagnostic is explicitly separate and is not adopted. All prospective designs, scripts, outcomes and independent audits are under `results/polar_remaining_questions_2026-11-11/`; the experiment bank owns details.
+
+- **Representative opportunity:** the older256-frame rollback bank has757 misses,743 absent from its candidate bank, with only72 misses on repeated patterns. In16 fresh frames, supplied patterns reduce native127 misses to51, but one stall supplies65 of the76 net gain. Ordinary nonzero-error frames improve57→46; isolated SCL128 still misses19/127 queried native failures. This supports a mixed-pattern discovery/interference problem, not a population claim from a selected cascade or an encoder impossibility.
+- **Non-SCL feedback gate failed:** four fresh oracle-pattern frames give0/400 complete coupled-BP recoveries versus1/400 static BP and381/400 supplied-pattern SCL128 SIC. Independent physical graph and replay checks find zero correct coupled hard payloads even before acceptance. Park this native-graph cold-reset4×20 Gaussian feedback policy; do not generalize to all soft decoders.
+- **Adaptive global consistency gate failed:** full-cover best-first partial-sum search enforces exact affine legality before completion. All three reused hard roots reach2048 live cells without a complete sum fiber, costing29.400s versus1.503s for conditional SCL512. Early rejection improves feasibility but does not resolve weighted search. No larger cap or fresh integration is triggered.
+- **Decision-only repair is bounded:** even oracle readout on the existing256-frame rollback bank can repair at most14/757 misses (.000546875 absolute PUPE). Mean/contrast targeting still needs a new discovery/conditioning provider; a readout-only campaign is not justified.
+- **One encoder fallback removes the weighting obstruction but fails cost:** eight64-symbol polar constituents joined by the existingCRC16 admit exact rounded-weight source normalization and legal sampling, including full input/output factors. Eight supplied-pattern queries discover4 targets versus1 for original-code SCL128, but cost14.789s versus.10681s (138.46×). This changed-code conditional result does not earn adoption, all-pattern inference or a parameter sweep.
+
+**Research decision:** stop these constructions at their declared gates and retain their algebra, audits and negative boundaries. The practical next step is to consolidate the small-alphabet/count-decoding contribution and the demonstrated transfer limits. Reopening large-B receiver design needs a distinct inexpensive weighted code-evidence or globally coupled bound operation, with an explicit unknown-pattern/multiplicity and complete-message cost account. General soft-feedback, adaptive-bound and redesigned-code families remain logically open; this phase establishes neither universal impossibility nor a validated improved decoder. The earlier grouped-study pause is historical; this newly authorized follow-up has reached its scoped stopping point.
+
+## Bounded multiuser assessment: scoped negative outcome
+
+**6–7 November outcome: a verified scoped negative assessment.** The goal explicitly permits this outcome if a proposed mechanism fails. The improved-decoder objective remains unachieved. The frozen 32-frame B100/K100/.5dB opportunity assessment kept the encoder, IID source and known-K/noise count-PUPE contract fixed. Rollback missed181/3200 copies;178 were absent from its candidate bank. The bounded oracle diagnostic identified same-pattern interference as a local discovery opportunity, with explicit target caps and supplied-pattern limitations.
+
+**Useful mechanism, failed allocation gate.** Existing joint four-symbol SCL128 discovers four complete true IDs absent from both ordinary continuation banks, and the count readout can retain their value. However, an observation-only top-four-pattern joint continuation misses175 copies versus171 for24 ordinary SCL512 queries, at essentially matched total costs9.313/9.330s including native SIC and rollback. The declared development gate fails; the conditional64-frame fresh validation is not triggered. Park this fixed allocation without width/budget variants. It is not a general rejection of simultaneous discovery or a validated receiver gain.
+
+**Causal diagnosis: pattern information can unlock a cascade.** On the correct native trajectory with69 missing copies, supplied patterns give4 immediate SCL128 recoveries; known-support coordinate interference moments give21. Ordinary SCL128 with the oracle pattern multiset then recovers all69 through10 hard-SIC rounds. Static failure under interference does not establish that soft payload feedback is necessary. These are selected oracle diagnostics, not population gains.
+
+**Joint activity ranking also fails its matched gate.** A cheap convex projection of exact source second moments admits3 useful seed queries where a marginal-energy guide admits2 and the original screen admits0. That local advantage does not survive the full32-frame comparison: joint/energy/absolute continuations miss192/167/236 copies at7.585/7.941/7.536s mean total time, including native initialization. Joint wins no frame against energy and supplies no correct ID absent from the ordinary banks; only2 of its192 misses are readout rather than bank omission. Park this point-occupancy ranking mechanism without tolerance/query-budget sweeps. Its64-frame fresh validation is not triggered. The energy control beats archived rollback167 versus181 in aggregate, but loses on20/32 frames; its advantage is concentrated in one deep stall. It is not independently validated or promoted as the joint-decoder contribution.
+
+**Conditioned interference helps locally; its fixed allocation still loses.** Tagged nuisance means depend on count covariance, not just an unconditional fitted occupancy vector (Report9 AI, Eq.160). An exterior-only mean-count estimator finds14 complete true IDs versus4 with matched global interference on68 supplied patterns; the masked oracle finds20. Batching eight unchanged queries cuts construction/fitting/decoding from17.253s to7.829s and exactly reproduces every list. But observation-only top-eight selection then finds2 new words versus4/3 for24 ordinary SCL512 queries at matched total costs; one exterior ID is unique and retained. Park this allocation without query-budget, ranking or batch-size sweeps. These selected conditional gains do not validate a full receiver or trigger fresh integration.
+
+**Normalized integer counts also fail the declared construction gate.** Exterior Fisher-diagonal count weights retain the IID factorial prior, known total and all multiplicities. Their positive coefficient calculation is independently verified, but their per-pattern observation weights omit overlap interactions. On the same supplied68-pattern bank, they recover13 complete IDs versus10 for ordinary SCL512 (four exclusive), at3.663s versus2.379s query cost. This misses both the required14 recoveries and the matched-cost threshold. Park these potentials and their direct implementation; no observation-only allocation or fresh panel is triggered. Report9 AI gives the exact count normalizer and a four-pattern cross-ratio obstruction to unary weighting. This is a conditional approximation boundary, not a universal decoding lower bound.
+
+**Current boundary:** multiuser context can expose useful complete messages, and their value can survive count readout. No tested observation-driven allocation converts that headroom into a validated matched-cost full-system gain. This is a negative result for the declared constructions and operating point, not encoder infeasibility or impossibility of scalable multiuser decoding. The final audit rechecks39 frozen source files,288 count actions, candidate-bank floors, timing sums and the failed prospective gates. The64-frame fresh panels remain untriggered. Report10 now records the complete continuation paths separately from the conditional providers. This completes the assessment's negative-result branch; a validated improved decoder remains open.
+
+**Next research question, not a selected receiver:** can evidence from undecoded code constraints improve joint pattern/activity and interference estimates early enough to earn its full cost? Such a phase needs a precise code-evidence calculation, correct handling of recycled channel information and pattern multiplicities, an all-pattern cost account and a bounded observation-only falsifier. Existing short-check, marginal and count-potential variations do not supply those requirements merely by being recombined. No further sweep is selected.
+
+The [experiment bank](EXPERIMENT_BANK.md) owns the controls, total costs, failed initial interface check and correction, source/data freezes, independent audits and reproduction commands. Artifacts remain together under `results/polar_bounded_opportunity_B100_2026-11-06/`. The previous grouped-decoder goal remains separately paused.
+
+## Assessment after the previous grouped-decoder exploration
+
+**Previous goal status, 6 November: paused at the user’s explicit request.** No tested construction has delivered DEC-14-like accuracy at useful B100 cost. The newest positive query result computes a complete joint CRC16 source normalizer and all input-bit pair marginals on 2^16 dual entries, avoiding its 2^32 pair table. Integer Walsh arithmetic repairs two demonstrated floating-transform failures. Exact affine zero masks now cover uniform/XOR-only uncertainty; support elimination and coordinate reduction retain the missing derivatives. Four additional parity markers give an independently verified rank20 query at19 seconds and1.46GB peak process memory. These are synthetic/conditional source-query results, not a complete receiver or fresh channel-accuracy gain. Useful message discovery, other weighted factors and affordable repeated contexts remain unresolved.
+
+**Coupling boundary:** earlier constituent profiles included output weights and markers, but omitted the input weights needed at the CRC interface. After exact duplicate-factor fusion, the dimension52 constituent's complete input/output query has primal/dual dimensions52/64. Its bit-reversed matched trellis reaches30 boundary bits instead of7 for output/marker weights, hence2^60 explicit pair states. These are inspected-layout/contraction costs, not universal lower bounds. They rule out simply assembling the cheap CRC query with the earlier constituent trellises.
+
+Exact joins still give mixed ranks and top32 partial readout excludes all three development pairs. The fixed-code factor-law certificate shows why matching every joint-bit marginal can fail; one relative-parity cut leaves2^32 compatible source alternatives, while a CRC-derived bundle rejects the entire fixed constituent face. The source query does not by itself remove that global-consistency gap. No new iterative receiver is selected. Full-cover/Hölder evidence bounds remain unimplemented and separate.
+
+**Discovery boundary:** exact same-pattern sum membership is a cheap affine query, but channel-ordered complete-sum guessing still has at least2^64 distinct block-admissible hypotheses before any pair containing either correct message on each of the three old hard cells. Exact dyadic certificates and an independent source-image audit verify this. The bound applies to terminal membership testing, not early rejection of incompatible families. With the extra shared/whole-constituent join, only the weaker actual-pair rank bound is established; the any-correct-message bound there is vacuous.
+
+**Strategic assessment:** there is no substantiated route from the retained operations to DEC-14-like B100 decoding, and no credible next receiver is currently selected. We have narrowed the obstacles, not met the positive decoder objective. The current evidence supports closing this exploration with its scoped boundaries and retained primitives; another run requires a distinct construction that handles observation-guided complete-message discovery and full input/output weighting together. The user explicitly requested pausing the goal after reviewing this assessment. Its status is now paused, superseding the earlier blocked status. The decoder objective has not been marked achieved; research will resume only on further user instruction.
+
+**What changed:** the study replaced several vague scalability hopes with specific, tested failure mechanisms. It produced reusable exact operations and two clear local improvements, but no new complete large-payload receiver. Most later large tests reuse three hard conditional pair contexts with supplied containing cells and Gaussian outside interference. Those tests can reject a proposed repair of those failures; they do not estimate population PUPE or establish general decoding impossibility. Hundreds of variants/rows on the same contexts are not independent validation.
+
+| Avenue | Evidence and useful result | Current decision |
+|---|---|---|
+| Joint occupancy groups; Gaussian/full-covariance scores | Exact source splits and conditional moments; correct allocations lost early. Moment consistency does not imply likelihood consistency, and largest group mass need not contain the best descendant. AM. | Keep the representation; park these scoring rules. |
+| Normalized polar lists; BP, input permutations, integer/LP and relaxed-cell controls | Exact source volumes and valid mass bounds. Known constraints often become informative too late; tested inner searches still omit high-weight words. AN–AP, AV. | Keep query contracts and constraint algebra; no more unchanged width/iteration sweeps. |
+| Joint/XOR discovery, relational cells and component association | Exact early output support improves two selected true-group ranks from 39/60 to 2/2. Pair association repairs earlier witnesses, but all four matched search arms recover zero of three fresh eligible pairs. AQ–AT. | Keep support/association primitives; park the failed grouped schedule. |
+| Affine reliability bases and local moves | Exact legal coordinates and gains. Radius-two/ascent/beam controls miss both hard conditional words; even oracle improving paths require local move ranks 662/549 in that basis. AU. | Keep local scorer; park this local search family at the tested budget. |
+| Scalar, sparse-pair, tree and rotated marginal scores | Accurate numerical marginals do not yield new retention gains on eight fixed cuts. Exact examples hide relevant information from scalar/covariance or even all pair marginals; rotations can lose pattern co-activity. AW–AZ. | Keep counterexamples and query primitives; close the tested escalation sequence. |
+| Exact joint boundary histograms | Valid multiset transitions and count markers; useful on a tiny low-width code. The b87 generator needs boundary ranks 47 sequentially and 36 on the inspected tree, with local tree constraint dimension 59. BA. | Keep the exact operation and scoped width audit; park full tables on these layouts. |
+| Positive joint tensor compression and parity coordinates | At rank 16, paired coordinates reduce median small-law TV from .1923 to .00345, beyond an order-only control (.0934). All tested large arms fail; the approximate law itself severely misranks truth. BB–BC. | Keep the coordinate mechanism and rank obstruction; park current single/fractional-pass trains. |
+| Positive affine mixtures, activation and forward groups | Exact mixture/rank queries. Full activation freezes; partial moves reject or diffuse; forward groups lose truth before resampling despite over 98 free bits. Exact survival bounds explain this rule. BD. | Keep identities and failure proof; park these sampling/filtering rules. |
+| Soft affine groups, adaptive guides and bounded flat/block search | Exact contractions expose intermediate exponents 35–38; guided sampling misses substantial mass; a cheap Walsh scorer preserves all interactions inside bounded groups. Every large anchored group excludes truth, even after whole-factor guidance. BD. | Keep scorer and omission/anchor diagnostics; park tested search schedules. |
+
+### Findings worth retaining prominently
+
+- **Exact joint-cell algebra:** quotient-character moments, source-normalized restrictions, early output-support projection, relational constraints and original-channel block scoring. These are reusable operations, not complete decoders or automatically novel algorithms.
+- **Information-loss counterexamples:** moment/refinement mismatch, group-mass versus descendant ranking, ODMA co-activity invisible to scalar/covariance summaries, and code parity invisible to all pair marginals. These explain which information a replacement must preserve.
+- **Weighted CRC query:** dual-space XOR convolution preserves full legal source support and joint input-bit weights, including affine Fourier supports with exact zeros. Point-support equations reduce the dual coordinates without fixing uncertain source values. Gaussian-integer transforms remove transform roundoff for rounded factors; they do not remove initial numerical error or genuine dual cancellation. The outputs are normalizers and marginals, not complete messages. Three-point Fourier supports remain unsupported; added markers increase dual rank and measured cost.
+- **Factor agreement is not complete-message agreement:** exact constituent and full-CRC factors admit a fixed-code fractional law with matching joint-bit marginals but no global pair explaining its sum. A CRC dual certificate supplies local parity markers that separate all source beliefs on that fixed constituent face; one marker alone leaves billions of alternatives. The earlier2^24-state marked trellis counted output/marker weights only. Full input/output weighting is substantially larger on the audited layouts, and arbitrary input weights cannot be absorbed into unary output weights by relabelling. The separator remains useful algebra, not a tractable weighted receiver.
+- **Representation-dependent complexity:** boundary rank and histogram growth; conditioning can increase interface width; a compact parity law can have large tensor rank in one basis and rank one in another. Exact short-dependency component projection has single-user product dimension319 versus87; pair consistency deficits464/338/232 remain after increasingly complete audited joins. These cardinality gaps are not decoding or computational lower bounds. A whole dimension11 constituent is executable with1024 pair states, but the remaining constituent/CRC compatibility still changes useful rankings.
+- **Failure localization:** discovery, association, retention, approximate-law error and readout are different failures. A true leaf exceeding a claimed whole-group score exposes missing mass without exhaustive inference. Hard-anchor and independent-prefix survival audits identify mechanisms, not just negative runs.
+- **Positive conditional evidence:** exact early support and paired parity coordinates earned retention/law improvements on their controls. Neither has yet produced a transferable large-system decoding gain.
+
+Generic trellises, exchangeability, tensor trains, auxiliary-variable sampling, adaptive parity-check BP and reliable-basis searches are established ideas. The potentially original material is the model-specific identities, combined obstructions and measured mechanisms; literature priority for those exact claims is not established. No new scalable-decoder or generic-method novelty claim is warranted.
+
+### Narrowing the research question
+
+Do not spend another open-ended run on larger versions of the failed scores, ranks, beams or activation rules. The unresolved problem is to preserve *dependent joint parity information while leaving uncertain values undecided*, then use it to discover and retain full messages at bounded total cost. A representation alone is not progress on that problem unless its construction, weighting and readout are executable.
+
+For the resumed research, require one proposed mechanism to explain what it retains that the failed families discard. Evaluate discovery separately from continuation on the same legal groups, with exact small controls, a charged strong baseline and fresh large contexts before a complete receiver. Use the decision/count-tail target where possible; accurate reconstruction of the entire posterior is sufficient but not necessary. Full-cover bounds are one untested possibility, not the selected answer. Unknown patterns and interactions beyond a supplied pair remain required for the final receiver.
+
+### Report and evidence ownership
+
+The preserved 3 November restructure PDFs are 85/28 pages; before this review Reports 9/10 were 133/37. This is an earlier checkpoint, not an exact goal-start snapshot. Eighteen new entries AM–BD retain the lettered algebra structure, and no DEC IDs beyond 34 were added. Presentation nevertheless drifted toward chronological experiment reporting, especially BD; conditional ingredients also sat under a misleading complete-receiver heading. This review restores a thematic handover, clarifies scope/status text and keeps the experiment bank/log as the detailed historical record. Primary derivations and reproducing code are retained; failed heuristics are not active decoder options merely because their files exist.
+
+### Earlier controls and encoder context
+
+DEC-14 remains the small-alphabet accuracy reference: B14/K26 count-PUPE 6.030%/.341% at 4/10 dB versus DEC-32's 30.198%/3.135% on the completed three-seed IID bank. These are six-payload-bit/Nc32 fixtures, not B100 evidence. Exact-guide discovery and hard-frame controls show that candidate discovery alone is not sufficient; continuation and joint-state retention also fail. The finite count-refit and progressive SIC/rollback gains remain separate controls in the [experiment bank](EXPERIMENT_BANK.md), not the outcome of the non-SCL grouped-decoder study.
+
+Report 8's encoder remains fixed for decoder comparisons. Same-pattern support-intersection/affine-cube identities and the CRC16 fixed-parent alias obstruction are useful geometry; they do not establish a typical-error floor. The tested hard pair cells have no extra noiseless alias beyond role exchange, so those failures cannot simply be attributed to encoder ambiguity. Broad CRC/modulation/energy sweeps remain parked. Pattern-dependent CRC cosets preserve same-pattern geometry and have no demonstrated receiver gain here. Higher-order source-frequency and constraint-timing results are retained in Report 8 and the bank.
+
 ## Problem and fixed contract
 
 Investigate multiuser sum geometry and develop an effective nonlearned receiver, aiming for a substantial
 PUPE improvement over D2 with reduced payload-dependent computation. Keep the existing ODMA–polar/CRC
-construction as a fixed reference; study explicitly labelled generator/CRC, placement and energy modifications
-with their rate, power, resource and receiver costs. Any accuracy concessions must remain explicit. Unknown K/other latent parameters
+construction with original balanced energies as the fixed decoder reference. Repair + balanced is the
+selected fixture encoder, with broad encoder design closed. Any later encoder change needs a new
+evidence-based reason and explicit rate, power, resource and receiver costs. Unknown K/other latent parameters
 and learned internal approximations remain later work. The receiver knows the encoder,
 active-user count K and physical noise variance; messages and their placement patterns are unknown.
 
@@ -40,7 +311,7 @@ Here L is the Nc-by-Bc binary CRC/polar generator, S_p inserts Nc symbols into n
 P=2^Bp, V=2^Bc and M=PV=2^B. Every column has unit energy. Fix the code, placements and deterministic
 KL-balanced energies from [Report 8](reports/08_polar_energy_geometry.pdf). Balancing is a specified
 construction, not a certificate of optimal PUPE. Its feasibility/convergence must hold for each fixture.
-The selected research banks use B=12/14, Bc=6, Nc=32, CRC8 and n=256.
+The small research fixtures use B=12/14, Bc=6, Nc=32, CRC8 and n=256. The completed B100/K100 receiver panels use Bc=87, Nc=512, CRC16, P=8192 and n=30000 on separate synthetic balanced placement banks.
 
 Start with IID uniform full messages. Distinct-message sampling is a separate, explicitly conditioned control;
 same-pattern collisions remain possible under both. The intended loss matches transmitted copies:
@@ -50,362 +321,136 @@ same-pattern collisions remain possible under both. The intended loss matches tr
 \]
 
 The Bayes action allocates K copies using posterior tails Pr(a_w >= j | y). MAP, posterior means and
-membership-only lists generally give different decisions. The [metric record](PUPE_METRIC.md) explains why
+membership-only lists generally give different decisions. The [exact report](reports/07_polar_decoding_from_posterior.tex) explains why
 historical IID membership scores cannot be relabeled as multiplicity recovery. Distinct-message matched
 comparisons retain their PUPE where the evaluated output support/budget is unchanged.
 
-## Where the research stands
+## Variant status register — update with every research handover
 
-**Latest geometry continuation, 29 October:** Report 7's four-user aliases are now completely classified
-for the selected fixture by affine payload planes. All 404 classes/464 pairwise equalities correspond
-to 58 missing three-dimensional character flats. For a supplied payload subspace U, binary row
-restriction and a nullspace describe all equivalent cosets without enumerating payloads. This is a
-general theorem for coset competitors, not a complete characterization of arbitrary count aliases.
-A ten-row, four-bit linear-code counterexample has unique pair sums but a triple alias. The selected
-threshold is not universal; a classical low-degree trade certificate also fails its premise here.
+- Coordinate-derivative code queries — REFERENCE exact images, isolated-channel law and Walsh scores; PARKED the 23-leaf additive score/width64 payload join after 0/64 mixed and 0/64 isolated targets on fresh supplied-pattern controls. Computational gate passed; discovery gate failed. No full receiver or new DEC ID.
+- Joint-cell output-support projection — REFERENCE exact primitive: physical weights and source volumes are preserved; two selected true groups move to rank2. Later full local-search replication fails, and no calibrated mass or general gain is established.
+- Projected grouped search plus fixed-companion association — PARKED as primary after fresh failure: zero of three eligible pairs recovered; the two earlier recoveries admit a much cheaper conditional control. Keep the exact local primitives.
+- Affine reliability basis / physical local moves — REFERENCE exact primitives; PARKED tested radius-two/ascent/width8 beam schedules: neither hard conditional failure is repaired. Oracle path ranks662/549 explain a coordinate-specific search barrier.
+- Scalar interference marginals — REFERENCE checked evaluator; PARKED standalone product score: zero of eight frozen-cut rescues at width32. Co-activity can be invisible to scalar marginals and full covariance.
+- Disjoint pair marginals — REFERENCE checked evaluator; PARKED sparse score: one of eight retained, already rescued by Gaussian controls. Even all pairs can miss a polar parity constraint.
+- Whole-observation tree marginals — REFERENCE checked normalized fixed-tree construction; PARKED tested guide: zero of eight retained at width32. Adaptive tree choice and source splitting remain approximation issues.
+- Sparse orthogonal projection — REFERENCE exact local law and parity exposure; PARKED tested eight-block projected score after zero new rescues, including all oracle block subsets. Pattern information can become invisible to the scalar product; no full decoder or B100 result.
+- Joint boundary count trellis — REFERENCE exact conditional operation and whole-word markers; PARKED full target-generator tables after sequential/tree width audit. BB supplies a different procedural payload-law factorization; useful large-B approximation remains open.
+- Positive affine-group mixture — REFERENCE identities, exact queries and bounded local Walsh scorer. Activation, uniform filtering, full intermediate contractions, calibrated use of the tested guide, width-only expansion and tested anchored block searches are PARKED. Full-cover/Hölder evidence bounds are UNTESTED; maximum-leaf component bounds are separately audited below.
+- Short-dependency and constituent joins — REFERENCE exact operations / PARKED direct search/readout use: global joins remove232 of464 missing consistency equations with affordable exact transitions. Same-cell rank gains are mixed; root partial-pair ranks1428/723/37 exclude truth from a top32 list, with one role component omitted. The subsequent architectural audit certifies a gap even with exact factor laws and singleton joint-bit agreement. Relative-parity separation is an exact local mechanism; repeated weighted-query cost and global refinement remain OPEN. No full receiver or fresh-context evidence.
+- Square-root joint pair train — REFERENCE positive construction and exact local parity-coordinate initialization. Completed single/fractional-pass large gates fail; both guides and their evidence use PARKED. Small-law improvements do not establish large-payload recovery.
+- Affine graph contraction — REFERENCE exact code/likelihood operation; PARKED fixed50-iteration BP schedule: smaller graphs preserve the four old conditional successes but recover neither hard word.
+- Conditional-companion lists — REFERENCE local control / OPEN inner-query improvement: earlier pairs recovered in2–3s; fresh seed failures and two directional true-companion conditional failures remain. No complete receiver or new DEC ID.
 
-Report 8 proves the same-pattern metric `d² = sum_g E_g (H(a-a'))_g²`, with coset competitors measuring
-the energy in their separating character flat. An exhaustive integer cover check shows **seven new
-characters are necessary and sufficient to separate all old four-user aliases while retaining the old
-characters**. The best three-row cover hits 40/58 flats; replacing the three duplicates with rows
-8/20/61 leaves 144 ambiguous pairs (288 multisets), preserves minimum Hamming distance 12 and needs
-a compatible receiver. A seven-parity extension gives a conditional B4 construction with explicit
-39-symbol/unit-power cost. Neither modification has a PUPE result or replaces the reference.
+Statuses concern the stated implementation, source and budget: **ACTIVE** = next research focus;
+**REFERENCE** = retained comparator/exact check; **OPEN** = unresolved or awaiting results;
+**PARKED** = no broad work without a new algebraic reason; **CLOSED** = stated line finished or current trial rejected, as specified.
+**SELECTED** marks the user-chosen encoder for this fixture; it is not a universal performance claim.
+A closure is not an impossibility theorem. The 1 November results supersede the 30 October snapshot:
+Job037 and Job038 are complete locally; Job036 has 57 complete, four source-guard failures, three
+uncertified partial rows and 17 absent rows. See the latest tractability-log entry for audited details.
 
-Balancing is not monotone for competing-sum distances: on B12/seed3201/known pattern0, the K2 minimum
-squared distance changes from 1 to .801428. The three-row replacement raises those minima to 1.5
-and 1.271657 with identical coordinates and energies, a conditional geometric gain without a PUPE claim.
-A separate balanced four-pattern rectangle demonstrates
-that mixed-pattern aliases can change under energy shaping, unlike fixed-pattern aliases.
-Source-frequency bounds put the probability of containing a recorded four-user witness below
-6.8e-5 at B12/K26 and 1.1e-6 at B14/K26. These do not bound other aliases or noisy PUPE.
+Encoder variants (same nine IDs as Job038):
 
-Report 11 derives an exact IID ordered-slot affine translation update and conditional count-tail
-formula with polynomial setup and no payload axis. It is a local operation, not a new DEC family;
-it cannot discover unrelated modes. Report 9 bounds near-alias conditional merging, retaining identity,
-source weights and a separate group-evidence error. Sparse Walsh packet discovery is connected to
-SPRIGHT with its required measurements and fixed-power noise cost exposed. General B_h coding,
-trade theory and orbital MCMC are established prior art; fixture certificates and the physical/count
-specialization are the present results. The experiment bank indexes the independent checks.
+- `polar_reference_uniform` — REFERENCE: original CRC8/polar, placements and uniform energies.
+- `polar_reference_balanced` — REFERENCE: deterministic KL balancing; fixes row energy, not all distances or aliases.
+- `polar_repair3_uniform` — REFERENCE / encoder work complete: fixed-resource repair control from Job038.
+- `polar_repair3_balanced` — SELECTED / encoder work complete: user-selected preferred encoder for this fixture; finite Job038 uncertainty remains as reported.
+- Broad encoder search — CLOSED by research decision, 1 November: repair + balanced is selected. Original balanced remains the decoder benchmark for continuity.
+- `dense_fixed` — REFERENCE: fixed dense/D2, all 256 coordinates occupied; retained strong control.
+- `dense_joint` — REFERENCE: learned dense/D2; extra training work, not the strongest control in every tested cell.
+- `sparse_fixed` — REFERENCE: fixed sparse/D2 with 32 occupied coordinates.
+- `sparse_joint` — REFERENCE: learned sparse/D2; encoder optimization cost recorded separately.
+- `polar_energy_joint` — REFERENCE: learned polar energy/D2; no further broad energy-learning sweep planned.
+- Seven-parity / 39-symbol extension — PARKED: same-pattern B4 construction changes resources; recorded-witness rarity is only a scoped prior bound.
+- Shared mixer — CLOSED: tested mapping degraded performance; no new mechanism justifies reopening.
+- Sectioned outer association — PARKED: full-message association unresolved beyond one section.
+- Hash-skeleton encoding — PARKED: compact construction, effective full-message inverse discovery unresolved.
+- Prototype-amplitude encoding — PARKED: procedural generation, useful association/proposal path unresolved.
+- Coordinate-amplitude encoding — PARKED: operator/learning controls exist; scalable inverse discovery unresolved.
+- Algebraic placement redesign — PARKED under the encoder closure; no new search scheduled.
+- Other CRC / polar information sets — PARKED under the encoder closure; existing generator checks remain valid.
+- Larger payload / polar length — REFERENCE: the decoder study now includes B100/Nc512/CRC16. This is an original balanced encoder benchmark; the small-fixture repair does not transfer automatically.
 
-**Returned-results decision, 30 October:** the local audit verifies 1,130,406 frame records. Job036 has
-36 certified complete rows, 27 partial, one source-guard failure and 17 absent from its 81-row original
-manifest; Job037 has 42 complete and 18 partial rows. All 42 selected balanced035 controls are complete.
-A local snapshot cannot determine live scheduler status. The existing experiment bank and tractability
-log contain precise coverage, paired intervals, failure diagnostics and reproducible commands.
+Decoder variants (Report 10 IDs; IID unless the individual entry supports distinct sampling):
 
-Retain **DEC-14 explicit multiset beam** as the performance reference and **DEC-26 basis beam followed
-by DEC-32 single-slot correction** as the procedural reference. At B14/K26/4dB, three-seed count-PUPE
-is 6.030% for DEC-14, 40.400% for D2, 31.510% for DEC-26 and 30.198% for DEC-32. At 10dB it is .341%,8.569%,4.778%,3.135%.
-Procedural execution is presently slower at these six-bit payload sizes. Close broad development of
-the present SCL-only beam DEC-25, frozen-cache DEC-29, common-product IS DEC-33 and union-beam DEC-34; DEC-33/34's complete
-negative evidence is B12-specific. Keep XOR-pair DEC-31 as an ablation, since simpler DEC-32 is better in the
-highlighted cells. B14 chains DEC-27/28, four-symbol DEC-30 and incomplete Job036 refinements remain unresolved.
-
-The main decoder question is now **how to retain the right joint states at lower cost**. At B14/K26/10dB,
-26 visits 99.66% of transmitted copies but still incurs 4.78% loss. Positive numerical tails retain capacity
-for all but 2.64%; this separates word discovery from state/tail retention without identifying every cause.
-32 accepts 114 of 128 proposals on average but changes state only .58 times. Do not interpret acceptance,
-word recall or IS ESS as posterior coverage. First compare screen breadth/beam width and targeted
-correction on fixed frames with complete cost accounting; conditional mixed-pattern affine proposals
-become a priority only if coordinated replacement is the measured obstruction. No new broad decoder
-array is required yet. B12/B14 both retain six payload bits and do not validate large-payload scaling.
-
-**Encoder next step: extended Job038.** Nine encoder arms now use the same D2: original/repair3 ×
-uniform/balanced, fixed/learned dense, fixed/learned sparse, and learned polar energies. This directly
-addresses both balanced-reference and learned-dense comparisons. 54 rows cover B12/B14, three historical
-seeds, K7/26 and 4/10dB, 128 IID frames/cell: 27,648 D2-frame evaluations. Reuse 42 archived calibrations;
-train only 12 repaired arms. The 30 older dense/sparse/energy controls are freshly evaluated with paired
-truth/noise and the current count metric, with recorded float64 unit normalization. Dense occupies 256
-coordinates versus 32 for polar/sparse; historical joint training also optimizes the encoder.
-
-Report 8 is now **Encoder geometry and multiuser sum design**. The generator and balancing rule are
-deterministic for the supplied fixture/placements; efficient general row selection and optimal PUPE
-remain unproved. Test this one finite candidate before broadening encoder search. A useful improvement
-needs held-out/full-grid confirmation; no improvement closes this repair trial without ruling out all
-structured encoders. The seven-parity extension changes resources and remains deferred. Native polar
-CRC/SCL is incompatible with the repair; no custom receiver is introduced for the common-D2 test.
-All 42 reusable control rows have now completed locally (21,504 fresh evaluations); twelve repaired
-calibrations remain for HPC. Job038 has not been submitted. The experiment bank owns updated commands,
-validation and costs. The common-nine-arm smoke passes, without a repair performance claim.
-
-**The broad exact-derivation phase is complete for this contract.** Report 7 derives a complete finite
-Bayes decoder and alternative exact evaluations, lossless state reductions, polar pair/three-user contractions,
-identifiability limits and decision certificates, with their computational accounting.
-This is a sufficient foundation for approximation design; a general K4 expansion or another exact survey
-is not a prerequisite. Targeted exact work remains useful when a proposed approximation needs it.
-
-**No derived exact construction is established as tractable at the intended message length and load.**
-Count aggregation leaves roughly M^K/K! hypotheses at fixed K. Walsh/parity operators save real work but
-retain explicit alphabet or pattern dependence; small geometric interfaces need not have small state tables.
-There are concrete obstructions to simple exact merging, without a universal impossibility theorem.
-Compact encoding, memory savings and complete scalable decoding are distinct achievements.
-
-**The broad approximation preparation is complete for the retained paths.**
-Report 9 develops shared posterior/decision error bounds and conditional reductions at the exact bottlenecks:
-support restriction, continuation quantization, regional/feature/connected interactions, residual moments,
-Fourier work, weighted sampling and decision-directed prefix queries. Its completion audit records finite
-constructions, source/count handling, error propagation and costs for entries A–T. This is not a claim
-that every useful approximation has been discovered or that the stated regimes hold for the selected bank.
-Three finite compositions show how the ingredients connect; these remain useful illustrations:
-
-1. **Residual-guided independent importance decoding.** Conditional polar moments guide two child queries
-   per message bit. Ordered-slot importance weights recover the exact factorial count prior; sparse count-tail
-   readout avoids an explicit full-message array. A whole-configuration prior mixture gives a valid weight
-   bound. Pattern-moment work and importance concentration can still be prohibitive.
-2. **Deterministic prefix refinement.** Moment, spectral or other certified query providers bound the gain
-   available inside unresolved prefixes. Refine competitive cells and output actual full-message counts
-   with an excess-loss bound. Useful interval width and visited-prefix count are unproved.
-3. **Positive structured contraction.** Regional states and positive features retain total K and message
-   identity. Conditioning selected feature/state indices extends the forest calculation to cycles.
-   Optional importance or control-variate correction targets the original supported law. Local-state,
-   alphabet and joint-separator construction can still be exponential.
-
-The guided sampler also has a corrected block-chain variant: exact K2/K3 conditional updates retain all
-outside-user effects in the residual, and a fixed global proposal supplies a conservative finite-chain
-bound. The proof does not establish an advantage over independent sampling. Observation-weighted correction
-moments can sharpen worst-case errors, provided their own computation is charged. A factorial-moment
-hierarchy bounds multiplicity truncation; means alone are justified only with posterior collision control.
-These are conditional constructions, not validated favourable regimes or a selected receiver.
-The previous assumption menus and exploratory PUPE tables remain retired; their scripts are parked.
-
-The preceding pass added three further deductions. **Exponential tilting** moves a residual closure toward the
-queried observation, gives relative-error and positive evidence bounds, and connects to the exact support
-dual; nonuniform polar partition/moment access can still be expensive. **Positive Gaussian auxiliary fields**
-give an exact conditional-product representation for the IID source, controlled field-domain restriction and
-direction removal. Naive Gaussian-field sampling can nevertheless have exponentially large variance, even
-at K=2. **Finite moment optimization and prefix-count consistency** tighten tail/gain bounds from information
-already computed, retaining the common evidence and total K. Mixed moments can add selected cross-cell
-information. None establishes a favourable regime for the current bank.
-
-The completion pass closes their concrete construction dependencies. **Conditional polar character
-polynomials** provide finite tilted partition/moment and Fourier queries, including positive weights and
-nested error bounds. A positive likelihood-polynomial hierarchy converges without assuming Gaussian
-interference, with potentially prohibitive degree/tensor costs. **Field geometry** connects discarded
-directions to pairwise dispersion and gives a bounded Gaussian proposal in a stated global-curvature
-regime; a finite-ball alternative remains available outside it. **A variational common center** has a
-unique optimum within the identical-slot product family, a finite optimization procedure and an
-evidence-gap certificate, but exact optimization alone need not yield accurate inference.
-**Signed low-rank contractions** can supply marked queries through explicit positive error envelopes,
-whose own contraction cost is charged.
-
-Certified child intervals now define a minimax branch proposal with a precise all-prefix concentration
-bound. A finite moment counterexample shows that exact low-order moments and count consistency can still
-leave tails ambiguous. The optional distinct-source residual comparison uses its correct collision and
-source factors; a small prior collision probability is not a posterior target-equivalence guarantee.
-The final error account separates support loss, target approximation and numerical uncertainty, and removes
-guide bias only when the original target is exactly reweighted. These results complete the mathematical
-interfaces without claiming tight bounds, cheap pattern discovery or a scalable receiver.
-
-**Report 10 supplies the decoder-option catalogue; all thirteen families now have finite implementations.** It assembles
-one exact reference family and thirteen execution families: direct residual queries, a variational product
-law, message-prefix refinement, bounded configuration search, independent importance sampling, corrected
-block/global chains, sequential particles, quantized continuation states, positive factor contraction,
-connected expansions, Fourier queries, signed low-rank contraction and positive auxiliary fields.
-The DEC-01–DEC-13 identifiers are separate from historical D0–D4. Shared providers and corrections are
-variations, not an unbounded list of supposedly different receivers.
-
-Each family closes message discovery or explicit traversal, legal inference, count-tail readout,
-allocation, stopping and cost/error accounting. New derivations show that an identical-slot product
-decoder only needs its highest min(K,M) word probabilities, that auxiliary-field proposals can be corrected
-on their joint space without an unavailable marginal tuple density, and that independent prefix/tempered
-particle batches supply unbiased unnormalized count queries with finite confidence. These facts do not
-establish useful concentration, cheap construction or a preferred architecture. All Report-9 entries
-A–T and the major Report-7 exact resources are mapped to their decoder roles.
-
-## Why this encoder and receiver problem
-
-Jobs [033](../jobs/033_matched_d2/README.md) and [034](../jobs/034_polar_mapping/README.md) completed
-66/66 and 12/12 rows in their recorded audits. In the B14/K26/10 dB distinct-message cell, native ODMA–polar
-PUPE was .55874, the same codebook with D2 gave .13712, learned polar energies/D2 gave .10617 and fixed
-dense/D2 gave .09831. These measured comparisons motivate receiver work; dense/D2 is a comparator, not an optimum.
-Job035 now adds matched balancing comparisons across receivers; its benefit depends on load, SNR and receiver.
-D2 remains an explicit-M effective-channel approximation, with no derived AMP/state-evolution guarantee.
-
-## Agreed approach: algebra within the Bayes decoder route
-
-1. **Locate the exact bottleneck.** Start from an exact residual, convolution, interaction, elimination,
-   Fourier, connected or decision-certificate equation. Name the object whose size/work causes the scaling problem.
-2. **Use exact discoveries before assuming anything.** Character/parity identities, compatible projections,
-   reference changes, marked contractions and support bounds may expose a simpler remaining problem.
-3. **Derive a precise assumption and replacement.** State its parameter/regime, retained constraints,
-   discarded information and complete normalized calculation. The physical model, source law and Bayes target
-   remain fixed; MAP or residual minimization does not replace posterior count-tail inference.
-4. **Derive accuracy and full cost together.** Seek error bounds, exact error identities, limiting cases and
-   counterexamples. State unproved conditions explicitly, including the cost of obtaining a certificate.
-   Include construction, pattern discovery, all count/message association, memory and numerical precision.
-5. **Record the algebra clearly.** Report 10 retains complete decoder constructions, Report 9 the
-   approximation algebra and Report 7 the exact foundations. Report 11 develops tractable approximations;
-   the experiment bank indexes checks and measured results. Compare choices through their mathematics and computational
-   effect, and distinguish empirical finite-budget prioritization from a theorem about an entire family.
-
-**Current authorization, 29 October:** pursue encoder sum geometry and tractable count inference together,
-algebra first, with targeted independent checks and prior-work comparison. Preserve the reference and
-existing uncommitted work. Use existing logs, handover, experiment index and Reports 7–11; create no new
-Markdown files or reports. The author-owned paper outline remains outside this task. The earlier decoder
-implementation authorization and Job037 preparation are recorded below as history.
-
-**Implementation history:** after the first returned Job035 results, the user requested a broader round
-of combinations, smoke/correctness checks, Job036, and a push to main. DEC-14–24 now combine multiset
-beam discovery, product/Gaussian proposals, importance correction, SMC and terminal Gibbs/guided-pair
-Metropolis moves. Do not narrow immediately to only two architectures. The detailed comparison matrix
-and derivation are in the [036 README](../jobs/036_polar_combinations/README.md). Encoder learning remains
-outside scope. The user explicitly requested reuse of matching D2/ODMA results rather than retraining.
-
-**Active harness:** [tests/polar_decoder_benchmark.py](../tests/polar_decoder_benchmark.py) calls the
-[decoder bank](../framework/polar_decoders.py) through the shared count/metadata interface.
-REF and DEC-01 through DEC-13 are implemented, alongside existing D2 and ODMA controls. Each family
-has a declared finite variant, not every possible Report-10 combination. All use explicit alphabets;
-DEC-02/03/10/11/13 support IID only. Candidate-restricted paths and vacuous certificates are labelled.
-The [035 README](../jobs/035_polar_decoders/README.md) owns commands, exact parameters, output layout,
-comparison limits and B12/B14 CPU estimates. Full frames and count outputs, posterior regret on tiny
-cases, PUPE uncertainty, setup/training/inference costs and both reference bounds are retained.
-Uniform ODMA is unchanged; its balanced-energy version is an explicitly labelled adaptation.
-
-**Current evidence, 26 October:** **160/180 original Job035 children** remain certified complete, with
-unchanged hashes for their previously audited 1,310,720 records. Fourteen further children have full
-evaluations but failed the source-change guard; six are absent locally. The three targeted balanced B14
-DEC-05 retries contain 6,656/6,912/6,912 frames (83.3% of the total), all reproducing the old counts exactly;
-none has completed yet.
-Keep failed originals and fresh retries separate. `c19c377` enables current-main retries with unchanged
-experiment hashes: rows50/65/80, balanced filter, fresh output root, audited current-source control reuse.
-
-**Combination evidence:** **19 completed Job036 rows**, four partial. All eleven new variants have B12
-seed3201 results; DEC-14–17 also have seed3202, and DEC-14 has seed3203 plus B14 seed3201. The snapshot
-now also completes B14 DEC-15/16 seed3201 K7/15. It independently verifies 524,288 records and all selected
-input archives; all 177 previously complete runs retain their frame/summary hashes. Both Job036 revisions
-(`743e81c`, `c19c377`) share identical experiment hashes and pass the old/new shared-definition audit.
-
-DEC-14's B12 improvement replicates: K26/4 dB three-seed PUPE .003105 versus D2 .025190, old beam
-.069611, guided IS .006010 and SMC .014774. Recorded time is .211 s/frame versus D2 .022 and guided IS
-8.53. At B14/K26/4 dB, **one matched seed only**, DEC-14 gives .061298 versus D2 .403996 and SMC
-.268930, at .440 s/frame versus SMC 12.03. B14 beam replication is pending. The prior 16-frame replay
-showed one distinct multiset in the old 32-tuple beam versus 32 in the new beam; deduplication and
-multinomial prior restoration changed together, so this is not an isolated ablation.
-
-Mixtures add occasional corrections: on two B12 seeds at K26/4 dB, DEC-17 gives .002028 versus beam
-.003080, at about 43 times the recorded cost; at 6 dB it misses one copy versus thirteen. Two-seed
-rare-error rankings remain uncertain. Beam mixtures are worse at low SNR, so correction is not a uniform
-upgrade. DEC-15/product IS and DEC-20/product SMC do not yet justify default inclusion. Standalone product
-still beats beam at B14/K26/0 dB. DEC-24/pair-refined SMC gives .009165 versus original SMC .014724 at
-B12/K26/4 dB on seed3201; the paired frame interval includes zero. Keep pair refinement as a focused
-control, not a proven gain. Guided IS remains better than beam in the B12 high-SNR residual-error regime.
-The new, still-provisional B14/K26/4 dB DEC-16 cell gives .059645 versus beam .061298, at 35.75 versus
-.440 s/frame: eleven fewer missed copies, about 81 times the recorded cost. Its paired frame interval
-includes zero. DEC-15 gives .240835; DEC-17 has not reached K26. No B14 terminal-refinement result is
-returned. All finite physical excess-risk certificates remain vacuous.
-
-Current inventory, matched tables and decision boundaries:
-`jobs/036_polar_combinations/results_combinations/analysis_2026-10-26/observations.md`.
-The 25 October analysis retains the unchanged completed B12 tables and four plots.
-
-**Pending experiment decisions:** finish the informative parts of Job036 and the three DEC-05 retries. The original array
-has 81 rows/540,672 evaluations; the reduced plan discussed on 24 October retains 34 rows/237,568
-evaluations. Against that plan, 19 are complete, four partial and 11 not returned locally (not a live
-scheduler audit): 62.1% of planned evaluations are certified and 67.2% have returned. Prioritize B14 beam
-replication, certified guided-IS controls and hard-load refinement before selecting the final correction
-combination. There is enough evidence to begin a focused beam-width/compute study and design cheaper
-targeted correction while those results arrive; another broad sweep need not precede that work. Follow
-selection with fresh-seed validation. No new decoder or cancellation was made in this analysis.
-Keep runtime sources stable while jobs use them. Results reuse original seeds
-and assume known K/noise plus an explicit alphabet; no scalable large-payload claim follows.
-
-**Scalability clarification, 26 October:** the user identifies practical payload scaling as the next
-essential gate. DEC-01–24 still depend on the full M=2^B alphabet. Multiset beam's main scoring cost is
-O(K W n M); IS/SMC replace W by their sample/particle budgets. D2 already uses O(Nc M) factorized
-operators per layer, but retains global M-dimensional state. B12/B14 keep Bc=6 and Nc=32, so they do
-not test longer polar payloads. Preserve these receivers as small-B accuracy references; prioritize a
-polar-aware non-exhaustive proposer, procedural encoding and sparse count inference alongside the
-limited beam-budget study. Report 7's conditional LLRs permit polar candidate generation, but SCL
-lists are not exact conditional samples or partition functions. A practical design must bound the
-number of polar decoding calls and account for candidate misses and actual proposal densities.
-Full code-derived costs, paper comparison and proposed transition:
-`jobs/036_polar_combinations/results_combinations/analysis_2026-10-26/scaling.md`.
-
-**Tractability investigation, first installment:** Report 11 extends Report 9's character algebra with
-a normalized independent-parity proposal and a computable partition upper bound. It permits exact
-one-slot rejection correction without an exact polar partition oracle. A realizable dependent-parity
-triangle makes its acceptance exponentially small, so this is a conditional route with a concrete
-failure case, not an established practical receiver. Retaining small groups of dependent parity factors
-is one open repair; SCL-list proposals and bounded candidate inference remain alternatives.
-
-The report also separates discovery, interaction and output costs. Weighted configurations permit
-sparse count-tail storage bounded by their total transmitted-copy count, rather than M times K.
-Restricting only the output action has an expected-omitted-copy-fraction bound; conditioning the entire
-posterior on a candidate set requires a different error account. Existing revisable-sampling prototypes
-already demonstrate several proposal/correction interfaces on tiny cases; they do not establish useful
-mixing or large-payload performance. The experiment bank indexes tiny algebra checks and their limitations.
-Continue by resolving proposal coverage, correction acceptance and repeated residual-context costs
-before choosing an implementation. The runtime sources and HPC experiments are unchanged by this stage.
-
-**Second tractability pass, 27 October:** an explored-set repair replaces an envelope by exact physical
-weights on selected states and retains a normalized sampler for its complement. A product-coordinate
-exclusion trie avoids a hidden rejection cost when most reference mass is already explored. Reliable-basis
-flip search supplies one finite candidate rule; existing SCL lists can use the same repair. Correcting one
-cell repairs the earlier triangle's acceptance failure, although that cell contains only about one third
-of its target mass. This is a sampling improvement, not a claim that the explored list is sufficient.
-Repeated conflicts still defeat fixed global flip radius; exact component factorization repairs that
-particular control, but structural checks find no such small components automatically in the tested codes.
-
-Separately, score-variation bounds transfer conditional list coverage and envelope correction to nearby
-residuals, permitting reuse with an explicit deterioration bound. Repair and reuse can combine through the
-same pointwise envelope. Their total preparation, pattern-bank cost and global multiuser mixing remain
-unresolved. The report and three tiny algebra scripts now retain these constructions and counterexamples;
-there is no new end-to-end PUPE result or production decoder.
-
-**Editorial revision, 27 October:** Report 11 now has adjacent source and PDF directly in `docs/reports/`,
-uses the shared report style, and opens with the research aim. The concise rewrite retains the derivations
-and counterexamples. Its three algebra checks live in `tests/`; reproduction commands are in the experiment bank.
-
-**Third tractability pass, 27 October:** Report 11 now derives a bounded same-pattern pair proposer using
-the established four-symbol polar MAC construction, with explicit list, screening and repeated-context costs.
-An alternative XOR-first search exposes a code-consistency factor; a tiny counterexample reverses the
-uncorrected guide's preferred difference. Ordered-pair normalization and MH preserve the IID count target.
-The fourth algebra script checks these identities and finite balance, not joint SCL performance.
-Mixed-pattern discovery, useful list widths and complete-receiver cost remain open. Existing literature
-is now identified in the report; deriving an operation here is not itself a novelty claim. Small conditional
-benchmarks can proceed alongside further algebra, before selecting a complete scalable receiver.
-
-**Fourth tractability pass and initial implementation, 29 October:** conditioning selected overlap
-parities separates a fixed-pattern multiuser block into affine one-user laws. Shared rows across neighbours
-are charged once per slot; the sector count is 2^R for total conditioned rank R. A rank budget gives
-explicit omitted-interaction and conditional count-loss bounds, or the existing envelopes permit exact
-correction. A three-user physical control, a greedy-selection counterexample and a B12 pattern-pair census
-verify the algebra. Small useful ranks, inner acceptance and pattern discovery remain unproved; generic
-cutset conditioning is established prior art. This operation is not yet a production decoder.
-
-DEC-25–32 now implement SCL/basis multiset beams, independent/repaired/cached parity MH, joint/XOR pair
-MH and SCL-list MH. They accept a procedural PolarScenario and return sparse integer-ID counts without
-an M axis. The existing paired harness also accepts them through an explicit small-B adapter. Independent
-checks establish normalization, physical scores, detailed balance and exhaustive tiny REF endpoints;
-bounded B100 execution at K1/2 is not a multiuser performance claim. Smoke outcomes and commands belong
-to the experiment bank and tractability log. No HPC scripts were changed.
-
-**Whole-decoder bound and matched campaign, 29 October:** Report 11 now combines a common tilted parity
-product with an orbit-corrected multiset beam into DEC-33. Completing the Gaussian square gives a full
-configuration envelope. Independent weighted count tails then give an expected excess-PUPE bound;
-the common normalization cancels from the decision comparison. The single-user unit-energy factor
-tightens this bound. The current multiuser bound is still vacuous in the smoke: it is not a useful PUPE
-prediction or a certificate for finite MH chains. DEC-34 unions SCL and basis candidates before pruning.
-
-The bank now has ten procedural variants, DEC-25–34. 81 focused tests pass, including the historical
-job guards, new whole-tuple normalization/envelope checks and direct B100 K1/2 execution controls.
-Matched basis initialization and larger search budgets remove most of the earlier B12 smoke deficit:
-at K22/4dB, four frames, DEC25 misses one copy and the other nine tractable receivers miss none.
-The chain initializers already have zero PUPE and most chains do not move, so these outcomes establish
-neither an improvement from correction nor good mixing. Hard B14 discovery remains unresolved.
-
-[Job037](../jobs/037_polar_tractable/README.md) is configured locally: 60 CPU jobs, cap4, exactly the
-balanced Job-035/036 physical grid, with pinned historical D2/ODMA and selected explicit controls.
-Real historical B12/seed3201 controls have been merged successfully through the strict new audit.
-New HPC jobs have not been submitted. The experiment bank and tractability log retain commands,
-budget differences, timing extrapolations and next research gates. Report 11 remains in the flat report
-directory with shared styling; its source was compiled in the existing editor, without a separate PDF export.
+- REF — REFERENCE: exact finite count posterior on explicitly affordable alphabets/loads.
+- D2 — REFERENCE: common trained explicit-alphabet encoder comparator; approximate effective-channel model.
+- ODMA CRC-SCL/SIC — REFERENCE: native baseline for compatible unmodified polar signatures.
+- D0, learned scalar calibration — PARKED / historical baseline: retains the full M axis.
+- D1, learned global correction — PARKED / historical baseline: retains the full M axis and learned context.
+- D3, candidate-restricted D2 — PARKED: prior comparisons used full-alphabet candidate scans; discovery remains separate.
+- D4, learned candidate-geometry correction — PARKED: candidate-list improvement does not supply scalable discovery.
+- DEC-01, residual Gaussian — PARKED: approximation control; no new mechanism selected.
+- DEC-02, identical-slot product — PARKED: guide/control; loses joint dependence.
+- DEC-03, product-prefix refinement — PARKED: useful algebra, no demonstrated effective scalable provider.
+- DEC-04, bounded configuration beam — REFERENCE / legacy: DEC-14 is the preferred IID multiset implementation.
+- DEC-05, guided importance — PARKED: corrected weights do not establish concentration at current load.
+- DEC-06, corrected block/global chain — PARKED: invariant target established; effective exploration unresolved.
+- DEC-07, particle batches — PARKED: no broad resweep without better proposal/state retention.
+- DEC-08, quantized continuation — PARKED: current static approximation; no family-wide obstruction proved.
+- DEC-09, regional counts — PARKED: local/association state growth unresolved.
+- DEC-10, connected pairs — PARKED: current truncation lacks a demonstrated favourable regime.
+- DEC-11, Fourier intervals — PARKED: current explicit queries/certificates do not supply a scalable receiver.
+- DEC-12, signed cut SVD — PARKED: rank/error-envelope costs unresolved.
+- DEC-13, auxiliary fields — PARKED: exact representation, unproved useful sampling concentration.
+- DEC-14, explicit multiset beam — REFERENCE: strongest retained accuracy reference; full M scan remains.
+- Implicit joint multiset discovery and continuation — OPEN broader objective: no current receiver is selected. The grouped exploration remains paused, and the bounded-interference phase ends with its scoped negative assessment. Retain discovery/retention distinctions and charged SCL/SIC controls; another phase needs a distinct justified construction.
+- Joint affine-cell occupancy representation — REFERENCE exact source and moment checks: split group counts before complete words; no bounded-width posterior guarantee.
+- Gaussian affine-cell occupancy beam — PARKED as primary / REFERENCE diagnostic: early joint-allocation losses survive full covariance on four frozen cuts; capped B100 searches are incomplete. No new DEC ID or scalability claim.
+- Affine-cell one/two-copy polar likelihood queries — REFERENCE algebra and local diagnostic: valid cell normalization and prefix-mass bounds; large inner lists miss high-weight terms and have vacuous ranking intervals.
+- Plain sequential-SC list-complement estimator — PARKED at the tested budget: correct full-support importance identity, but severe omitted-weight concentration; no precision or mixing claim.
+- DEC-15, guide + product IS — PARKED: current mixture not a priority; no general IS closure.
+- DEC-16, guide + beam IS — PARKED: strong explicit result, lacks a new proposal advantage over beam.
+- DEC-17, guide + product + beam IS — PARKED: some high-SNR gains, no broad rerun before targeted explanation.
+- DEC-18, mixture + Gibbs — PARKED: high-SNR correction evidence retained; no scalable efficiency claim.
+- DEC-19, mixture + pair MH — OPEN: four B14 rows are failed/uncertified or incomplete; no three-seed hard-load comparison.
+- DEC-20, product-guided SMC — PARKED: current combination; incomplete cells prevent universal conclusions.
+- DEC-21, Gaussian SMC + Gibbs — PARKED: current combination; no broad follow-up selected.
+- DEC-22, product SMC + pair MH — PARKED: current combination; no broad follow-up selected.
+- DEC-23, product SMC + Gibbs — PARKED: current combination; no broad follow-up selected.
+- DEC-24, Gaussian SMC + pair MH — PARKED: current combination; no broad follow-up selected.
+- DEC-25, SCL-only beam — CLOSED at tested budgets: CRC-empty discovery collapses at high load.
+- DEC-26, basis-flip beam — REFERENCE: frozen procedural baseline; amplitude-aware discovery and continuation/retention remain unresolved questions.
+- DEC-27, independent-parity MH — PARKED as primary: B14/K26 at 4/10dB improves on DEC-26, but trails DEC-32.
+- DEC-28, repaired-parity MH — PARKED / targeted ablation: close to DEC-32 at K26, but better than it at B14/K7/0dB.
+- DEC-29, fixed residual-cache MH — CLOSED at tested budgets: little correction benefit; no general cache impossibility.
+- DEC-30, four-symbol pair MH — PARKED as primary: completed B14/K26 cells trail DEC-32; retain as a pair-move ablation.
+- DEC-31, XOR-pair MH — PARKED / ablation: simpler DEC-32 is better in highlighted cells; not explained by 1/P alone.
+- DEC-32, SCL single-slot MH — REFERENCE control: exact invariant law, weak finite exploration; separate isolated errors from the measured single-slot likelihood basin.
+- DEC-33, product/beam IS — CLOSED at tested budgets: B14/K26 decisions are near-identical to DEC-26; certificates remain vacuous.
+- DEC-34, SCL+basis union beam — PARKED: modest B14/K26 gain at 6dB, but trails DEC-32; no broad union resweep.
+- Character-bound screen within DEC-26 — REFERENCE / retained local primitive: a separate 48-frame panel improves totals but worsens some seeds; no further ordering sweep is the main research direction.
+- Pooled raw/character complete states — PARKED as the main construction at user steering; REFERENCE diagnostic: 126/3 missed copies versus 163/13 for almost equal-context raw W64, each out of 624. Post-hoc evidence remains; no new DEC ID or campaign default.
+- Character-prefix ranked search — REFERENCE diagnostic within DEC-14/26: reproduces all 16 DEC-14 decisions without a mandatory payload scan; adaptive work can still be exponential.
+- Discovery-only explanation of the hard frame — CLOSED: complete guide discovery still loses a much higher-weight complete state; W32 to W64 also fails on this frame only.
+- Excluded-self list MH within DEC-32 — PARKED after exact-kernel check/two-frame null result; not a correctness fix or a new DEC family.
+- Mixed-pattern block proposals / affine conditioning — OPEN, conditional: a hard state is a strict one-slot likelihood optimum, but all 23,409 truth-directed pair repairs also lose; do not assume a pair proposal solves it.
+- Exact-prior-covariance continuation — PARKED as primary; REFERENCE diagnostic: 19 versus 21 missed copies at 4dB, but 15 remain on the hard frame and another worsens. No procedural extension scheduled.
+- One-pass prior-Gaussian posterior-mean ranking — CLOSED at the tested B14/K26 setup: 121/104 missed copies at 4/10dB; no closure of data-conditioned moment methods as a class.
+- Accurate data-conditioned marginal contrasts — OPEN algebraic question: means have a small averaged collision-regret allowance here, but their continuation queries remain difficult; keep multiplicity tails in the receiver contract.
+- Log-continuation comparison error — REFERENCE guarantee: full-alphabet error oscillation Omega adds at most tanh(Omega/2) to the one-copy mean action's conditional count-regret allowance; a shortlist needs a separate omitted-mean-mass term. Common score error cancels, but useful error/discovery bounds remain unresolved.
+- Midpoint projected odd-law calculation — REFERENCE identity / OPEN provider option: even terms cancel exactly in each continuation contrast. A cheap provider for its conditioned mean and odd remainder remains missing; the shared tagged-user law below supplies a separate exact conditional route that integrates candidate likelihoods directly.
+- Shared tagged-user marginalization — REFERENCE algebraic construction: integrating one tag over fixed C gives all original mean comparisons within C under one common nuisance law. Every other user retains the full alphabet; target evaluation needs only supplied words and C, while useful sampling remains unresolved.
+- Reciprocal-count correction of the tagged law — REFERENCE exact construction: dividing by b_C+1 restores the full count posterior conditioned only on at least one word in C. Its exact conditional Bayes decision costs at most posterior P(no word in C), with no one-copy approximation. Counts and outside-C words remain available.
+- Matched marginal/refreshed MH ordering — REFERENCE guarantee: for the same tag-independent nuisance proposal and target, summing over the tag before MH dominates the refreshed-tag kernel off diagonal. The operation costs extra candidate factors; no arbitrary-DEC32 or wall-clock dominance follows.
+- One marginalized tag guarantees fast mixing — CLOSED as an inference: a generic two-triangle K3 control retains a three-user barrier and vanishing spectral gap. This does not establish PUPE failure or close the tagged construction.
+- One-slot tagged MH on the hard frame — REFERENCE negative discriminator: marginalization raises exit flow only2.038-fold, to2.416e-6 per proposal;99.975% of extra movement is internal tag exchange. Any confined exact-tail readout retains the18-miss explanation. This proposal is not promoted; a bounded test of coordinated changes is a proposed gate.
+- Joint count fit on cached words — REFERENCE diagnostic: a second initialization and physical integer exchanges improve the B14 width-32 panel. Effective discovery at comparable total work remains open.
+- B100 SIC residual rescue — REFERENCE / retained for matched benchmarking: progressive SCL512 with one/two weak cancellations released after stalled batches improves on progressive SCL512 at K100/0.5 dB. The one-pass SCL128 rollback is parked. The magnitude and transfer limits are in the experiment bank.
+- Dropping the midpoint odd remainder — CLOSED as an unconditional shortcut: even with exact conditioned means it reverses 30/1,440 tiny polar comparisons, including nine top-K boundary exchanges. No closure of controlled odd corrections or conditioned approximations follows.
+- Positive discrete/Gaussian continuation hierarchy — REFERENCE algebra: exact positive endpoints and convolution-defect identity; retaining q of h users restores q/h of higher cumulants. Higher orders still have explicit contraction costs.
+- One-discrete-user prior continuation — PARKED as primary: the hard frozen cut still ranks every compatible child below at least 32 incompatible ones, even with exact prior covariance; this does not close higher-order or conditioned laws.
+- Unmodified first-order source-mixture response — CLOSED as a positive likelihood provider: negative on 71/268 hard-cut candidates. Clipping/exponentiation has no inherited guarantee.
+- Residual-specific exponential tilt + continuation — REFERENCE diagnostic / OPEN provider option: on all 268 saved hard-cut candidates, tilted Gaussian/one-discrete scores retain 14/15 compatible states versus zero before. Explicit-M, oracle-labelled diagnostic; its independent reference is not the conditioned multiuser law needed by the midpoint identity. No full-alphabet ranking or receiver gain established.
+- Full-cover character partition intervals — REFERENCE / PARKED as primary per-query implementation: all six selected-query intervals contain the explicit sums, but tighter runs create 12,008–12,356 cells before supplying any tilted moments. No dictionary in this operation does not imply non-exponential work.
+- Rare full-message repeats imply independent/distinct tilted slots — CLOSED as an inference: three selected h16 reference laws repeat with probability .377–.535, versus .00730 for the uniform prior. These are reference-law probabilities, not posterior collision estimates.
+- Large-alphabet one-copy mean targeting — REFERENCE guarantee / retained design simplification: exact-mean action has averaged excess count loss at most (K-1)/2^(B+1) under uniform IID messages; nonuniform sources use their squared-probability sum. This simplifies readout, not multiuser inference. No B100 receiver run or current-fixture source change.
+- One fixed observation tilt + covariance beam — REFERENCE / PARKED as primary: complete 16-frame control misses 19/0 copies versus DEC-14 21/0 and covariance 19/0, each out of 208; hard frame improves 18->11 but other frames worsen. Reuse benefit versus approximation drift remains unresolved.
+- Near-complete joint posterior coverage as a necessary decision criterion — CLOSED: disjoint joint laws can have identical count tails. Retained mass remains a diagnostic, not the sole research objective.
+- One-copy posterior-mean readout — REFERENCE bound only: not adopted; it loses a real repeated copy that the existing count-tail readout recovers.
+- Published-receiver performance curves — OPEN / deferred benchmarking task: the B100/K100 panels support a modest rollback benefit at 0.5 dB on synthetic balanced banks. A matched grid remains unrun; implicit joint multiset search remains unresolved and no next construction is selected.
 
 ## Deferred scope
 
-Encoder learning, broad placement sweeps, the retired shared mixer, hash/amplitude searches and sectioned
-association work remain deferred. Targeted generator/CRC, placement and energy geometry controls are now
-within the current investigation. Historical code, manifests and Reports 1–6 remain
-available. Unknown K, fading and false-alarm-aware output losses require new contracts. No current evidence
-establishes dense optimality, paper-scale reproduction or useful multiuser PUPE at B100.
+Unknown K, fading and false-alarm-aware losses require new contracts. Large-payload and published-receiver comparisons require a declared physical model, power, rate, resources and computational budget. The B100/K100 tests establish count-PUPE for the specified balanced synthetic banks and receiver budgets. They do not establish dense optimality or a performance advantage over published curves.

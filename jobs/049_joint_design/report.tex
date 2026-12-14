@@ -1,0 +1,1690 @@
+\documentclass[11pt,a4paper]{article}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\ReportShortTitle}{Joint design at unknown load}
+\input{docs/reports/report_style.tex}
+\usepackage{graphicx}
+\newcommand{\E}{\mathbb E}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\smallskip\lead{#1}\par}
+\newcommand{\linebreakbar}{\par\noindent{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\outdir}{results/dec49_joint_design}
+\newcommand{\V}{\mathcal V}
+\newcommand{\M}{\mathcal M}
+\newcommand{\T}{\mathcal T}
+\raggedbottom
+\begin{document}
+{\small\color{muted}JOB 049 \quad / \quad RESEARCH NOTE \hfill 14 December 2026}\par
+{\LARGE\bfseries How much do the transmitter and\\[2pt]a second search buy us?}\par
+{\large Unknown activity \quad / \quad 100 useful bits \quad / \quad 30,000 channel uses}
+\linebreakbar
+\lead{About 0.55--0.60 dB against blind DEC-38.} At 250 users, the new system
+reached the target at \textbf{2.10 dB} on 64 fresh frames and \textbf{2.11 dB}
+on a separate 32. Blind DEC-38 with 24 extra search slots needed 2.70 and
+2.66 dB respectively. This corresponds to about \textbf{12--13\% less mean
+energy per useful bit}. Against our previous best design, Job 048, the
+respective savings were \textbf{0.37 and 0.30 dB}.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/analysis/gain.pdf}
+\end{center}
+{\small Bars give paired 95\% intervals including grid uncertainty. The dashed
+line is the 0.30 dB goal. The first three controls use the original
+waveform. The last three use the proposed one.}\par
+
+\lead{What changed.} Give one more bit to choosing the placement. Raise the
+weakest packets from 0.64 to 0.69 of average energy, and reduce the peak from
+1.44 to 1.38. Keep the same code length, CRC and average power. After the signed
+interference receiver stops, let a wider list continue cancellation when enough
+energy remains. This can rescue an entire frame that would otherwise be lost.
+
+\lead{What is worth keeping.} The new signal and extended search do most of the
+work. Retesting doubtful earlier reports saves only 0.009 and 0.003 dB beyond
+that on the two panels. The 0.30 dB goal against the strongest alternative
+remains open. At the lowest passing energy the slowest frames cost too much.
+Around \textbf{2.2 dB}, fewer than 1.6\% of reports were missed on both panels
+and the time budget relative to DEC-38 held.
+
+\lead{Where it fails.} At 300 users and 3 dB the new system missed 28.42\%
+on eight frames. Restoring the old powers with the same code cut that to
+0.67\%. The power choice needs a wider operating range.
+
+\lead{What the mathematics adds.} Before decoding, even the best quadratic
+estimate of active users has about 5.52 users of worst-case RMS error on two
+new dictionaries at 2.20 dB. Recovered reports and their residual allow a
+much more accurate estimate in the operating region.
+
+\vfill
+{\small\color{muted}Jump to\quad
+\hyperref[comp]{DEC-38}\quad
+\hyperref[paper]{Paper}\quad
+\hyperref[time]{Time}\quad
+\hyperref[high]{High load}\quad
+\hyperref[scope]{Scope}\quad
+\hyperref[risk]{Theory}\quad
+\hyperref[final]{Next test}}
+\newpage
+
+\section{The comparison with DEC-38}\label{comp}
+\lead{64 independent frames at 250 users.} Pair each public dictionary seed,
+100-bit messages and thermal noise across all energies and methods. Changing
+the prefix changes the transmitted signal. This measures an average over
+public banks. Repeated service on one fixed bank needs a separate check.
+All rows below infer activity.
+DEC-38 is the fitted blind decision with 24 extra search slots, the strongest
+fixed margin on the previous local panel. Job 048 uses signs and calibrated
+occupancy with six extra slots. Review adds extended recovery with a check
+of doubtful words. Wide uses identical extra search without that check.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Signal & Receiver & Required dB & Bracket (dB) & False at target\\
+\midrule
+045 & DEC-38 $+24$ & 2.699 & 2.65--2.70 & 0.505\%\\
+045 & 048 & 2.474 & 2.45--2.50 & 0.373\%\\
+045 & 048 with review & 2.343 & 2.30--2.35 & 0.531\%\\
+049 & Adapted DEC-38 $+24$ & 2.487 & 2.40--2.50 & 0.561\%\\
+049 & Adapted 048 & 2.257 & 2.25--2.30 & 0.304\%\\
+049 & Wide & 2.113 & 2.10--2.15 & 0.856\%\\
+049 & \textbf{Full review} & \textbf{2.103} & 2.10--2.15 & 0.778\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subhead{Same power, same 16,000 reports at 2.50 dB}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & Missed & Miss \% & False copies & False \%\\
+\midrule
+Original DEC-38 $+24$ & 2,332 & 14.575 & 127 & 0.996\\
+Original 048 & 717 & 4.481 & 50 & 0.356\\
+Original 048 with review & 394 & 2.463 & 34 & 0.218\\
+New signal with DEC-38 $+24$ & 680 & 4.250 & 76 & 0.517\\
+New signal with 048 & 114 & 0.713 & 20 & 0.126\\
+New signal with full review & \textbf{113} & \textbf{0.706} & 20 & 0.126\\
+\bottomrule
+\end{tabular}
+\end{center}
+At this energy the new signal with 048 already accounts for almost the full
+improvement. Changing just the signal in DEC-38 also helps. But the fixed-energy
+gain is uneven. Three of its 64 frames still lost half the reports or more on
+the new signal. There were none with the new signal and 048 at this energy.
+
+\subhead{What the percentages mean}
+For true load $K$, output length $L$ and $H$ matched copies, average
+$(K-H)/K$ and $(L-H)/\max(1,L)$ separately over active frames of a given load.
+This is why dividing total false copies by 16,000 gives a different answer.
+The target is 5\% misses, 2\% false and 1\% probability of returning any
+reports on idle frames. The last constraint is bounded analytically.
+Use the last failing and first subsequent passing nodes, linearly interpolating
+both active losses and taking the later crossing. At 2.10 dB full review still
+missed 5.094\%, falling to 3.681\% at 2.15. Extra decimal places in a crossing
+come from interpolation.
+\newpage
+
+\section{Where the paper sits}\label{paper}
+\lead{Use the paper's error measure for this comparison.} A message counts
+as recovered when it is present in the list. At 250 users the proposed
+polar curve in
+\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{Figure 3 of \"Ozates, Kazemi and Duman}
+is near \textbf{2.70 dB} for 5\% membership error. The new point is about
+\textbf{0.60 dB below that marker} on the primary panel and 0.59 dB below
+it on the repeat. Both are unpaired readings. There is no published 225-user
+point on that plot. The authors use the active count in the shortlist and
+choose the code length and number of powers by load. At 250 they use 256
+chips and three power levels. We use a single public profile across loads.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Reference or local system & Load given & Membership dB & Joint dB\\
+\midrule
+Published polar marker & Yes & $\approx 2.70$ & ---\\
+Local shortlist reconstruction & Yes & 3.203 & 3.260\\
+Complete DEC-38 & Yes & 2.720 & 2.720\\
+Fitted DEC-38 $+24$ & No & 2.699 & 2.699\\
+Job 048 & No & 2.474 & 2.474\\
+New with full review & No & 2.103 & 2.103\\
+\bottomrule
+\end{tabular}
+\end{center}
+The local known-count measurements used the same 64 public seeds, source bits
+and real noise as the primary study. The true-count DEC-38 result exceeds
+the new membership threshold by 0.617 dB (paired grid interval 0.45--0.80).
+The two DEC-38 variants use different search budgets and readouts.
+Their order says little about the isolated value of knowing the count.
+
+\subhead{A familiar reference at 2.50 dB}
+The reconstruction missed 68.89\% by membership and complete DEC-38 missed
+17.01\%. The corresponding rates for blind DEC-38, 048 and full review were
+14.58\%, 4.48\% and 0.71\%. The reconstruction uses independent thermal
+quadrature noise in addition to the real observation, complex magnitudes,
+shortlist-based variance, SCL128 and batch cancellation. Its threshold is
+about half a decibel above the published marker. Its 1.10 dB deficit against
+our method measures the gap to that local implementation only.
+
+\subhead{Could longer lists explain this?}
+If a list of length $L>K$ is cut arbitrarily to $K$, at most $L-K$ correct
+copies are lost. The resulting membership error is bounded above by
+$\max(K-H,L-H)/K$. On the primary panel, applying that pessimistic bound
+changes the new threshold from 2.10332 to 2.10354 dB.
+Truncation with the true count is a scoring diagnostic only.
+For the main comparison, both missed and false copies are always charged.
+\newpage
+
+\section{Separating the contributions}
+\lead{Positive means less energy is needed.} Each interval resamples the
+64 whole frames 10,000 times with a common draw across receivers and energy
+nodes. The last column also allows a crossing anywhere in its grid cell by
+subtracting opposite endpoints. These are paired percentile intervals, with
+no guarantee against all possible between-node behavior.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Comparison against full review & Saving & Linear 95\% & With grid 95\%\\
+\midrule
+Original DEC-38 $+24$ & 0.596 & 0.527 to 0.661 & 0.45 to 0.75\\
+Original 048 & 0.371 & 0.304 to 0.442 & 0.25 to 0.60\\
+Review on original signal & 0.240 & 0.180 to 0.281 & 0.10 to 0.40\\
+Adapted DEC-38 $+24$ & 0.384 & 0.325 to 0.489 & 0.20 to 0.60\\
+Adapted 048 & 0.153 & 0.063 to 0.191 & 0.00 to 0.30\\
+Wide search alone & 0.009 & 0.001 to 0.051 & $-0.10$ to 0.15\\
+\bottomrule
+\end{tabular}
+\end{center}
+One resampled threshold for the full receiver lay outside its grid. The
+corresponding comparisons retain that open side. Re-selecting the lowest
+threshold among the six other blind designs on each draw yields the same
+reported limits as the last row.
+
+\subhead{The gain over the previous design has two parts}
+Holding the 048 receiver fixed, changing the signal saves 0.217 dB
+(grid interval 0.10--0.45). Holding the new signal fixed, adding the recovery
+stage saves another 0.153 dB. Reversing the order gives 0.131 dB for the
+receiver change followed by 0.240 dB for the signal change. The two routes
+agree on the end-to-end difference. Both suggest substantial value in the
+transmitter. The interaction estimate of 0.022 dB is descriptive.
+
+\subhead{Where extra search helps}
+At 2.20 dB, the adapted 048 receiver missed 738 reports and returned 45
+false copies. Wide search reduced the misses to 269 while increasing false
+copies to 51. Allowing releases brought those figures to \textbf{253 and 39}.
+The 14 frames whose miss count improved over adapted 048 had no offsetting
+increase in misses on any other frame. The paired reduction of 3.03 percentage
+points has a 95\% interval of 0.64--6.00. Two severe frames disappeared.
+
+On this same signal, adapted 048 passed the miss test at 2.20 dB but failed
+again at 2.25 dB. That is why a first isolated pass would give a different
+answer. The wide-search control is close enough that a claim for a new
+retraction rule would need much tighter evidence.
+\newpage
+
+\section{Replication and rare failures}
+\lead{A separate test on a shifted energy grid.} Keep every setting and the
+decision rule fixed. Use 32 new public dictionaries, messages and noise draws
+at 250 users, with nearby loads interleaved. Each panel is analyzed separately.
+Energy savings are in dB against full review on the new waveform.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Repeat & Required dB & Saving & Grid 95\% & False at target\\
+\midrule
+Original DEC-38 $+24$ & 2.661 & 0.549 & 0.40 to 0.80 & 0.447\%\\
+Original 048 & 2.413 & 0.301 & 0.20 to 0.45 & 0.356\%\\
+Original with review & 2.285 & 0.173 & 0.05 to 0.30 & 0.396\%\\
+New with DEC-38 $+24$ & 2.498 & 0.385 & 0.20 to 0.60 & 0.595\%\\
+New with 048 & 2.234 & 0.121 & 0.00 to 0.25 & 0.480\%\\
+New with wide search & 2.115 & 0.003 & $-0.10$ to 0.15 & 1.124\%\\
+New with full review & \textbf{2.112} & & & 0.961\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The full receiver passed at 2.12 dB in the repeat. Its measured bracket is
+2.02--2.12 dB. Of 10,000 resamples, 68 produced open thresholds for it.
+Re-selecting among the six controls gave 127 open differences and the same
+grid interval as the wide-search row. The new signal alone saved 0.179 dB
+with 048 (grid interval 0.10--0.35). Estimated false risk rose by 0.514
+percentage points against original DEC-38 and 0.606 against original 048.
+Both exceed the 0.50 point allowance. Against wide search it fell.
+
+\subhead{Are a few unlucky frames driving the gain?}
+Delete one primary frame at a time. The estimated gain against original
+DEC-38 ranges from 0.582 to 0.612 dB. Against original 048 it ranges from
+0.342 to 0.382 dB. These are sensitivities, separate from the intervals above.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Full review & Median missed & Worst missed & Severe & Missed overall\\
+\midrule
+Primary 2.10 dB & 5 &165&2/64&815/16,000\\
+Primary 2.15 dB & 3.5 &154&1/64&589/16,000\\
+Primary 2.20 dB & 3 &14&0/64&253/16,000\\
+Repeat 2.12 dB & 5 &135&1/32&349/8,000\\
+Repeat 2.22 dB & 3 &15&0/32&116/8,000\\
+\bottomrule
+\end{tabular}
+\end{center}
+A severe frame loses at least half its reports. In the primary comparison
+at 2.20 dB the recovery stage gained 361 weak, 116 middle and eight strong
+true reports, losing none. A single frame contributed 144 of the 485.
+On the repeat at 2.22 dB, 171 of the net 389 came from one frame.
+Counts of severe frames near zero still allow rare outages.
+\newpage
+
+\section{What the gain costs}\label{time}
+Times include dictionary construction, blind activity selection, decoding,
+rollback, count fitting, extra lists and every failed recovery. Work done once
+at a shared branch is charged to each descendant. The left columns compare
+each method at its own first passing grid node. The right columns compare the
+same energy across all receivers.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{At first persistent pass}&\multicolumn{2}{c}{At 2.50 dB}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+System & dB & Mean s & p95 s & Mean s & p95 s\\
+\midrule
+Original DEC-38 $+24$ & 2.70 & 10.35 & 14.22 & 13.06 & 18.14\\
+Original 048 & 2.50 & 7.31 & 9.26 & 7.31 & 9.26\\
+Original with review & 2.35 & 10.23 & 16.94 & 7.74 & 10.92\\
+New with DEC-38 $+24$ & 2.50 & 18.78 & 26.34 & 18.78 & 26.34\\
+New with 048 & 2.30 & 10.83 & 14.41 & 8.97 & 10.77\\
+New with wide search & 2.15 & 14.67 & 27.87 & 9.02 & 10.82\\
+New with full review & 2.15 & 14.71 & 27.88 & 9.03 & 10.82\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{The answer depends on the reference.} At the passing nodes full review
+costs $1.42\times$ mean and $1.96\times$ p95 against DEC-38. The latter is
+close to the ceiling. Against original 048 it costs $2.01\times$ and
+$3.01\times$. This fails the twofold cost test. At a common 2.50 dB those
+ratios against 048 are $1.23\times$ and $1.17\times$.
+
+\subhead{Where the time goes}
+Average dictionary construction increased from 0.81 to 1.63 seconds.
+At 2.15 dB the full design used a mean 1,773 calls at width 128, 122 at 512,
+and 4.59 at 4096. Its recovery activated on 15 of 64 frames and added a mean
+1.59 seconds, with a maximum of 19.09 seconds. At 2.50 dB it activated once.
+At 2.15 seven frames had at least 80 excess packet energies before review.
+Leaving these alone simply because they looked difficult would sacrifice
+much of the observed benefit.
+
+\subhead{Hardware and scope}
+Each of the 32,768 masks has 256 sites. The bank has 8,388,608 edges.
+The code does no $2^{85}$ payload enumeration. A fresh process on development
+seed 4900203 at 2.20 dB peaked at 387 MiB with blind DEC-38, 411 MiB with
+048 and 437 MiB with the full new design. The largest of six probes was
+490 MiB for adapted DEC-38. These are single-frame measurements.
+Local processes ran concurrently on a laptop with one numerical thread per
+worker. Cache, contention and memory pressure limit timing precision.
+A real-time claim needs a hardware and latency budget.
+\newpage
+
+\section{A practical operating point}
+The first passing energy minimizes an error-based criterion. A receiver with
+a runtime constraint may need a higher energy. Here are the primary means
+with the measured nodes marked. The miss axis is logarithmic.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/analysis/curves.pdf}
+\end{center}
+
+\lead{If the reference is DEC-38.} The first repeat pass cost 16.78 seconds on
+average and 30.38 at p95, against 10.61 and 14.07 for DEC-38. That misses the
+tail budget. The first nodes meeting both time limits are 2.15 dB on the
+primary and 2.22 dB on the repeat. At 2.20 and 2.22 dB the new
+system is about 0.50 and 0.44 dB below the respective DEC-38 crossings while
+meeting both timing limits. False reports were 0.248\% and 0.418\%.
+No frame lost half its reports at either node. With zero such events the
+one-sided 95\% binomial upper limits are still 4.57\% on 64 frames and
+8.94\% on 32, evaluated separately as $1-0.05^{1/n}$.
+
+\lead{If the reference is the faster 048.} At those same energies the tail
+cost still exceeds twice the 048 p95 at its own passing node. At 2.30 dB on
+the primary grid and 2.27 dB on the repeat, both time ratios are below two.
+Misses are 1.18\% and 1.35\%. The remaining savings below the 048 interpolated
+crossings are 0.17 and 0.14 dB. These are descriptive operating choices
+after inspecting the curves. We have no confidence interval on a deadline.
+
+\lead{How firm is the time limit?} Resample 10,000 paired sets of frames
+at these fixed nodes. Against DEC-38 at 2.20/2.22 dB the central 95\% ranges
+for the p95 ratio were 1.25--2.03 and 1.03--2.03. Against 048 at 2.30/2.27
+they were 1.37--2.12 and 1.34--1.82. The mean ratios stayed below two
+throughout the corresponding intervals. This check omits node selection
+and systematic machine effects.
+\newpage
+
+\section{How many devices actually transmitted?}
+\lead{Use the recovered packets twice.} The initial estimate controls search.
+We can report a second estimate to the gateway without changing any message.
+Let $L$ be the number returned, $r$ the physical residual and
+$q=(\|r\|^2-n\sigma^2)_+$. Try $L+q$ and $L+q/0.69$.
+Most missed packets late in cancellation are weak. A raw packet energy
+can therefore represent more than one missing report. Use the scan's own
+length on the light path. Round and clip all totals to 0--320.
+
+\subhead{Mean absolute error in users}
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Panel & dB & Initial & $L$ & $L+q$ & $L+q/0.69$ & Fitted\\
+\midrule
+Primary & 2.00 & 4.69 &27.20&7.56&2.78&2.36\\
+64 frames & 2.10 & 4.69 &11.33&3.48&1.58&1.53\\
+& 2.15 & 4.69 &7.91&2.58&1.27&1.52\\
+& 2.20 & 4.70 &3.38&1.31&\textbf{0.94}&1.19\\
+& 2.50 & 4.58 &1.55&0.61&0.61&0.69\\
+\midrule
+Repeat & 2.02 &4.00&28.47&7.38&3.94&3.06\\
+32 frames & 2.12 &3.97&9.19&3.06&1.44&1.94\\
+& 2.17 &3.97&3.84&1.59&1.13&1.44\\
+& 2.22 &3.97&2.59&1.28&\textbf{1.22}&1.41\\
+& 2.47 &3.94&1.41&0.91&0.78&0.81\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The simple weak-power rule got the count exactly right in 21 of 64 frames
+at 2.20 dB and 12 of 32 at 2.22. Its signed mean error was $+0.03$ on each.
+At 2.10 its worst error rose to 19 users. When interference persists,
+the residual can contain stronger packets and wrong subtractions. There is
+no guarantee that $q$ tracks the number missing. These totals remain
+separate from the number of messages issued.
+
+\subhead{What learning bought}
+Fit a continuous correction to $L$ with nonnegative slopes by least squares.
+Use knots at $\sigma^2(\chi^2_{n,0.95}-n)$ and 80. Starting at zero, the
+slopes were 0.313, 1.580 and 0.829. Training used two independent frames for
+each of six loads (25, 125, 200, 235, 270, 315) at four energies (1.95, 2.20,
+2.50, 2.85 dB), about 610 seconds in total. Reconstructing the residual and
+applying the correction took about 0.05 extra seconds per frame. The fitted
+version helped at the lowest energies. Its worst errors there were 14 and 19
+versus 19 and 32 for the weak-power rule.
+
+The 2.20/2.50 and 2.22/2.47 checks were planned first. The lower-energy rows
+are a sensitivity analysis. No rule here changes the main energy crossings.
+\newpage
+
+\section{Is it power or the extra prefix bit?}
+\lead{Both matter.} On the first 32 primary frames we can change each
+transmitter choice separately while keeping the receiver rule fixed.
+Re-use the same messages and noise, including the assignment of reports to the
+three power classes. A longer prefix also changes the placement, polar rate
+and collision probability. Each column is the mean percentage of reports
+missed out of 8,000, including stalled frames.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Receiver & Signal & 2.20 dB & 2.30 dB & 2.40 dB\\
+\midrule
+048 & Original &20.84&12.46&8.19\\
+& New powers only &13.35&3.49&2.50\\
+& 15 bits only &9.73&5.86&3.58\\
+& Both &\textbf{3.66}&\textbf{1.48}&\textbf{0.90}\\
+\midrule
+048 with review & Original &10.50&6.03&3.75\\
+& New powers only &3.18&2.15&1.79\\
+& 15 bits only &5.41&3.68&2.20\\
+& Both &\textbf{1.65}&\textbf{1.28}&\textbf{0.81}\\
+\bottomrule
+\end{tabular}
+\end{center}
+At 2.20 dB with review, adding the new powers to the longer prefix reduced
+misses by 3.76 percentage points (paired 95\% interval 2.38--5.91).
+It helped 31 frames, with one tie. Adding the longer prefix to the new
+powers saved 1.53 points (0.76--2.35). It helped 21 frames and hurt ten.
+False fractions in table order with review were 1.05\%, 0.46\%, 0.51\%
+and 0.18\%. On its own the new power mix with 048 had four severe stalls
+at 2.20. Review removed all four from the severe category.
+
+\subhead{Why stop at 15 bits?}
+On a further screen of the first 16 of these frames, use the same new powers
+with 16 bits, 84 remaining payload bits, CRC16 and 65,536 masks.
+At 2.20 dB the miss fraction was 1.13\% with or without review, compared
+with 1.83\% with review at 15 bits. But p95 was 24.36 seconds at 16 bits
+against 11.09 for original 048. The 15-bit p95 also exceeded this local
+budget at 27.53 seconds. This small screen cannot establish a 16-bit energy
+gain. The extra memory and failed timing threshold kept it off the cluster.
+
+\subhead{Can the odds update be dropped?}
+On the original signal with 32 frames, keeping the signed interference
+prediction but dropping the auxiliary evidence correction gave 2.504 dB
+against 2.501 with both. The grid interval on the difference was
+$-0.15$ to $+0.15$ dB. This experiment cannot establish a distinct dB gain
+from the odds correction.
+\newpage
+
+\section{Does the direction transfer?}
+\lead{At 225 users, yes.} These are 16 independent frames per node.
+The primary grid leaves the upper 95\% limit open against both original
+controls. The supplemental grid extends the exposed sides by 0.10 dB to
+2.70 for original DEC-38, 2.50 for original 048 and 1.60 for 048 on the
+new signal, with and without review. This leaves the point estimates unchanged.
+The table gives the resulting grid-aware intervals on savings in dB.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+225 users & Required dB & Saving & Extended 95\%\\
+\midrule
+Original DEC-38 $+24$ &2.540&0.743&0.50 to 1.00\\
+Original 048 &2.331&0.534&0.30 to 0.70\\
+Original with review &2.243&0.446&0.20 to 0.60\\
+New with DEC-38 $+24$ &2.130&0.333&0.10 to 0.55\\
+New with 048 &1.903&0.106&$-0.10$ to 0.30\\
+New with full review &\textbf{1.797}&&\\
+\bottomrule
+\end{tabular}
+\end{center}
+At a common 2.20 dB, the original DEC-38 and 048 missed 639 and 290 of
+3,600 reports respectively. On the new waveform, 048 with or without review
+missed 33. The direction against the original signal transfers. The estimate
+for just the review step is imprecise. The 225-user comparison omitted the
+wide-only variant.
+
+\subhead{A blind receiver also has to cope with other loads}
+At 2.50 dB use 24 separate frames at each of 0, 1, 2, 4 and 10 users.
+Full review missed two of 408 reports, one each at loads two and ten, with
+no false reports or idle alerts. Original 048 also missed two, one at load
+one and one at two. The small idle sample by itself cannot certify 1\%.
+The bound comes from the two detection thresholds below.
+
+The primary grid included four frames each at 249 and 251 users. At 2.20 dB
+the final receiver missed 0.60\% and 1.20\%. On the repeat's two frames per
+neighbor at 2.22 dB it missed 2.21\% and 2.59\%. These checks use the same
+rules without telling the receiver which users are present or how many.
+
+Four further frames per load at 2.50 dB gave miss rates of 0, 0.31, 0 and
+0.38\% at 20, 80, 150 and 200 users. At 275 users the result was 0.55\%.
+At 320 users it deteriorated to 95.31\% with 17.61\% false outputs.
+Clipping the post-decoding load estimate at 320 gave the exact answer on
+all four failed frames. Accuracy of that total can be misleading.
+\newpage
+
+\section{The price of an accurate initial count}
+\lead{One shared chip, exactly matched data positions.} In the new signal
+every row has 256 sorted, distinct positions. No varying sign uses site zero.
+Move each row's first, fixed sign to site zero with amplitude
+$a=\sqrt{1.38/256}$. For each row of energy $e_p$, use
+$\sqrt{(e_p-a^2)/255}$ on the same 255 varying signs as before. The total
+energy of every possible transmission, the chip peak and all noise draws are
+unchanged. The pilot uses one of the 256 occupied positions.
+The changed receiver input at the shared position is
+\[
+ Y_0=aK+Z_0,\quad \widehat K_{\rm lin}=Y_0/a,\quad
+ \mathrm{sd}(\widehat K_{\rm lin}\mid K)=\sigma/a.
+\]
+This works because all terminals are synchronous and add coherently. The
+received amplitude at 250 is about 18.36 in the chosen normalization, which
+is a separate dynamic range concern.
+
+\subhead{Remove the count from all data computations}
+Round and clip the reading and use it with the usual six extra search slots
+on the heavy path. Project out site zero, rescale data and noise together
+to unit mean data energy, and recompute residual loads from the data alone.
+Use the same signed receiver and full recovery. The light path uses the
+projected observation and its own length estimate. With one fewer independent
+noise coordinate, keeping the previous energy thresholds is conservative
+on idle frames.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+dB & Signal & Initial MAE & Exact total & Miss \% & False \%\\
+\midrule
+2.20 & 049 &4.875&0/32&1.650&0.178\\
+& With pilot &0.469&18/32&2.113&0.246\\
+2.40 & 049 &4.781&0/32&0.813&0.114\\
+& With pilot &0.438&18/32&0.800&0.076\\
+\bottomrule
+\end{tabular}
+\end{center}
+The 32 frames are the first half of the primary 250-user panel. At 2.20 dB,
+the pilot added 0.463 percentage points of misses (paired 95\% interval
+0.013--1.025). The corresponding change at 2.40 was $-0.013$ points
+($-0.188$ to 0.150). With the pilot the mean cost was 17.23 seconds at
+2.20 dB against 13.63 previously. The nonuniform chip implementation
+does more work.
+
+On precisely those 32 frames at 2.20, the separate weak-power correction
+after decoding already reached 0.781 users MAE and 12 exact totals without
+a pilot. A dedicated count measurement could still be useful if the gateway
+needs the total before decoding.
+\newpage
+
+\section{When more users reverse the ranking}\label{high}
+\lead{Keep the public profile fixed.} The first four 275-user frames looked
+very good. Eight new frames at 275, 300 and 320 each give a different view.
+The table reports mean missed-copy percentages at every measured energy.
+The last columns give false-output percentages and severe-frame counts for
+the new signal with full review. Each row has only eight frames.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{Missed copies (\%)} & \multicolumn{2}{c}{Full review}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-8}
+Users & dB & DEC-38 & 048 & New + 048 & Full review & False \% & Severe\\
+\midrule
+275 & 2.50 &56.50&31.82&23.59&16.50&3.47&2\\
+&3.00&10.86&0.86&0.36&0.36&0.14&0\\
+&3.50&0.68&0.68&0.18&0.18&0.00&0\\
+&4.00&0.41&0.59&0.09&0.09&0.00&0\\
+\midrule
+300 & 2.50&95.54&79.46&95.71&84.83&16.61&8\\
+&3.00&79.42&1.17&46.63&28.42&7.07&3\\
+&3.50&0.88&0.67&0.42&0.42&0.25&0\\
+&4.00&0.50&0.42&0.38&0.38&0.29&0\\
+\midrule
+320 &2.50&98.05&97.23&98.48&97.23&30.35&8\\
+&3.00&96.45&92.50&97.58&94.49&32.81&8\\
+&3.50&93.24&12.97&95.63&88.13&21.63&8\\
+&4.00&23.67&0.94&24.10&1.76&1.15&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{The 250-user ranking does not transfer uniformly.} At 300 users and
+3.00 dB, the original 048 receiver passed on average. The full new system
+lost 28.42\% and took 38.4 seconds per frame against 12.6. At 320 and 3.50 dB,
+all eight new-system frames lost at least half their reports despite an
+initial load MAE of only 1.5. At 4.00 dB the new system passed both active
+tests. We do not interpolate a threshold from this coarse check.
+
+\subhead{Why the retraction step alone cannot solve this}
+The wide and full variants returned identical actions on all 96 observations.
+The residual was below six excess packet energies 56 times and at least 80
+the other 40 times. The rule therefore never considered releasing an accepted
+word. An overloaded frame that fails to start cancellation needs an earlier
+intervention. The receiver is never allowed to switch transmitter profile
+according to the hidden count.
+\newpage
+
+\section{What makes the ranking reverse?}
+\lead{The power change drives the reversal.} Keep the receiver with review
+and vary the transmitter. Each entry is the percentage of missed copies.
+The 250-user row uses 32 frames. The remaining rows use eight each.
+We filled in the two missing combinations after seeing the high-load failures.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{14-bit prefix} & \multicolumn{2}{c}{15-bit prefix}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Users & dB & Original powers & New & Original powers & New\\
+\midrule
+250 & 2.20 &10.50&3.18&5.41&\textbf{1.65}\\
+275 & 2.50 &10.73&25.82&\textbf{10.18}&16.50\\
+300 & 3.00 &1.17&37.63&\textbf{0.67}&28.42\\
+320 & 3.50 &12.03&72.62&\textbf{7.97}&88.13\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Hold the 15-bit prefix fixed.} At 300 users, restoring the original
+powers brought false reports down from 7.07\% to 0.29\% as well. At 320
+they fell from 21.63\% to 1.86\%. Even the best miss rate in that row
+exceeds the 5\% target.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/analysis/progress.pdf}
+\end{center}
+{\small Cumulative packets accepted during the first search, before the fit
+and review. Include mistaken acceptances. Hold the last value after stopping.
+Only the evaluator divides by the true load.}\par
+
+\subhead{The first cancellations matter}
+At 250 the new powers slowed the start, with 167 packets accepted on average
+after five rounds against 182 originally. The order reversed by the end of
+the initial search, with 237 against 222. At 300 only 46 were accepted by
+round five against 145. By the end this grew to 163 against 297. Once the
+initial search falls that far behind, wider lists often fail to recover the
+lost ground. This suggests testing how early progress depends on the energy
+assigned to the strongest packets.
+\newpage
+
+\section{Which power level causes the stalls?}
+\lead{A higher peak helps the heaviest loads.} Keep the 15-bit code and
+existing class boundaries. Pick the weak and strong energies separately,
+then choose the middle energy to keep the population mean at one. Columns
+A and D are the original and proposed powers. B and C change one end
+of the allocation at a time. Use the first 16 primary frames at 250 users
+and eight at each higher load. These are diagnostic comparisons.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Profile & A & B & C & D\\
+\midrule
+Weak energy &0.64&0.64&0.69&0.69\\
+Middle &0.92&0.98&0.87&0.93\\
+Strong &1.44&1.38&1.44&1.38\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Mean packets accepted through round five}}\\
+250 users, 2.20 dB &176&188&142&161\\
+275 users, 2.50 dB &164&109&127&76\\
+300 users, 3.00 dB &145&85&118&46\\
+320 users, 3.50 dB &68&24&57&20\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Missed copies after review (\%)}}\\
+250 users, 2.20 dB &6.40&4.13&11.43&\textbf{1.83}\\
+275 users, 2.50 dB &10.18&11.73&\textbf{8.77}&16.50\\
+300 users, 3.00 dB &\textbf{0.67}&12.13&1.29&28.42\\
+320 users, 3.50 dB &\textbf{7.97}&57.19&11.33&88.13\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subhead{Holding weak energy fixed}
+At 300 users, moving from D to C brought misses from 28.42\% to 1.29\%
+and false outputs from 7.07\% to 0.88\%. The first five rounds recovered
+much faster. At 250 the same change lowered the initial progress and raised
+misses to 11.43\%. Two frames still lost at least half of their reports
+after review. Changing the middle level to pay for the peak is consequential.
+
+\subhead{Holding peak energy fixed}
+At 250 with the lower peak, B led D after five rounds yet lost more
+reports overall. At 300 with the same peak, B did better than D but missed
+12.13\% with 3.75\% false. Increasing the weak energy by taking it from the
+middle can make starting harder even when it helps finish a near-successful
+frame. These comparisons motivate changing the size of the classes as well.
+\newpage
+
+\section{Can one power split do both jobs?}
+\lead{A fresh test of the class proportions.} Keep 15 bits, CRC16,
+the same placements and the same receiver. We want weak energy 0.69 and
+middle energy near 0.93, while restoring the original peak. Equal thirds
+would exceed the energy budget. With weak fraction $w=6/16$, mean energy
+one and strong fraction $s$, the constraint gives
+\[
+ s=\frac{1-0.69w-0.93(1-w)}{1.44003-0.93}\simeq 0.314.
+\]
+Choose $s=5/16$ and pay the small difference in the middle. The levels
+are now approximately $(0.69,0.932,1.44003)$. Every terminal uses the same
+sixteen equally probable bins, assigning six to weak and five each to
+middle and strong. No terminal knows the current load.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Load and dB & Powers & By round 5 & Miss \% & False \% & Severe\\
+\midrule
+250 at 2.20 & Original &176&5.50&0.64&0\\
+& New &165&1.75&0.05&0\\
+& Six, five, five &153&2.30&0.51&0\\
+\midrule
+300 at 3.00 & Original &107&1.17&0.67&0\\
+& New &30&51.83&13.80&5\\
+& Six, five, five &68&20.79&6.33&2\\
+\midrule
+320 at 3.50 & Original &113&1.09&0.04&0\\
+& New &26&66.13&21.07&6\\
+& Six, five, five &74&1.52&1.10&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each group uses eight additional paired frames. The first column of
+numbers gives mean acceptances. The remaining columns use the complete
+action with review. A severe loss means at least half the frame was missed.
+
+\subhead{The compromise failed the three-point screen}
+The changed proportions passed at 250 and 320 on these draws. At 320
+they still needed the wider search, which lowered misses from 32.15\% to
+1.52\%. At 300, two severe failures remained. All three load points used
+different energies, so passing at 320 says little about 300 at 0.5 dB less.
+
+On fresh frames the original powers again gave a much better start at
+the high loads. The absolute loss rates changed sharply across small panels.
+Treat these results as a reason to design for reliable early cancellation,
+without estimating a new threshold or promoting a further cluster curve.
+\newpage
+
+\section{A cheaper change to the original system}
+\lead{Keep the original code and 16,384 placements.} Changing just the three
+power levels with the Job 048 receiver saved \textbf{0.353 dB} against blind
+DEC-38 $+24$. The paired 95\% interval allowing for the grid was
+$[0.25,0.55]$ dB. Against Job 048 itself the point saving was
+\textbf{0.119 dB}, with interval $[0.00,0.30]$ dB.
+
+This is a supplemental check on the other 32 primary frames at 250 users.
+We had already seen outcomes on those frames for the original and longer
+codes. Each row uses the same 32 message and noise draws. Time includes
+setup at each row's first passing grid point. False fractions are
+interpolated at the joint crossing.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Signal & Receiver & dB & False \% & Mean s & p95 s\\
+\midrule
+Original & DEC-38 $+24$ &2.704&0.475&10.06&13.44\\
+Original & 048 &2.470&0.371&7.28&9.47\\
+\midrule
+New powers, 14 bits & 048 &\textbf{2.351}&0.654&8.36&11.46\\
+& 048 with review &2.194&1.026&12.55&22.52\\
+\midrule
+New powers, 15 bits & 048 &2.213&0.411&11.91&16.90\\
+& 048 with review &2.090&0.757&15.90&26.78\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subhead{A narrow miss at the lower grid point}
+With the smaller bank and 048, the receiver missed 405 out of 8,000 at
+2.35 dB. Five fewer misses would have met the limit there. At 2.40 dB
+it missed 158, with 0.284\% false. This explains both the interpolated
+2.351 dB and the decision to use 2.40 for the timing comparison.
+
+\subhead{Which smaller system deserves a cluster curve?}
+The power change alone satisfies the screen relative to DEC-38. Its
+interpolated false risk increased by 0.18 percentage points. Its mean and
+p95 costs were 1.15 and 1.21 times those of 048. Adding review bought more
+energy savings but raised p95 to 2.38 times that of 048 and false risk by
+0.55 points against DEC-38.
+
+Keep the power-only variant with 048 as the extra curve. It tests a
+transmitter change without increasing the number of placement hypotheses.
+The fresh array will also compare it directly to 15 bits with identical
+receiver rules.
+\newpage
+
+\section{What we opened and what remains}\label{scope}
+\lead{Every open part of the original table has a check.} Some choices have
+a complete held-out comparison. Others have short end-to-end screens, an
+exact result on a restricted question or both. No screen certifies an optimum.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}p{.196\linewidth}YY@{}}
+\toprule
+Lever & Evidence & What remains open\\
+\midrule
+Detection & Full placement scoring against a cheaper preliminary list. The list missed more reports. &
+Retain ambiguous placements without paying for the full bank every round.\\
+Inference & Recalibrated activity, polar sign predictions, signs alone and the likelihood of a competing word. &
+Dependence between several active interfering placements.\\
+Coding algorithm & Width 128 first, 512 on harder queries, rollback and targeted lists up to 4096. Additional width tested separately. &
+An earlier trigger that can avoid starting a failed pass.\\
+Stopping and counts & Blind search margin, empty rounds, residual energy, load cap, sparse scan and analytic idle bound. &
+Detection of a confidently wrong residual. The load range exceeds the useful operating range.\\
+Learning & Fitted single-packet error curve for power design and a separate learned count correction. &
+Prediction of collapse before the first cancellation, with independent calibration.\\
+\midrule
+Placement & Random sorted supports, independent slots, repeated prefixes and common count resources. &
+Structured placement that helps the present detector across loads.\\
+Prefix length & 12--16 bits in decoding. Splitting at 15 doubles the bank and reduces payload rate and collisions. &
+How far to push this once the search cost is included.\\
+Polar code and CRC & Left-half rank 16--24, CRC8, 12 and 16. A short CRC admitted many wrong words. &
+Joint design of the information set and error detection. Block length stayed 256 in these comparisons.\\
+Interleaving & Randomize only variable signs or all 256 signs on each support. &
+Interleaving specific to overlapping parity checks.\\
+Chip energy & Sharp seven-chip allocation in a low-SNR limit, actual decoder tests and count pilots. &
+Allocation for the operating SNR after imperfect cancellation.\\
+Packet energy & Two, three and eight levels, composition, spacing and maximum. Equal population mean throughout. &
+Robustness of the preferred spacing to rare stalls.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\lead{Separate comparisons.} Fading and power-control error, asynchrony,
+multiple antennas, retransmission and feedback, history, device identities
+and nonuniform traffic would change the model. They stay outside this result.
+No terminal needs an estimate of current activity.
+\newpage
+
+\section{What the receiver gets}
+\lead{Service contract.} Each terminal independently chooses one of $2^{100}$
+reports uniformly with replacement. Its only inputs are those bits and a public
+encoder. The receiver sees one synchronous real scalar observation of length
+$n=30{,}000$ and the known physical noise level. Unit gain, no feedback and
+a load of 0--320 are fixed. The actual load is withheld. No current label, active
+mask, trial seed or realization of the noise reaches a blind decision.
+
+\subhead{Two public dictionaries}
+The original waveform splits the message after 14 bits. The new one splits it
+after 15. The prefix identifies a sorted sample of 256 distinct sites, chosen
+independently for each row of a public dictionary. Encode the remaining bits
+with the original CRC16 and a length-256 polar transform, using the best
+$86+16$ or $85+16$ synthetic channels from the same reliability order.
+For prefix $p$, multiply each encoded sign by $\sqrt{e_p/256}$.
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Quantity & 045 & 049\\
+\midrule
+Placement rows &16,384&32,768\\
+Rows per class &5,462 / 5,461 / 5,461&10,924 / 10,922 / 10,922\\
+Packet energies &0.64001 / 0.92002 / 1.44003&0.69000 / 0.93006 / 1.38000\\
+Population mean energy &1&1\\
+Peak chip energy &0.0056251&0.0053906\\
+Occupied sites per report &256&256\\
+Known signs within the 256 &1&1\\
+Additional pilot sites &0&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Original powers are normalized over the exact integer populations. For 049 set
+the middle level to $(16384-5462\cdot0.69-5461\cdot1.38)/5461$.
+Classes use the same first 14 bits. Changing placement length also changes the
+payload rate, collision frequency and random support for each report. Under
+IID messages, the expected number of reports sharing a prefix with another
+is $K[1-(1-1/P)^{K-1}]$, about 3.77 versus 1.89 at 250. This alone cannot
+explain a large reduction in misses without subsequent cancellation effects.
+
+\subhead{Initial activity and idle frames}
+At $d$ dB, $\sigma^2=1/(200\,10^{d/10})$. For public mean waveform $\mu$, the
+expected excess energy is $K+K(K-1)\|\mu\|^2$. Invert this quadratic, round and
+clip to 0--320. Add six search slots (24 in the DEC-38 control), also clipped.
+The output need not have that length.
+
+Use the shared light path when total normalized energy is below the $1-10^{-4}$
+noncentral chi-square quantile for one maximum-energy packet. On idle noise,
+entering the heavy path thus costs at most $10^{-4}$. The first light query
+requires support energy above the $1-10^{-4}/P$ quantile of $\chi^2_{256}$.
+A union bound gives at most $10^{-4}$ more, without independence of masks.
+Hence the idle probability is at most 0.02\%. Recovery is disabled on this path.
+\newpage
+
+\section{From sign prediction to a second decision}
+\lead{First pass.} Use the blind 048 receiver. Estimate residual power,
+rank every placement using a blank-versus-active score and calibrate a common
+intercept so estimated occupancy accounts for this power. Remove the target
+chip's score when estimating its competitors. On the shortlist, infer the
+product signs and their evidence under an auxiliary polar law. For each chip
+handle the most likely interfering placement discretely and put the rest in a
+Gaussian mean and variance. Recompute the likelihood after cancellations.
+Use guarded SCL128 proposals, rollback and count fitting. The auxiliary law
+and its faster implementation are specified below.
+
+\subhead{Most wrong words look like active placements}
+On 96 earlier 048 frames at 2.40 dB, 89 of 92 false outputs had a prefix that
+really was in use. A test against a blank can miss these. Let $r$ be the
+physical residual after subtracting the fitted action, $v=\max(\sigma^2,\|r\|^2/n)$.
+For a decoded packet $x$ on support $p$, form $z=r_p+x$ and score
+\[
+ I(x)=\frac{\langle z,x\rangle}{v}
+ -\log\E_{X'\sim\V_p}\exp(\langle z,X'\rangle/v).
+\]
+Here $\V_p$ is the same signed auxiliary law scaled to packet $p$.
+Every alternative on this placement has equal energy, so Gaussian quadratic
+costs cancel. Under this approximate channel $I$ is the information density
+against an alternative active word. Comparing to $b\log2$ for $b$ suffix bits
+tests whether the likelihood can compensate for choosing one specific suffix.
+It is a diagnostic score. The selected residual is biased and $\V_p$ contains
+additional sign vectors, so this is no calibrated error probability.
+Ranking four suspicions per frame this way found 70 errors. The corresponding
+blank score found 35 and the local residual norm found 39.
+
+\subhead{Bound the extra work}
+Set $q=\|r\|^2-n\sigma^2$. If $q<6$, finish. For $6\le q<80$, return at most
+four lowest-scoring packets with $I<b\log2$ to the residual, one copy each.
+For $q\ge80$ keep every earlier decision because strong interference makes
+even correct words look doubtful. In both cases re-estimate the remaining load
+from the current residual and build a new signed bank. Try up to the remaining
+search budget plus five placements, with SCL512. Accept only CRC-valid proposals
+whose conditional log likelihood against blank reaches $100\log2-\log h$ for
+$h$ slots then available in that round. Subtract immediately.
+
+Stop on no accepted packet in a round, at most one residual packet energy above
+thermal expectation before a new round, 320 retained copies or 15 rounds.
+An erased proposal returns only if decoded again. The extra-width control
+omits the erasures and otherwise uses the same rule. Thus it can match the
+final design exactly on many frames.
+\newpage
+
+\section{Screens that changed the choice}
+These are short \emph{development} comparisons. Use the same 16 dictionaries,
+independent messages and standardized noise per row at $K=250$. A prefix
+change also changes which random row a report uses. The nominal receiver is
+048 with the correct derivative for each code, six extra search slots and the
+usual fitted readout. The extended recovery was added later.
+
+\subhead{Placement, interleaving, chips and coding at 2.40 dB}
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Change from the original & Miss \% & False \% & Worst frame miss \%\\
+\midrule
+None &4.70&0.20&23.2\\
+Permute variable chips on each support &5.08&0.38&18.0\\
+Permute all chips, including the fixed sign &4.88&0.31&11.6\\
+047 balanced independent slots &4.53&0.28&19.6\\
+Three in-frame count positions &6.45&0.39&19.2\\
+Raise seven parity-selected chips to the peak &8.25&0.85&26.0\\
+Raise seven odd chips to the same peak &8.90&0.57&28.0\\
+\midrule
+12 placement bits, CRC16 &34.10&1.35&67.6\\
+13 placement bits, CRC16 &15.73&0.72&47.2\\
+15 placement bits, CRC16 &2.40&0.23&11.6\\
+14 placement bits, CRC12 &22.05&11.20&44.0\\
+14 placement bits, CRC8 &62.68&60.84&72.8\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each count packet moves its constant chip to one of three reserved resources,
+then uses 255 data sites. Subtract the count samples from further use, rescaling
+data and noise together. Power shaping, including the zeroed count chip, requires
+per-edge amplitudes in the occupancy score and interference variance. Independent
+direct-sum tests cover this change. In the two seven-chip experiments, spread the
+rest of each packet's energy evenly over the other 249 sites.
+
+\subhead{Can an easier interference code help?}
+Keep the 14-bit split, CRC16, 256 chips and the same total number of selected polar
+channels. Within each half keep the original reliability order, changing only how
+many channels are chosen from the left half. Apply this set consistently at every
+downstream list width. With energies near $(0.70,0.96,1.34)$ at 2.20 dB, the
+miss rates at ranks 16, 18, 20, 22 and 24 are respectively
+12.23\%, 8.03\%, 4.18\%, 3.75\% and 11.58\%. Rank 22 is the original
+information set. Making the competing word easier to model can make the
+desired word harder to decode.
+
+The difference between 4.53\% and 4.70\% for slots remains inconclusive.
+Earlier Job 047 independent pairs also gave a wide interval. The simple sorted
+supports survive as a reasonable control.
+\newpage
+
+\section{The danger of selecting on one energy}
+\lead{First screen.} At 2.40 dB in 24 development frames, increasing the fraction
+of strong users from one third to three eighths while lowering weak energy
+to 0.62 cost 18.58\% misses against 5.85\% originally. A quarter strong at
+the original peak, with energies 0.68 and 1.027 for the rest in equal shares,
+missed just 2.17\%. Results at 2.20 dB in the first 16 of those frames follow.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+14-bit prefix, 048 & Miss \% & False \% & Worst miss \%\\
+\midrule
+Original powers &19.88&0.81&52.8\\
+0.70 / 0.96 / 1.34 in thirds &3.75&0.47&10.8\\
+0.72 / adjusted / 1.36 in ratio $6:5:5$ &8.18&0.85&58.0\\
+0.70 / 1.06 / 1.32 from the scalar model &9.43&0.64&37.6\\
+0.68 / 1.027 / peak in ratio $3:3:2$ &10.43&0.63&34.0\\
+0.72 / 0.98 / 1.30 in thirds &32.73&1.76&91.2\\
+0.78 / 1.22 in equal shares &46.78&3.67&96.0\\
+Eight logarithmically spaced levels &62.88&5.41&95.2\\
+\bottomrule
+\end{tabular}
+\end{center}
+With 15 prefix bits on these same 16 frames the original powers missed
+9.85\%, while $(0.70,0.96,1.34)$ missed 1.65\%. Repeating that last design
+on the next 24 development frames at exactly the same energy gave
+\textbf{9.00\%}. The occasional failure to start cancellation can dominate
+the result. The table below uses those 24 observations at 2.20 dB throughout.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+15-bit prefix & 048 miss & 3 rounds & Extended & Final false\\
+\midrule
+0.70 / 0.96 / 1.34 &9.00\%&7.25\%&4.87\%&1.10\%\\
+0.68 / 1.027 / peak &7.68\%&5.88\%&5.32\%&0.97\%\\
+0.67 / 0.95 / 1.38 &8.00\%&5.63\%&3.18\%&0.59\%\\
+\textbf{0.69 / 0.93 / 1.38} &10.90\%&6.05\%&\textbf{2.38\%}&0.62\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The extension also changes the release rule at high residual energy. On a
+difficult frame, 048 missed 228 reports, three follow-up rounds left 184,
+and the extended rule left 73 with 16 false copies. That last frame alone
+accounted for over half the finalist's 143 misses here.
+
+\lead{A cheaper placement pass.} Rank every placement, keep four times
+the search budget (with a floor for feasible calibration) and replace omitted
+energy by uniform background interference. At 2.10 dB on the selected
+15-bit waveform, mean time fell from 14.10 to 9.47 seconds while misses
+increased from 14.62\% to 19.62\%. This preselection was dropped.
+\newpage
+
+\section{Can energy alone give an accurate load?}\label{risk}
+\lead{Question.} Suppose we can afford every sample energy, every cross-product
+and every linear combination, with weights chosen after seeing the public bank
+and noise variance. How small can the worst root mean square error be on
+$0,\ldots,320$? This class includes a linear pilot reading and a calibrated
+total energy. The inverse of a quadratic, clipping, fitting a decoded list and
+other nonlinear functions lie outside it.
+
+\subhead{Exact finite-bank risk}
+Let $X$ be one random report waveform, $\mu=\E X$, $D=\E XX^\top$,
+$C=D-\mu\mu^\top$. For $k$ independent reports let $Y=\sum_i X_i+Z$ with
+$Z\sim\mathcal N(0,sI)$ independent. Write a general degree-two estimate as
+\[
+ Q=c+Y^\top A Y-s\,\mathrm{tr}(A)+b^\top Y,\quad
+ A=A^\top,\quad u=A\mu .
+\]
+Set $d=\mathrm{tr}(AD)+b^\top\mu$, $g=\mu^\top A\mu$.
+The risk for estimating $k$ is exactly
+\begin{align*}
+ R_k &= V_k+[c+k(d-1)+k(k-1)g]^2,\\
+ V_k &= 2s^2\|A\|_F^2+s\|b+2ku\|^2+4sk\,\mathrm{tr}(A^2C)\\
+ &\quad + k\Var_X\!\left[X^\top A X+(b+2(k-1)u)^\top X\right]
+       +2k(k-1)\,\mathrm{tr}(ACAC).
+\end{align*}
+Condition first on the transmitted sum. Linear and centered quadratic Gaussian
+terms are orthogonal and give the first line of $V_k$. In the noiseless term,
+write each interaction $2X_i^\top A X_j$ as its mean, its two linear projections
+and $2(X_i-\mu)^\top A(X_j-\mu)$. The last terms have conditional mean zero
+given either packet, hence are orthogonal to all singleton functions and to
+one another. Summing variances gives the second line, also with repeated
+messages. The variance is cubic in $k$. The risk is quartic with leading
+coefficient $g^2$.
+
+\subhead{Remove nearly all coefficients without changing the optimum}
+Let $F$ be the set of sites used for the fixed positive chip in at least one row.
+On each of the two actual codes, the 256 binary generator rows include one zero,
+are distinct and have 32,640 distinct unordered pair sums. Thus no subset of one
+to four varying signs has nonzero product mean. A dependency of three or four
+would repeat a pair sum, using the zero row for three.
+
+Conditional on each prefix, every moment through degree four is invariant under
+flipping any site outside $F$. This remains true after independent summation and
+adding thermal noise. Each such sign flip of $Q$ has the same risk for every $k$.
+Averaging over flips can only lower squared error and leaves $d,g$ unchanged.
+It suffices to keep $\diag(A)$, off-diagonals inside $F\times F$ and $b_F$.
+This argument uses moments only. The full word distribution need not have
+the symmetry.
+\newpage
+
+\section{Only four load values are needed}
+\lead{Theorem.} At positive noise and maximum integer load $H\ge3$, the
+minimum over all real quadratics of $\max_{0\le k\le H} R_k$ equals the largest
+minimum average risk over priors supported on
+\[
+ \{0,j,j+1,H\},\qquad 1\le j\le H-2 .
+\]
+Weights may be zero. This part holds for any IID packet model with finite
+fourth moments. The code-specific reduction on the preceding page is what
+makes the optimization practical here.
+
+\subhead{Why training at a few particular loads can be enough}
+All risks are convex in the coefficients and continuous. At $k=0$ the risk
+$c^2+s\|b\|^2+2s^2\|A\|_F^2$ guarantees existence of a minimizer.
+At that point zero belongs to the convex hull of gradients for the active
+loads, since otherwise a common descent direction would improve the maximum.
+The convex weights give a prior for which that same quadratic minimizes the
+average risk. This proves equality before the restriction on support.
+
+Take any such prior $\pi$. Let $W=\E_\pi[k(H-k)]$. If $W=0$, it already
+lives on the endpoints. Otherwise tilt it on the interior by
+$\nu_k=k(H-k)\pi_k/W$. Replace $\nu$ by the unique law on the neighboring
+integers of its mean with that same mean, using a point mass if integral.
+Undo the tilt, then fill the endpoint probabilities to restore mass and
+$\E_\pi k$.
+
+The new endpoint weights are nonnegative. In fact, interior contributions to
+$\E k$ and $\E(H-k)$ equal $W\E_\nu[1/(H-k)]$ and $W\E_\nu[1/k]$.
+Both decrease weakly, by convexity on the integer lattice. Preserving $W$ and
+$W\E_\nu k$ therefore preserves moments through order three. The fourth obeys
+\[
+ \E_\pi k^4=H\E_\pi k^3-W\E_\nu k^2 .
+\]
+It increases weakly. Since the coefficient of $k^4$ in $R_k$ is nonnegative
+for \emph{every} choice of weights, the minimum average risk cannot decrease.
+The restricted prior is also least favorable. \hfill$\square$
+
+\subhead{Relation to existing results}
+This is an application of the discrete fourth-order moment extremum, covered
+by \href{https://www.sciencedirect.com/science/article/pii/S089396590600053X}{Courtois,
+Denuit and Van Bellegem}. Quadratic variance-component estimation has a long
+history, including \href{https://www.sciencedirect.com/science/article/pii/0047259X71900194}{Rao}.
+For unknown activity and energy detection in random access, see
+\href{https://arxiv.org/abs/2202.06365}{Ngo et al.}
+The specific result here combines the exact non-Gaussian packet risk, the polar
+moment symmetry and a matching computational bound for a public ODMA bank.
+\newpage
+
+\section{Computing a lower and upper bound}
+\lead{Construction.} Pack the nonconstant coefficients into $t$, so that
+$(d,g)^\top=G^\top t$ and $V_k=t^\top H_k t$. The matrix $D$ is diagonal.
+For prefix $p$, denote the conditional mean by $m_p$, vector of chip energies
+by $q_p$ and variable energy by $v_p=q_p-m_p^{\odot 2}$.
+Since $m_p$ has one nonzero entry, with $h=b+2(k-1)u$ the singleton variance is
+\begin{align*}
+ &\Var_p\!\left[\diag(A)^\top q_p+h^\top m_p\right]\\
+ &\quad+\E_p\!\left[
+ \sum_i v_{pi}(h+2Am_p)_i^2+
+ 4\sum_{i<j} A_{ij}^2 v_{pi}v_{pj}\right].
+\end{align*}
+The linear and pair terms in conditional signs are mutually orthogonal.
+This supplies a matrix-vector product by taking half the gradient, using
+sparse bank sums and joint chip moments restricted to $F$. For $P$ rows and
+$f=|F|$, storage and work per product after preprocessing scale as
+$O(256P+n+f^2)$. A new dictionary needs new moments.
+
+\subhead{Unbiased reference}
+Unbiasedness at all loads requires $c=0$ and $G^\top t=(1,0)^\top$.
+Minimize variance at $H$ by solving $Y_*=H_H^{-1}G$ for two right-hand sides
+and taking $t=Y_*(G^\top Y_*)^{-1}(1,0)^\top$. In each tested bank the
+maximum variance of this choice is at $H$ itself. This certifies optimality
+among unbiased quadratics on these banks. The endpoint check is necessary.
+
+\subhead{Allow bias}
+For a prior $\pi$ use $\bar H=\sum_k\pi_k H_k$. Write $x_k=(k,k(k-1))^\top$.
+Minimize in $c$ by centering the regression on $x_k$. Its solution solves
+\[
+ (\bar H + G\Cov_\pi(x_k)G^\top)t=G\Cov_\pi(x_k,k).
+\]
+Only the two directions $\bar H^{-1}G$ are needed for that prior. Start at
+the endpoint, optimize the adverse prior in the span accumulated so far, add
+two new directions and repeat. Audit the full solution independently of this
+search. For residual $r$ of this equation, a lower and upper bound are
+\[
+ \sum_k\pi_k R_k-\|r\|^2/\alpha
+ \ \le\ \min_Q\max_k R_k\ \le\ \max_k R_k,\qquad
+ \alpha=\min\!\left\{\frac{2s^2}{1+8H^2\|\mu\|^2},\frac{s}{2}\right\}.
+\]
+Indeed $\|b\|^2\le2\|b+2ku\|^2+8k^2\|\mu\|^2\|A\|_F^2$ so the pure noise
+terms bound $V_k$ below by $\alpha\|t\|^2$. Completing the square bounds
+the possible improvement. The same argument applies on the unbiased feasible
+subspace after subtracting the constraint multiplier from the gradient.
+\newpage
+
+\section{The limit in users}
+Two new public dictionaries, seeds 4909001 and 4909002, $2.20$ dB.
+The entries below are conditional RMS errors of real estimates before decoding.
+The energy column uses the local slope of the inverse mean energy at 250,
+so is approximate. Other columns use the exact packet moments. The optimizing
+load range is always 0--320.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr rr@{}}
+\toprule
+&& Energy &\multicolumn{2}{c}{Unbiased} &\multicolumn{2}{c}{Bias allowed}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Waveform & Bank & 250 & 250 & Worst & 250 & Worst\\
+\midrule
+045 & 1 & 5.907 & 5.417 & 6.250 & 5.855 & 5.911\\
+045 & 2 & 5.906 & 5.415 & 6.247 & 5.853 & 5.909\\
+049 & 1 & 5.283 & 5.044 & 5.821 & 5.475 & 5.525\\
+049 & 2 & 5.283 & 5.041 & 5.817 & 5.472 & 5.522\\
+\bottomrule
+\end{tabular}
+\end{center}
+On the first new bank the least favorable weights are approximately
+$0.00472,0.14072,0.85456$ at 0, 224 and 320. The maximum MSE lies between
+30.5295817 and 30.5295818 to numerical precision. Bias is $-4.95$ users at
+zero and $+2.32$ at 250. The price of reducing the worst error can be
+\emph{higher} error at a particular load. Even unconstrained rounding to the
+nearest integer can improve worst RMS by at most 0.5 by the triangle inequality.
+Clipping and decisions from decoded reports are outside this bound.
+
+\subhead{Change the physical signal}
+On bank 1, using the same 049 positions at uniform unit energy brings the
+optimal unbiased worst error down to 3.311. On the older 046 designs,
+a three-class pilot sum has RMS error 1.606, improved to 1.477 using all
+quadratic measurements. A single common pilot goes from 0.732 to 0.727.
+These controls are unbiased. The optional biased fit for uniform power missed
+the numerical gap tolerance and is omitted.
+
+For the single pilot, only a linear term can use it. Indeed $F$ has one site
+and unbiasedness forces $g=0$, removing its square. The pilot noise and all
+data samples are independent given $k$. With zero-mean data packets, the data
+variance terms increase with $k$. Thus the optimal unbiased fusion simply adds
+precisions at load 320. There is little headroom in the pilot reading itself.
+
+\subhead{Independent checks and cost}
+The first new bank needs 291,726 nonconstant coefficients instead of
+450,045,000. Moment setup and solve took about four seconds unbiased and
+17 seconds allowing bias, after generating the bank. Across the four main
+cases numerical MSE gaps were below $2\cdot10^{-7}$, without interval rounding.
+The tests enumerate all sums of up to three tiny packets and check the
+covariances and solutions against unrestricted dense systems. A separate
+evaluation with explicit covariance blocks on the four B100 cases at all
+321 loads agreed with the optimized risk calculation within $5\cdot10^{-12}$.
+Neither solver runs inside the decoder.
+\newpage
+
+\section{Does switching list width early help?}
+One way to cut time would be to dispense with the nested DEC-38 completion
+and act as soon as cancellation stalls. We tried that in a separate development
+test, after freezing the primary system.
+
+\subhead{One alternative schedule}
+Start with the 15-bit signal, the same energy estimate, six extra search slots
+and signed interference model. When at least 16 slots remain, a round accepting
+fewer than one report for every 16 remaining slots triggers SCL512 for the
+next round. Go back to 128 if progress recovers. Stop after an empty wide
+round or 30 rounds. Below 16 slots run a final energy-ranked SCL512 pass.
+Keep the likelihood guard and stop once excess residual energy is below one
+packet at a round boundary or in the final pass.
+
+There is no subsequent release, fitted count, completion or rescue stage.
+This tests a whole simplification. Its result cannot be attributed to switching
+width alone.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+24 development frames, 2.10 dB & Miss \% & False \% & p95 seconds\\
+\midrule
+Fitted 048, new signal &14.62&0.54&21.85\\
+Full review &5.78&1.52&32.81\\
+Early switching &11.13&3.15&38.71\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Reject this version.} The simplified search reduced mean calls to SCL128
+from 2,073 to 1,432 but nearly doubled calls to SCL512 from 223 to 443.
+It saved all 4.6 terminal SCL4096 calls on average.
+The false fraction exceeded 2\%, and the miss fraction exceeded the reference
+by more than five percentage points. Timing for the full version reuses
+saved first-pass times, so a comparison of seconds is approximate. The losses
+alone reject the change.
+
+\subhead{A smaller, exact implementation opportunity}
+The blind transfer reads the fitted count action. In the current legacy path,
+\texttt{support\_completion} and the terminal \texttt{finish} also construct a
+separate full-budget action after this fit. Those calls are charged in the
+curves. Returning the fitted action directly, after the same consistency checks,
+could skip those final queries. The larger opportunities are the many repeated
+placement sweeps and wide lists on stalled frames. No speedup from deleting
+those calls is assumed here.
+\newpage
+
+\section{How small can the sign computation be?}
+\lead{A sharp representation bound.}
+Let $X_i$ denote the 256 BPSK signs of a uniformly chosen suffix.
+Job 048 predicts interference from $D_j=X_jX_{128+j}$, $0\le j<128$.
+For the reference code the 128 product bits form a binary linear code $C$ of
+dimension $k=22$. The first sign $X_0$ is fixed at $+1$. The receiver grants
+$X_1,\ldots,X_{127}$ independent fair signs, independent of $D$, then sets
+$X_{128+j}=D_jX_j$. We study exact inference for this \emph{auxiliary} law.
+The original CRC-polar word has further dependencies.
+
+Among trees with one visible product bit per leaf, finite hidden edge states and
+nonnegative factors at trivalent internal vertices, the minimum possible largest
+factor has \textbf{1,024 positive entries}. The minimum sum over internal factors is
+\textbf{3,840}. A single tree achieves both. These counts measure representation
+size. They do not lower-bound general decoding time, signed transforms, arithmetic
+circuits or cyclic models.
+
+\subhead{Why every such tree pays a local price}
+At a vertex $v$, removing it separates three coordinate sets $A,B,F$.
+For a subset $S$ let $C_S$ denote the subcode supported entirely on $S$, and
+$d(S)=\dim C_S$. Project the restriction of a uniform word on each part to its
+coset modulo the corresponding supported subcode. The resulting triple is uniform
+over
+\[
+ T_v=2^{\kappa_v},\qquad \kappa_v=k-d(A)-d(B)-d(F)
+\]
+valid triples, by rank-nullity. Any two coordinates determine the third. Indeed,
+after subtracting supported differences on two parts the remaining difference must
+lie in the third supported subcode. Each positive local entry gives a product
+measure on the three branches. Nonnegativity forces its support inside the valid
+set. The only nonempty product sets contained there are singletons. Thus at least
+$T_v$ positive entries are necessary, even for nonlinear factors.
+
+\subhead{A matching construction}
+On each cut $S\mid S^c$ take the state space $C/(C_S\oplus C_{S^c})$.
+At every vertex allow exactly the three incident states induced by a single
+codeword. The common kernel is $C_A\oplus C_B\oplus C_F$, giving exactly
+$T_v$ entries. A leaf enforces compatibility with its bit.
+Witnesses that agree across an edge can be spliced across its cut, since their
+difference is a sum of two supported codewords. Repeated splicing yields a global
+word. The word uniquely specifies its states, so unit weights and a single
+normalizer $2^{-k}$ suffice.
+
+This extends the familiar linear realization argument to a nonnegative
+representation count here. See \href{https://arxiv.org/abs/0711.1383}{Kashyap
+on minimal tree realizations} and
+\href{https://arxiv.org/abs/1102.2734}{Kashyap and Thangaraj on code treewidth}.
+The next step is to optimize the tree for the actual asymmetric information set.
+\newpage
+
+\section{Certifying the optimum over all trees}
+Without bit reversal, the polar transform is $(u,v)\mapsto
+((u+v)G_{128},vG_{128})$. The product bits are $uG_{128}$.
+Every selected left input is payload. With coordinates identified with binary
+masks, the relevant rows are $\prod_{j\in m}(1+x_j)$ over $\F_2$ for
+$m\in\M=\{127-i:i<128\text{ selected}\}$. We check that $\M$ is closed under
+taking subsets, so the ordinary monomials $x^m$ span the same code.
+
+\subhead{How much dimension fits in $s$ coordinates?}
+Write $\uparrow L=\{t\in\{0,\ldots,127\}:t\supseteq m\text{ for some }m\in L\}$.
+Then
+\[
+ U(s)=\max_{|S|=s}d(S)=\max_{L\subseteq\M,\ |\uparrow L|\le s}|L|.
+\]
+The monomials themselves give achievability. For the converse, row reduce the
+multilinear polynomials of a supported subcode using largest numerical masks as
+pivots. Let $L$ be the leading masks. For $t\supseteq m\in L$ multiply the
+polynomial with leading mask $m$ by $x^{t\setminus m}$. Reduce using $x_j^2=x_j$.
+A lower mask $n<m$ maps to $n\lor(t-m)\le n+t-m<t$. This constructs independent
+functions for all $t\in\uparrow L$ vanishing off $S$. There can be at most $s$.
+This is the Boolean footprint argument, related to
+\href{https://arxiv.org/abs/2107.12594}{Camps-Moreno et al. on generalized weights}.
+
+\subhead{Two independent objectives with the same optimizer}
+Root at a distinguished leaf. For $2\le s\le127$ and splits $0<i<s$ put
+$w_i=k-U(i)-U(s-i)-U(128-s)$. With $H(1)=J(1)=0$, lower bounds obey
+\[
+ H(s)=\min_i\max\{w_i,H(i),H(s-i)\},\qquad
+ J(s)=\min_i\{2^{w_i}+J(i)+J(s-i)\}.
+\]
+The local price proves the bounds by induction even if the three support maxima
+cannot hold simultaneously. Join two halves split on bit zero and recurse in
+least-significant-bit order. On a slice fixing the first $z$ bits the restriction
+rank is $r_z=|\{\lfloor m/2^z\rfloor:m\in\M\}|$. The shortened dimension $a_z$
+counts masks with their low $z$ bits all one, by multiplying by the indicator of
+the slice. Hence $2^z$ vertices have width $r_z-2a_{z+1}$ at each depth $1$ to $6$.
+The resulting peak and total coincide with both bounds at $s=127$.
+
+\begin{center}\small
+\begin{tabular}{@{}cccrrr@{}}
+\toprule
+Prefix bits & CRC bits & $k$ & Widths from center & Largest & Sum\\
+\midrule
+12&16&23&11,8,6,4,3,2&2,048&6,400\\
+14, 15&16&22&10,7,6,4,3,2&1,024&3,840\\
+16&16&21&12,9,6,4,3,2&4,096&11,520\\
+12&12&21&12,9,6,4,3,2&4,096&11,520\\
+14&12&20&12,9,6,4,3,2&4,096&11,520\\
+12&8&19&11,8,5,4,3,2&2,048&6,144\\
+14&8&18&10,8,5,4,3,2&1,024&4,096\\
+\bottomrule
+\end{tabular}
+\end{center}
+A shorter CRC can make the factorization larger even when it reduces the rank.
+\newpage
+
+\section{What if the tree can make errors?}
+\lead{The bound is stable.}
+If the visible derivative law is within total variation $\varepsilon$ of uniform
+on $C$, every vertex still needs at least $(1-7\varepsilon/4)T_v$ positive
+entries. At 1\% variation the peak for rank 22 is at least 1,007. This controls
+approximation of the prior itself. A particular observation channel may only need
+selected moments of that prior.
+
+\subhead{A three-way inequality}
+In one projected product law $p$, write $A$ for mass on valid triples and $M$
+for the largest mass at any valid triple. We show $7A-4M\le3$.
+Order each alphabet by decreasing marginal probability, starting at zero.
+When $000$ is valid, lower bound $M$ by its mass. Otherwise use a third of the
+sum of masses of valid triples among $100,010,001$ (absent symbols have mass
+zero). Either lower bound is linear once the order is fixed.
+
+Each decreasing marginal is a mixture of uniforms on initial segments, with
+weight $j(p_{j-1}-p_j)$ for length $j$. Check the linear inequality on the
+resulting uniform boxes. A side of length three or more implies $A\le1/3$ by
+unique completion. A singleton is immediate. Otherwise the box is a binary cube
+of dimension $1\le d\le3$. Valid vertices form an independent set, so
+$A\le1/2$. To exceed $3/7$ requires exactly half the cube. Counting edges shows
+that the complement must then also be independent. By connectivity the valid
+vertices are one color class. If the origin is valid the lower bound on $M$ is
+$2^{-d}$. Otherwise all $d$ unit vertices in the cube are valid and the lower
+bound is $d/(3\cdot2^d)$. Both are at least $1/8$, as needed. Uniform binary
+marginals with the even parity constraint attain equality in the product
+inequality.
+
+\subhead{From one component to a whole tree}
+Let $P$ be the true projected law and $Q$ the mixture induced by $r$ positive
+entries. Projection cannot increase total variation. Choose one most likely valid
+triple per component and collect them in $D$. Since $A-M\le3(1-A)/4$,
+\[
+ 1-\frac{r}{T_v}\le P(\mathrm{valid}\setminus D)
+ \le Q(\mathrm{valid}\setminus D)+\varepsilon
+ \le \tfrac34 Q(\mathrm{invalid})+\varepsilon\le\tfrac74\varepsilon .
+\]
+The same multiplier applies to total size by summation. It need not be attainable
+jointly across a tree.
+
+\subhead{Independent checks}
+The numerical lower bounds were cross-checked using a second recursion. For
+$(f,f+g)$ with $g\in C_1\subseteq C_0$ and $f\in C_0$, a support split $(a,b)$
+gives dimension at most $\min\{U_0(a)+U_1(b),U_0(b)+U_1(a)\}$ by projection and
+kernel. Maximizing over splits, then rooting the tree at a centroid, gave the
+same bounds. Direct binary elimination checked the constructed cuts.
+\newpage
+
+\section{Using the tree in the receiver}
+\lead{A small exact sum on every shortlisted placement.}
+The rank-22 code has $2^{22}$ words. For implementation we fuse subtrees into
+four quarters of 32 coordinates each. The trade is a few dense matrix products
+instead of intervening small reductions. Related recursive processing of polar
+kernels appears in \href{https://arxiv.org/abs/2101.08081}{Trifonov}.
+
+Write $h=x_0,b=x_1$ for the low bits. Partition masks into three families.
+\begin{itemize}
+\item Shared $m$ are even with $m+1\notin\M$. Their restrictions can still depend on $b$.
+\item Half-local bases $m$ are multiples of four with $m+1\in\M$, $m+3\notin\M$.
+Each and its translate by one provide an independent coefficient per $h$.
+\item Quarter-local bases $m$ are multiples of four with $m+3\in\M$. Each and its
+three translates provide four independent coefficients.
+\end{itemize}
+All these bases belong to $\M$. The indicated families and translates partition
+the actual masks, which is checked before use. On each free low bit, changing from
+monomial coefficients to the values at zero and one is invertible. For rank 22
+there are six shared, four half-local and two quarter-local bases, hence
+$6+2\cdot4+4\cdot2=22$ bits. The outside contributions project to just seven
+distinct monomials per quarter. Thus one needs $2^{7+2}=512$ different quarter
+sign vectors.
+
+Given product half log-likelihoods $g_j$, let $W_{hb}(s,t,u)$ be the exponential
+of the dot product between quarter fields and its sign vector indexed by shared,
+half-local and quarter-local choices. Sum
+\[
+ Z=\sum_s \prod_h\left(\sum_t\prod_b\sum_u W_{hb}(s,t,u)\right).
+\]
+The reverse pass multiplies each quarter by its sibling's sum and the other
+half's sum, then accumulates all coincident projected indices. It yields all 128
+posterior half log odds $r_j$ for $D_j$. For input sign LLRs $\ell$,
+$g_j=\operatorname{atanh}(\tanh(\ell_j/2)\tanh(\ell_{128+j}/2))$, with
+$g_0=\ell_{128}/2$. Subtract $g_j$ from $r_j$ before predicting the sign at
+a chip. Multiply $\tanh(r_j-g_j)$ by the mate's mean, with fixed mean one at
+chip zero. Removing the queried site also from the normalizer gives the 048
+odds update. All operations use stable log sums when rescaling alone is insufficient.
+
+\lead{Validation.} An exhaustive sum using the physical encoder matrix for each
+of the six ranks agreed in posterior means and log normalizer within
+$2\times10^{-14}$ on the test fields. Independent tests zero individual chip
+inputs and compare both outputs. On the first 16 B100 development frames at
+2.40 dB the original and fused computations agreed in all fitted actions, native
+scores, rounds and list calls. The local sign benchmark measured about
+$430\,\mu$s per evaluation against $1,325\,\mu$s previously. This timing is
+specific to one concurrent microbenchmark.
+\newpage
+\section{Which seven chips should get more energy?}
+\lead{A sharp low-SNR prediction result for the original 14/16 code.}
+Give a packet a chip energy floor $l>0$, cap $u>l$ and sum $7u+249l$.
+Among \emph{all} allocations in this continuous box the unique optimum of the
+leading sign-prediction term puts $u$ at
+$\{32,64,96,128,160,192,224\}$ and $l$ elsewhere. The result concerns a specific
+loss. It explains why this attractive local design can lose in full decoding.
+
+\subhead{The observation and the loss}
+Let $T$ be the actual noiseless superposition, with a bounded independent random
+load of mean $\kappa>0$, and observe $Y=\sqrt{\rho}\,T+Z$ with standard Gaussian
+noise. Take one placement $p$ among $P$ and a variable sign $i$. Write $A_i$ for
+the contribution from \emph{all} reports with this prefix at that site. Its
+individual amplitude is $a_i=\sqrt{e_i}$. Hide this physical observation from the
+predictor. The integrated decrease in squared error from predicting zero, summed
+over variable chips, is
+\[
+ \sum_{i=1}^{255}\E\big[\E(A_i\mid Y_{-i})^2\big]
+ =7\rho^6(\kappa/P)^2 F(e)+O(\rho^7),\qquad
+ F(e)=\sum_{C\in\T}\prod_{j\in C} e_j.
+\]
+Here $\T$ consists of the 59 weight-seven checks on variable signs. Chip 128
+occurs in every check. The others are three pairs $(j,j+128)$. Job 048's
+binary certificate rules out an unmatched variable member of any such pair
+through weight 14. The 128 pair-product columns are distinct, nonzero and have
+a constant bit, so a dependency needs at least four. Direct XOR enumeration
+on the physical generator gives the 59 triples. This counts no constant chip.
+
+\subhead{Why the exponent is six}
+Put $t=\sqrt\rho$ and omit site $i$ throughout. Relative to standard normal
+density $\phi$, the signed numerator of the predictor is
+$\E[A_i\exp(t y^\top T-t^2\|T\|^2/2)]$ and the denominator the same without $A_i$.
+In their Hermite expansion the numerator coefficients are
+$t^{|\alpha|}\E[A_i T^\alpha]/\alpha!$. Condition on all prefixes and tag one
+summand in $A_i$. Its independent payload must supply at least six other signs
+to complete a check. At order six the only contributions are the six distinct
+sites of $C\setminus\{i\}$ in this same packet. The moment is
+$(\kappa/P)\prod_{j\in C}a_j$, even with repeated prefixes.
+
+Integrate the squared numerator divided by the denominator against $\phi$.
+The denominator starts at one. Distinct square-free Hermite products are
+orthonormal, and reflection makes the integral even in $t$. Bounded signals
+and Jensen's lower bound on the denominator dominate the required derivatives
+by a polynomial times $\exp(c\|y\|)$ under $\phi$, uniformly on the positive
+energy box. This also holds for one energy derivative. Each check is counted
+seven times. On a fixed load $K$ using a predictor tuned to prior mean $\kappa$,
+the corresponding gain replaces $\kappa^2$ by $2K\kappa-\kappa^2$.
+\newpage
+
+\section{The allocation bound and its practical limit}
+The triples form a linear three-uniform hypergraph. No pair occurs twice. The
+triple $H=\{32,64,96\}$ has degrees $15,31,15$ and outside degrees are at most
+three. All these assertions are checked in \texttt{chips.py}.
+
+\subhead{A sharp polynomial inequality}
+For $0\le q_i\le1$, $\sum q_i=3$ and $z\ge0$, summing over the triples gives
+\[
+ \sum_{T}\prod_{i\in T}(1+zq_i)^2\le (1+z)^6+58(1+z)^2 .
+\]
+First, $S=\sum_T\prod_{i\in T}q_i\le1$ even without the upper caps.
+At a maximizer on the simplex, Euler's identity and first-order optimality
+give derivative $S$ on every positive coordinate. For a largest coordinate
+$m$ the link is a matching. Its sum of pair products is bounded by
+$m(3-m)/2$ when $m\le1$ and $(3-m)^2/4$ when $m\ge1$, both at most one.
+
+Let $w$ be mass outside $H$, $D=\sum_i\deg(i)q_i\le61-12w$ and
+$Q$ the sum of pair products over pairs in triples. Then
+$Q\le(9-\sum q_i^2)/2\le3+w$ by Cauchy on $H$.
+The linear and quadratic coefficients are bounded by $2D$ and
+$D+4Q\le73-8w$. The cubic is at most
+$2\sum_i q_i^2(3-q_i)+8S\le20$ since $q_i(3-q_i)\le2$.
+In the quartic, the sum of squared pair products is at most
+$\frac12\sum_i q_i^2(3-q_i)\le3$, and the rest at most $12S$.
+The last two coefficients are at most $6S$ and $S$. This proves the bound
+coefficient by coefficient, with equality at the indicator of $H$.
+
+\subhead{Apply the inequality}
+Write $e_i=l(1+h p_i)$, $h=u/l-1$, $0\le p_i\le1$ and $\sum p_i=7$.
+At a maximum $p_0=0$ since useful unsaturated coordinates exist.
+Equalize mates by AM--GM. Write $a=p_{128}$, $b=(7-a)/6\ge1$ and
+$p_j=p_{j+128}=bq_j$, so the $q_j$ satisfy the conditions above. Use $z=hb$
+and multiply by $1+ha$. Since $a+6b=7$ and $a+2b\le3$, AM--GM gives
+\[
+ F(e)\le u^7+58u^3l^4 .
+\]
+Equality forces $a=b=1$, mass on $H$ and equal mates. Here the smallest hot
+partial derivative is at least $u^6+14u^2l^4$, above every cold derivative
+($\le3u^3l^3$). The uniform differentiable expansion preserves this strict
+ordering in a neighborhood for small enough $\rho$. Compactness excludes its
+complement, so the same vertex is optimal for the exact gain sufficiently near
+zero. This supplies no operating SNR threshold.
+
+\lead{Scale matters.} With the weak packet, the leading coefficient increases
+$14.65$-fold. In an isolated sign calculation at 2.40 dB with 249 rivals
+replaced by matched Gaussian variance, the fraction of packet energy explained
+rises only from 0.050\% to 0.100\% (4,096 paired draws). With no rivals it rises
+from 38.86\% to 39.24\%. Neither statistic accounts for finding the packet.
+\newpage
+\section{A cheap way to propose power profiles}
+A receiver must remove enough early interference to make the weaker packets
+decodable. A useful screening model should retain random changes in the numbers
+of strong and weak users, including frames where the sequence stops early.
+We use a calibrated scalar surrogate only to generate hypotheses.
+
+\subhead{Exact stopping point in a simplified system}
+Assign a packet energy $e_i$ and a random SNR requirement $\Gamma_i$ once per
+frame. Removal is perfect when
+$e_i/\Gamma_i>\nu+a\sum_{j\ne i,\ \mathrm{remaining}}e_j$, where
+$\nu=1.28\,10^{-d/10}$ in chip units for $d$ dB and $a=\alpha/K$.
+Sort $T_i=e_i/\Gamma_i+a e_i$ in increasing order with the corresponding energies.
+The final number remaining is exactly
+\[
+ \max\big(\{0\}\cup\{m:T_{(m)}\le\nu+a\textstyle\sum_{j\le m}e_{(j)}\}\big).
+\]
+Every qualifying prefix blocks itself and survives every possible order of
+removals. At termination all survivors lie below a common cutoff, and any
+removed user had to be above it. Thus the terminal set is itself a qualifying
+prefix. This also gives the entire noise curve by suffix minima of the margins.
+
+\subhead{Bounds on the probability of a stall}
+For IID draws of energy and threshold, fix $t$. Count marks $T_i\le t$ by class.
+If the count is at least $r$ and the marked energy is at least $(t-\nu)/a$,
+they block each other. Sum the corresponding multinomial probabilities at that
+fixed $t$ for a lower bound. For an upper bound sum over terminal types $c$ of
+size at least $r$, with $t_c=\nu+a\sum_j c_j e_j$. Each surviving class $j$ mark
+must have $T\le t_c$. Every removed packet must have $e/\Gamma>t_c$, or it
+could join the blocked set. Use these disjoint categories in the multinomial
+sum and truncate at one. Exact integration for four users checks both bounds.
+The lower-bound cutoff is chosen by minimizing the multinomial rate for a
+blocking type, independently of the random draws.
+
+\subhead{Calibration and a falsifiable check}
+From 1,100 paired Gaussian draws on each of 17 SNRs, the fitted lognormal
+requirement for a guarded SCL128 query has median 0.669 and log SD 0.187.
+We round to 0.67 and 0.19. Matching the earlier strong-user first hits gives
+$\alpha\simeq1.49$ and middle-user hits give 1.32. We use 1.50.
+Of 897 tested profiles, the surrogate favors proportions $(7,3,6)/16$ at
+$(0.70,1.06,1.32)$. In a separate simulation it predicts 2.33 dB versus
+2.50 dB originally. At 2.40 dB the severe-event bounds for that proposal are
+$[0.094,0.667]\%$, containing 298 events in 65,536 trials. The full receiver
+can reverse the ranking. It must find placements and it makes cancellation errors.
+
+For related approaches see \href{https://arxiv.org/abs/2005.03364}{M\"uller's
+power allocation for soft SIC} and
+\href{https://doi.org/10.1109/TWC.2014.2361331}{Molina and Sala-\'Alvarez on
+dependent successive decoding attempts}. The scalar threshold here persists
+across retries, while the physical likelihood and interference change.
+\newpage
+\section{What to test next}\label{final}
+\lead{Use two operating questions.} At 250 active users, how far below
+DEC-38 and 048 can the required mean energy move? Across the allowed
+range, how often does cancellation fail to start? A receiver can improve
+the first result and make the second worse. The transmitter must commit
+to one public mapping before seeing the current load.
+
+\subhead{What I would carry forward}
+Keep 15 placement bits and the signed 048 receiver with extended search
+as the lead comparison. Retain the version with no retractions. Keep the
+14-bit power change as a cheaper alternative. Compare against the original
+blind DEC-38 margins, original 048, and DEC-38 adapted to the new signal.
+The extra computation control has already explained nearly all of the
+gain from review. A new claim for changing earlier decisions needs a
+positive paired contrast with this control.
+
+For the next waveform, specify several load and noise points in advance.
+Use the same public profile at every point. Optimize the worst violation
+of the two error limits, with separate costs for severe stalls and the
+95th percentile of runtime. The first five rounds give an inexpensive
+diagnostic when screening such designs. Keep the complete decoded result
+as the test. Require a new panel for each promoted design.
+
+\subhead{What the pending array can establish}
+Use \texttt{jobs/048\_interference/curves.sh} from the checkout or extracted
+bundle. The same array covers 14 systems. It pairs 256 frames at 250,
+64 at 225, 16 at adjacent loads and 320 sparse observations. It will
+measure 213,808 decisions in 336 array tasks, followed by one analysis.
+Sharing identical first passes reduces the actual count of first passes
+to 178,224. Each receiver still pays the full cost of its own computation.
+
+In \texttt{summary.md}, use the first persistent pass and the first
+measured pass meeting both time limits. The latter is calculated separately
+against DEC-38 $+24$ and 048. Also check false outputs, count errors, severe
+losses and the paired intervals including grid uncertainty.
+The published polar marker stays separate. This array does not test the
+300--320 user reversal. The cluster run remains pending.
+
+\subhead{How to find the evidence}
+See \texttt{jobs/049\_joint\_design/README.md} for the running ledger,
+recorded checks and commands. The main load schedules and grids live in
+\texttt{panels.py}. The extra panels and resampling are in
+\texttt{analysis.py}, and count comparisons in \texttt{activity.py}.
+The mathematical checks are in \texttt{quadratic.py},
+\texttt{test\_code\_design.py}, \texttt{chips.py} and \texttt{shaping.py}.
+All measured actions, numerical tables and figures remain outside version
+control. The source of this note is \texttt{report.tex}.
+\end{document}

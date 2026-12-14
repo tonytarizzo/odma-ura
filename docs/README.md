@@ -1,37 +1,28 @@
 # Research documentation
 
-The working documents index the current polar decoder study:
+Start with the [current state](CURRENT_STATE.md) for the fixed problem, latest evidence and suggested research decision. The [experiment bank](EXPERIMENT_BANK.md) maps questions to configurations, reproducible commands and results. The dated [tractability log](logs/POLAR_TRACTABILITY_LOG.md) records the investigation as it happened; older entries can contain superseded plans.
 
-| Document | Owns |
+At research checkpoints, review recent additions for clarity, concision and consistency with the existing report structure. Keep derivations in Report 9, implemented receiver roles in Report 10, detailed runs in the experiment bank, and brief decisions in the log. Remove obsolete temporary files and unused implementations while preserving evidence needed to interpret retained results.
+
+| Report | What to use it for |
 |---|---|
-| [Current state](CURRENT_STATE.md) | Fixed Bayes problem, completed foundations, decoder catalogue and current implementation boundary. |
-| [Tractability log](logs/POLAR_TRACTABILITY_LOG.md) | Exploratory reasoning, structural combinations, controls and implementation decisions for Report 11. |
-| [Experiment bank](EXPERIMENT_BANK.md) | Each script's question, corresponding algebra, setup, controls, results and reproduction command. |
+| [7. Exact Bayesian decoding](reports/07_polar_decoding_from_posterior.pdf) ([source](reports/07_polar_decoding_from_posterior.tex)) | The physical model, exact posterior, multiplicity-aware loss, Bayes count decision and exact computational resources. |
+| [8. Encoder geometry](reports/08_polar_energy_geometry.pdf) ([source](reports/08_polar_energy_geometry.tex)) | Energy balancing, the selected six-bit repair, finite comparisons and the larger-generator boundary. |
+| [9. Approximation and tractability algebra](reports/09_polar_bayesian_approximations.pdf) ([source](reports/09_polar_bayesian_approximations.tex)) | The full lettered observations, including exact identities, approximations, procedural operations, their assumptions and costs. The original A–T material is retained; U–BM cover later tractability observations. BK–BM derive serial chip weighting, collision reconstruction and the shared-constituent challenge. |
+| [10. Decoder catalogue](reports/10_polar_decoder_designs.pdf) ([source](reports/10_polar_decoder_designs.tex)) | REF, DEC-01–39 and complete diagnostic variants, with tables mapping decoders to Report 9's lettered observations. Results and experiment contracts remain in the experiment bank. |
 
-The decoder study has four separate reports:
 
-| Report | Owns |
-|---|---|
-| [7. Exact Bayesian decoding](reports/07_polar_decoding_from_posterior.pdf) ([source](reports/07_polar_decoding_from_posterior.tex)) | Exact posterior/decision, representations, identities, reductions, obstructions and certified decisions. The broad exact phase is complete for the fixed known-K contract. |
-| [9. Bayesian approximation algebra](reports/09_polar_bayesian_approximations.pdf) ([source](reports/09_polar_bayesian_approximations.tex)) | Approximation derivations and completion audit for A–T: certified polar inner queries and a convergent residual hierarchy, field geometry/integration, variational references, signed contractions, robust guided branches and a low-order moment obstruction. Preserves the earlier contraction, sampling and decision-query paths with explicit combination errors and costs. Ready for implementation specification; no receiver implementation or empirical ranking. |
-| [10. Complete decoder options](reports/10_polar_decoder_designs.pdf) ([source](reports/10_polar_decoder_designs.tex)) | One exact reference family and thirteen decoder families, with high-level explanations, complete discovery/inference/count decisions, variations and coverage of Reports 7/9. Adds product-law top-word discovery, exact auxiliary-field joint correction and finite prefix/tempered particle-batch guarantees. The report records the design-stage mathematics; subsequent implementations and measurements are recorded separately below. |
-| [11. Tractable polar decoding](reports/11_tractable_polar_decoding.pdf) ([source](reports/11_tractable_polar_decoding.tex)) | Nonlearned computational reductions: parity proposals, selective envelope repair, reliable-basis search, residual reuse, bounded same-pattern pair discovery, mixed-pattern parity conditioning and sparse count decisions. Includes costs, conditional guarantees, counterexamples and established-method attribution; no validated scalable receiver is claimed. |
+The earlier [Report 11](archive/polar_reference/11_tractable_polar_decoding_full_2026-11-03.pdf) ([source](archive/polar_reference/11_tractable_polar_decoding_full_2026-11-03.tex)) is archived. Its algebra now appears in Report 9 and its decoder variants in Report 10; its experiment history remains available.
 
-[Report 8: Encoder geometry and multiuser sum design](reports/08_polar_energy_geometry.pdf) defines the
-reference encoder, character repairs, energy geometry and matched encoder comparisons.
-The Bayes count-tail objective stays fixed across all four decoder reports.
-The [035 shared harness](../jobs/035_polar_decoders/README.md) implements REF, all thirteen DEC families
-and D2/ODMA controls, with paired frames, PUPE/runtime plots and a complete 90-job CPU array with two CPUs
-per job and no concurrency cap. Each family has one declared finite variant; this does not claim every Report-10 variation is implemented.
-The [036 combination study](../jobs/036_polar_combinations/README.md) adds DEC-14–24. These implementations retain full-alphabet dependence and serve as small-B accuracy references for the tractability investigation.
-DEC-25–34 add procedural tractable variants; their algebra, exact checks and local smoke evidence are indexed in the experiment bank. The common small-B harness still constructs an explicit encoder; the procedural interface does not. [Job 037](../jobs/037_polar_tractable/README.md) compares these variants on the paired balanced Job-035/036 grid, reusing audited historical controls.
-The experiment bank and research log own the full returned-run audit; Reports 10/11 retain its concise
-selection and tractability lessons. Job038 now compares nine encoders through common D2.
-Old approximation catalogues and empirical rankings are no longer active documents.
+The exact, approximation and decoder-design logs are historical working records: [exact foundations](logs/POLAR_DECODING_RESEARCH_LOG.md), [approximation algebra](logs/POLAR_APPROXIMATION_LOG.md), and [decoder design](logs/POLAR_DECODER_DESIGN_LOG.md). Their dated directions describe the stage when they were written. The later [tractability log](logs/POLAR_TRACTABILITY_LOG.md) records subsequent evidence and decisions.
 
-The [PUPE metric record](PUPE_METRIC.md) separately owns the 11 October correction, output-budget conventions
-and historical-result migration. It is not another roadmap. Tests remain in tests/; the experiment bank is
-the primary index for polar research, while [tests/README.md](../tests/README.md) covers the wider repository.
+The [Job 035 harness](../jobs/035_polar_decoders/README.md) contains finite decoder variants and controls. [Job 036](../jobs/036_polar_combinations/README.md) adds explicit-alphabet combinations; [Job 037](../jobs/037_polar_tractable/README.md) evaluates procedural variants; and Job 038 compares encoder choices under matched D2 calibration. The [exact report](reports/07_polar_decoding_from_posterior.tex) explains the corrected count metric and historical-score boundary. No small-payload or K=1/2 execution result establishes useful B100 multiuser recovery.
+
+The completed [B100 cancellation rollback study](EXPERIMENT_BANK.md#b100-cancellation-rollback-and-wider-polar-lists) adds independent K100 performance evidence at 0.5 dB on balanced synthetic banks. It records the selected bounded receiver, wider-list controls, candidate-coverage limits and the separate publication-comparison boundary.
+
+The later [large-B confirmation](CURRENT_STATE.md#overarching-large-b-investigation-independently-confirmed-receiver-improvement) establishes a bounded original-encoder improvement: 115→79 misses in 3200 transmitted copies at about 22% extra time versus rollback, with independent readout-feedback controls and complete audits. Report 9 BG and Report 10 retain the concentration of gains in a deep stall, ordinary-frame regressions and remaining discovery/readout limits; earlier failed gates are unchanged.
+
+That receiver is now [DEC-35](CURRENT_STATE.md#dec-35-continuation-verified-computation-and-count-decision-improvements). A further fresh panel verifies exact query reuse with 3.5% lower complete-receiver time and identical decisions. Optional terminal support completion saves three additional copies while increasing false outputs; the separate tradeoff, DEC-14 comparison and four published receiver architectures are documented explicitly.
 
 ## Earlier technical history
 
