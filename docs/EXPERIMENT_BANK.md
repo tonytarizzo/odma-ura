@@ -1,6 +1,6 @@
 # Experiment bank
 
-Updated **3 December 2026**. This document maps research questions and algebra to executable scripts,
+Updated **14 December 2026**. This document maps research questions and algebra to executable scripts,
 fixture contracts and retained results. [CURRENT_STATE.md](CURRENT_STATE.md) owns priorities;
 Reports 7–10 own the exact foundations, encoder, lettered algebra and complete decoder catalogue.
 Report 9 Entries A–AL include the tractability operations previously documented in Report 11. The
@@ -12,6 +12,19 @@ does not establish live scheduler status.
 
 Dated sections preserve what was known and proposed at the time; their "next task" statements are
 historical unless the current handover repeats them. Preserved historical notes do not make all catalogue entries active priorities.
+
+## Unknown active count, Jobs 046–051
+
+| Job | Main question | Evidence |
+|---|---|---|
+| [046](../jobs/046_unknown_load/README.md) | Is the load needed? | Energy estimation, one and three pilot sites, fitted counts and the covariance counterexample |
+| [047](../jobs/047_overlap/README.md) | What can a rival reveal on an overlap? | Sparse stopping, likelihood guard, load feasibility and control experiments |
+| [048](../jobs/048_interference/README.md) | Does polar structure help predict interference? | Signed likelihoods, moment identities and paired curves on the original transmitter |
+| [049](../jobs/049_joint_design/README.md) | Which parts of the code and search matter? | Matched changes to the encoder, wider searches and limits on quadratic count estimation |
+| [050](../jobs/050_robust_power/README.md) | Can one power allocation serve different loads? | Fixed and informed designs, an exact finite optimum for an ideal objective, transfer across receivers |
+| [051](../jobs/051_stalls/README.md) | Can we identify and recover from stalls? | Development replays, receiver comparisons, assumption audit and updated contribution map |
+
+Each linked ledger contains its own commands. See [current assumptions](CURRENT_STATE.md#operating-assumptions) before comparing papers or crossing estimates.
 
 ## Job 045 — crossed K250 packet-power and receiver comparison, 30 November 2026
 

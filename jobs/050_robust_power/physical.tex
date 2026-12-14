@@ -1,0 +1,420 @@
+\clearpage
+\section{Why the first and last packets favour different powers}\label{phys}
+
+\lead{At 2.20 dB the original powers give more first hits. Job 049 gives
+more isolated hits.} This happens even with all placements revealed.
+The ordering also survives separate optimisation of the suffix code
+in a restricted local experiment. Start with the working polar decoder.
+
+\subhead{Change just the powers}
+Both waveforms use 15 placement bits, 85 remaining bits and 256 real
+signs. In order of increasing energy, the class sizes are
+$(10924,10922,10922)$. Original uses the Job 045 powers
+$(0.64001,0.92002,1.44003)$. Job 049 uses $(0.69,0.93006,1.38)$.
+The figures here compare these powers on the \emph{same} 15-bit bank.
+
+Pick a random transmitted report. Reveal its placement and all active
+placements with multiplicities. Allow only the samples on its support
+before cancellation. A hit means that the proposal contains its exact
+85-bit suffix. The isolated experiment leaves just the tagged packet
+and thermal noise. It models perfect removal of independent rivals.
+A packet selected by an actual cancellation history can be much harder.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Top CRC-valid SCL128 path at 2.20 dB & Original & 049 & Advantage\\
+\midrule
+First, $K=250$, unique tagged prefix & 14.94\% & 11.88\% & Original, 3.06 pp\\
+\quad Strongest class alone & 43.46\% & 34.23\% & Original, 9.23 pp\\
+Isolated & 96.40\% & 98.55\% & 049, 2.15 pp\\
+\quad Weakest class alone & 89.26\% & 95.65\% & 049, 6.40 pp\\
+\bottomrule
+\end{tabular}
+\end{center}
+The receiver uses the exact local mixture likelihood derived below.
+Differences use unrounded rates. For a single proposal the
+simultaneous 95\% lower margins, counting
+repeated prefixes conservatively, are \textbf{1.71} and \textbf{1.68}
+percentage points respectively. SCL128 explores 128 paths before CRC
+filtering. An ideal list of 128 valid suffixes is a different allowance.
+
+\subhead{Could a different code remove the ordering?}
+A separate test compares an achievable success with an upper bound
+for the other powers, including repeats. The lower margins below are
+simultaneous over the two directions at 95\% confidence.
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+One proposal & Achievable term & Opposite upper term & Lower margin\\
+\midrule
+First, original vs 049 & 28.708\% & 27.857\% & $+0.149$ pp\\
+Isolated, 049 vs original & 99.889\% & 99.696\% & $+0.057$ pp\\
+\bottomrule
+\end{tabular}
+\end{center}
+The middle columns are estimates before charges, with unique tagged
+prefixes. One common code suffices for both achievable terms after
+charges. Each upper term allows any common code meeting the projection
+condition below, including CRC16--polar. Even if the other allocation
+could choose its own best code, the ranking would persist in this test.
+
+\lead{What remains open.} The first-hit gap between SCL128 and the
+achievable term includes a change of code and an exponential
+maximum-likelihood search. It would be useful to close even part of
+that gap at fixed cost. These experiments leave placement discovery,
+selective cancellation and the final blind error rates to the full
+receiver tests.
+
+\clearpage
+\subsection{What one placement can reveal}
+
+Write $T=30000$, $m=256$, $n=m-1$, $P=2^{15}$ and $M=2^{85}$.
+The $P$ public supports are independent uniform $m$-subsets of the
+$T$ sites, sorted into transmission order. Reports are IID uniform.
+The following probabilities average over public banks. Every prefix
+uses the same suffix code, a fixed first sign and $n$ binary signs.
+In chip units a class of energy $e$ has amplitude $\sqrt e$ and the
+noise variance at $d$ dB is $\nu=1.28\,10^{-d/10}$.
+
+\subhead{Reduction to independent interfering signs}
+For now condition on a unique tagged prefix. Subtract the known first
+signs of rivals. Only the variable signs of each rival on the tagged
+support matter. Include \emph{all} $m$ tagged sites in this check,
+since even the fixed first site could reveal interference elsewhere.
+Our comparison class requires that replacing these projected signs by
+independent fair signs costs at most $\epsilon=6.36\,10^{-6}$ in mean
+total variation, given the active masks, for the loads considered.
+Any local success changes by at most this amount.
+
+For the actual linear CRC16--polar encoder, the first generator row
+is zero. All $\binom{256}{3}$ sums of three distinct rows differ,
+verified even after a binary linear projection to 64 bits. Thus no
+nonempty set of at most six variable rows sums to zero. Pad odd sets
+with the zero row, then pad both halves equally if needed.
+Each set of $r-3$ rows admits at most one completion to a check of
+weight $r$. For a given rival the probability of rank failure is at most
+\[
+ \sum_{r=7}^{255}
+ \frac{\binom{255}{r-3}}{\binom r3}
+ \frac{\binom{256}{r}}{\binom{30000}{r}}
+ <1.993\,10^{-8}.
+\]
+Here the tagged support is uniform independently of the rival support.
+Full row rank gives exactly uniform joint signs. Repeated rival labels
+reuse one mask but have independent suffixes. A union bound over 319
+rivals gives $\epsilon$.
+
+To sample this channel directly, draw the sorted tagged support and
+$r=K-1$ rival labels from the $P-1$ other labels with replacement.
+For each distinct label draw its first site $J_0$ using
+$\Pr(J_0\ge j)=\binom{T-j}{m}/\binom Tm$ in zero-based indexing.
+The remaining $m-1$ positions form a uniform subset above $J_0$.
+Draw their overlap with the variable tagged sites by a hypergeometric
+count and a uniform subset of eligible sites. This preserves the
+effect of sorting and the common support of repeated rivals.
+
+\subhead{Conditional volume bound}
+In the ideal replacement channel the fixed tagged site can be dropped.
+At a variable site write $Y=\pm\sqrt e+Z+G$, where $G$ is thermal
+noise and $Z$ sums independent signed rival amplitudes. With
+$g(y)=\E_Z\exp[-(y-Z)^2/(2\nu)]$ the log odds are
+$\log g(Y-\sqrt e)-\log g(Y+\sqrt e)$. Symmetry makes their magnitudes
+$a_i$ input-independent. Given the magnitudes and masks, the hard
+decisions equal the codeword plus binary noise with independent flips
+$q_i=(1+\exp a_i)^{-1}$.
+
+Sort the $N=2^n$ noise masses as $p_1\ge\cdots\ge p_N$. Any list of
+$L$ suffixes succeeds with conditional probability at most
+$U_*=\sum_{r\le LN/M}p_r$. Summing over all $N$ hard outputs selects
+at most $LN$ masses. Each noise vector occurs at most $M$ times and
+the prior contributes $1/M$. This is the additive case of the
+\href{https://arxiv.org/abs/1402.4881}{Tan--Moulin list converse}.
+
+\clearpage
+\subsection{One encoder shared by every placement and the tested powers}
+
+An ordinary random-code comparison could change the interference law
+when every rival uses the proposed encoder. The following construction
+controls that change while keeping a single public code.
+
+\subhead{A table of shifted binary Toeplitz maps}
+Use 18 suffix bits to choose one of $J=2^{18}$ blocks. Map the remaining
+67 bits $x$ to $A_b x+u_b$ over $\F_2$. Independently for each block,
+choose a $255\times67$ Toeplitz matrix with fair independent diagonals
+and a uniform independent shift. This uses 18 MiB of public constants.
+The fixed sign still consumes one of the 256 transmitted chips.
+
+Any nonzero difference maps to a uniform vector. In row order the
+first nonzero input bit introduces a new independent diagonal each
+time. The transpose has the same property. This is the usual
+\href{https://arxiv.org/abs/1101.0064}{Toeplitz hashing} argument.
+The shift gives pairwise independent images within each block, so
+any codeword collision has probability below $2^{-86}$ by a union bound.
+
+For $h$ variable rival sites on a tag, a random block fails to project
+uniformly with probability at most $(2^h-1)2^{-67}$ by the transpose
+property. Average over the hidden block. The intersection factorial
+moments give $\E\binom h r\le\binom{255}{r}(256/30000)^r$.
+Thus the expected transfer cost over tables is at most
+\[
+ 319\,2^{-67}\big[(1+256/30000)^{255}-1\big]<1.68\,10^{-17}.
+\]
+The bound uses the same mean one-rival failure probability in every
+class and at every load. Markov's inequality leaves probability below
+$1.68\,10^{-7}$ that this common bound exceeds $10^{-10}$.
+
+\subhead{Lower bound for a list of valid suffixes}
+For a fixed hard output $z$ let $C_r(z)$ count the candidate suffixes
+whose difference from $z$ is among the $r$ most likely noises. Set
+$\lambda_r=rM/N$ and $t=\min(1,\lambda_r/J)$. For $\lambda_r\le J$
+the mean number of hits per block is $t$. Pairwise independence
+bounds the mean number of unordered pairs of hits by $t^2/2$.
+Thus a block hits with probability at least $t-t^2/2$. For larger
+ranks retain just $JN/M$ noises.
+Independent blocks therefore give at least
+\[
+ H_L(\lambda_r)=\E\min\{L,\operatorname{Bin}(J,t-t^2/2)\}
+\]
+expected hits after truncation, since one hit per occupied block
+suffices. At $z$, the sum of the largest $L$ candidate likelihoods is
+$\sum_{r=1}^N(p_r-p_{r+1})\min(L,C_r(z))$, with $p_{N+1}=0$.
+Average over tables, sum over outputs, multiply by $1/M$ and telescope.
+Mean ideal list success, conditional on masks and magnitudes, is at
+least
+\[
+ D_*=\frac NM\sum_{r=1}^N p_r
+       \big[H_L(\lambda_r)-H_L(\lambda_{r-1})\big].
+\]
+The bracket decreases with rank. Indeed the derivative in the binomial
+probability $u$ is $J\Pr\{\operatorname{Bin}(J-1,u)<L\}$ and the
+inner probability is increasing and concave in $\lambda_r$.
+Any approximate order or averaging within ties preserves a lower
+bound by the rearrangement inequality.
+
+\lead{A finite check.} On four independent binary channels with flip
+probabilities $(0.21,0.22,0.23,0.24)$, eight messages and a list of two,
+the rounded lower bound below gives $0.4366$. Exhausting all two-block
+tables gives $0.6334$ on average. The best of all 12,870 eight-word
+codebooks reaches the volume bound $0.6839$. The numerical upgrade
+raises it to $0.6865$.
+
+\clearpage
+\subsection{Paying for a common code and repeated placements}
+
+\subhead{Existence of a common table}
+In the ideal channel changing one block changes average optimal list
+success by at most $1/J$. Remove that block first. Adding either
+version can increase the sum of top likelihoods by at most its total
+probability mass. The argument survives averaging over the random
+supports and observations. By bounded differences the probability
+of falling more than $0.003$ below the ensemble mean is at most
+$\exp[-2J(0.003)^2]$ per setting. Even 72 settings cost less than
+$0.644$ in total. This covers three allocations, three loads, two list
+sizes and the three class averages plus their weighted average.
+
+The isolated one-proposal comparison needs a smaller charge. For
+a given table write $f$ for mean error and $f_i$ for error mass
+after deleting block $i$ without renormalising. At any output the
+error mass is the total likelihood less its largest entry. Deleting
+a block removes its losing entries and, only for the winning block,
+can promote one outside runner-up. Summing over blocks counts each
+losing entry at most twice. Hence
+\[
+ 0\le f-f_i\le 1/J,\qquad
+ \sum_i(f-f_i)\le 2f,\qquad
+ \Var f\le \E\sum_i(f-f_i)^2\le 2\E f/J
+\]
+by Efron--Stein. With $\E f\le0.003$ the probability of exceeding the
+mean by $0.0003$ is below $0.255$. The sum of both failure bounds,
+collision and projection costs is less than one. This proves existence.
+It does not identify a particular table or an efficient search.
+
+\subhead{A repeat can be charged more tightly than a lost report}
+For $r=K-1$ let $\pi_0=(1-1/P)^r$, $\pi_1=r\pi_0/(P-1)$ and
+$\pi_2=1-\pi_0-\pi_1$. These correspond to zero, one and at least two
+additional reports on the tag. Lose all repeats in the lower bound.
+For the upper bound, reveal and remove a single same-prefix rival
+when exactly one is present. This leaves $r-1$ independent draws
+from the other $Q=P-1$ labels.
+
+Compare $r-1$ with $r$ draws from these labels. Let $B$ count distinct
+labels and $A$ count those appearing once whose masks avoid all tagged
+sites. Write $b=\binom{T-m}{m}/\binom Tm$. Weight the $r$-draw law by
+$W=A Q/[r(Q-B+1)b]$. For any function of the aggregate tag channel this
+gives exactly its $(r-1)$-draw expectation. Condition on the first $r-1$
+draws. The chance the last is fresh and disjoint cancels the weight
+for its term. Average over the possible last indices.
+
+For the square, two different marked indices must be fresh, distinct
+and disjoint from the tag. Given $B'$ distinct labels on the other
+$r-2$ draws their probability is $(Q-B')(Q-B'-1)b^2/Q^2$.
+Writing $B_j$ for the distinct count on $j$ draws, diagonal and
+off-diagonal terms therefore give
+\[
+ \E W^2=\E\frac{Q}{r(Q-B_{r-1})b}
+ +\frac{r-1}{r}\E\frac{Q-B_{r-2}}{Q-B_{r-2}-1}.
+\]
+Use $B_j\le j$, $\E W=1$ and Cauchy--Schwarz to obtain
+\[
+ V_r=\tfrac12\sqrt{\frac{Q}{r(Q-r+1)b}
+       +\frac{r-1}{r}\left(1+\frac1{Q-r+1}\right)-1}
+ \ \ge\ \tfrac12\E|W-1|.
+\]
+The ideal volume bound lies in $[0,1]$ and ignores silent rivals,
+so we pay at most $\pi_1V_r+\pi_2$ extra in the upper term. At
+$K=250$ this is under $0.0711$ percentage points.
+
+\clearpage
+\subsection{Numerical evaluation and confirmation}
+
+\subhead{Compute both endpoints without listing noise vectors}
+Given $a_i$, draw adjacent integers $w_i$ around $a_i/0.20$ so
+$\E[(1+\exp(0.20w_i))^{-1}]=q_i$ independently. Revealing this
+split upgrades each binary channel, as in
+\href{https://arxiv.org/abs/1105.6164}{Tal and Vardy}. Equivalently
+the top-volume sum is convex in the noise law. The rounded
+upper $U$ therefore bounds $U_*$ in expectation.
+
+Order noises by increasing integer cost, using coefficients of
+$\prod_i(1+x^{w_i})$ to count ranks. Each upgraded noise of cost $j$
+has mass proportional to $\exp(-0.20j)$. For the lower $D$, keep
+the \emph{true} mass of each cost from
+$\prod_i(1-q_i+q_i x^{w_i})$ and average the decreasing rank
+weights within ties. Stop at the sum of the 188 smallest weights.
+Those positions alone span $2^{188}=JN/M$ ranks, where $H_L$ is
+constant. Noise ranking has precedents in
+\href{https://arxiv.org/abs/1802.07010}{GRAND}.
+
+\subhead{Original lower minus 049 upper, counting all reports}
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{$L=1$, unique tag}
+ & \multicolumn{2}{c}{All-tag lower margin, pp}\\
+$K$ & dB & $D$ original & $U$ 049 & $L=1$ & $L=128$\\
+\midrule
+250 & 2.20 & 28.78\% & 27.94\% & $+0.116$ & $-0.671$\\
+300 & 3.00 & 22.33\% & 20.78\% & $+0.844$ & $+0.513$\\
+320 & 3.50 & 20.50\% & 18.83\% & $+0.962$ & $+0.805$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At 300 and 320 users both comparisons separate even the best
+opposite-power code in the stated class. At 250 users the longer
+list leaves the ordering unresolved.
+
+\subhead{Where the confidence statements come from}
+By channel symmetry, draw magnitudes with a positive tagged word.
+For SCL, orient the signed log odds to an independent uniform payload
+after CRC and polar encoding. Pair masks, signs and noise across
+profiles and combine the three tag classes with their population
+shares \emph{within} each draw.
+Averaging is then over independent draws. For $X\in[-1,1]$ and
+$\theta\le0.05$, the product $\prod_i[1+0.95(X_i-\theta)]$ is
+nonnegative with expectation at most one under $\E X\le\theta$.
+Reject this null at $20h$ or above. Markov and a union bound over
+$h$ tests give simultaneous one-sided 95\% lower endpoints by
+inversion. Margins are rounded down.
+
+\begin{itemize}
+\item Seed 504217, 4096 draws per class, $h=6$ above. Use
+$X=\pi_0D_{\rm original}-U_{049}$ and subtract
+$0.003+10^{-10}+\epsilon+\pi_1V_r+\pi_2$.
+\item Seed 504237, 4096 draws, $h=3$. Repeat the first comparison.
+Isolated, use $D_{049}-U_{\rm original}$ less $0.0003$ and test
+$D_{049}-1$ separately. The ensemble error upper is $0.00217$.
+\item Seed 504259, 2048 draws, $h=2$. Pair top CRC-valid hits with
+zero first-site log odds. For the early margin subtract $2\epsilon$,
+multiply by $\pi_0$, then subtract $1-\pi_0$. Isolated needs no charge.
+\end{itemize}
+
+\subhead{Reproduction}
+Run \texttt{physical\_bound.py} with the corresponding
+\texttt{--seed} and \texttt{--draws}. The three modes in order are
+\texttt{original new --unconditional --scl 0},
+\texttt{--reversal} and \texttt{--scl-reversal}. The last requires
+the compiled Job 046 SCL helper. These confirmation panels use fresh
+seeds after exploratory runs. The script checks $512^2$ two-block
+tables, sign sums, the repeat identity and multiset accounting.
+Probabilities use floating point. Confidence covers sampling within
+each family separately.
+
+\clearpage
+\subsection{A necessary energy for the full blind receiver}
+
+\lead{The final bound allows arbitrary use of the received frame.}
+Fix $K>0$. Let $H$ reports contain $F$ false copies and $H-F$ matches.
+Reveal every rival message and the tagged prefix. Removing the rivals
+leaves an isolated packet, and the receiver can reconstruct the
+original observation to replay any decoder. Select one of its reports
+on the tagged prefix uniformly, failing if none exists. Revealing
+the other users is a standard
+\href{https://people.lids.mit.edu/yp/homepage/data/isit2019_gaussianp.pdf}
+{Gaussian MAC converse} device.
+
+For a prefix with $g$ true copies, $a$ matches and $f$ false copies,
+sum this success over the $g$ possible tags. For $a>0$ it is at least
+$a/(a+f)\ge1/(1+f)$, including repeated messages. The deficit from
+$a$ is at most $g-1+f/(1+f)$ even when $a=0$. Summing the first term
+costs $K$ less the number of distinct true prefixes. The second costs
+at most $F/2$ and, by concavity, at most $KF/(K+F)\le KF/\max(1,H)$.
+Thus for a weakest class of mass $q$, energy $e$ and isolated single
+decision success at most $U(s)$,
+\[
+ \text{miss}\ \ge\
+ q[1-U(s)]-\left[1-\frac PK\{1-(1-1/P)^K\}\right]
+ -c\,\text{false},\qquad s=\frac{e\,10^{d/10}}{1.28}.
+\]
+Here $c=1$ for arbitrary output length. If $H\le320$, take
+$c=\min(1,160/K)$. This proof needs neither independent projected
+signs nor a random support bank. It uses the same fixed first sign,
+constant chip power and 85-bit suffix per placement.
+One may replace $q[1-U(s)]$ by the population average over all
+classes of $1-U(s)$ at their respective energies. The displayed
+form grants every stronger packet perfect recovery.
+
+\subhead{Numerical ceiling for the isolated channel}
+Against the product of fair binary-input output laws the information
+density is $I=n\log 2-\sum_i\log(1+\exp(-L_i))$ for independent
+$L_i\sim\mathcal N(2s,4s)$. The
+\href{https://arxiv.org/abs/1511.04629}{binary-input AWGN meta-converse}
+bounds success by $\E(1-\exp(t-I))_++\exp(t)/M$ for any $t$.
+Indeed, split the success integral into its excess over the reference
+law scaled by $\exp(t)$ and the reference contribution. The latter
+costs at most $\exp(t)/M$ because the genie returns one suffix at most.
+
+Round each deficit down in steps of $0.003$ and each cumulative
+probability up to multiples of $2^{-31}$. Both changes stochastically
+increase $I$. Convolve integer masses exactly between roundings.
+Products sum to at most $2^{62}$ so 64 bits per coefficient suffice.
+With threshold $t=n\log 2-j(0.003)$, discard higher deficit bins
+as their positive part vanishes. Minimise over the tested grid.
+Gaussian probabilities and final sums use floating point. The
+ceilings at $s=0.631,0.640$ are $0.775971,0.799231$.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Necessary dB above & Original & 049 or split & Robust & Mass2 & Regret\\
+\midrule
+Arbitrary length & 1.0104 & 0.6839 & 0.7991 & 0.8242 & 0.8859\\
+$H\le320$ & 1.0720 & 0.7454 & 0.8607 & 0.8776 & 0.9474\\
+\bottomrule
+\end{tabular}
+\end{center}
+At $K=250$, each listed energy still forces more than 5\% misses
+at 2\% false. Lower energies follow by Gaussian degradation. Mass2
+uses $s=0.647,0.655$ for its larger weak class.
+Run \texttt{physical\_bound.py --terminal} for the numerical tests.
+
+The original and 049 floors differ by $10\log_{10}(0.69/0.64001)$,
+about 0.327 dB, directly from the weak-class power ratio. This
+difference between necessary conditions cannot establish an achieved
+dB gain.
+
+\lead{A screen for other allocations.} By degradation the same
+inequality applies when $q$ counts \emph{all} prefixes at energy
+$e$ or below. At 2.20 dB with $H\le320$, at most 33.17\% of the
+prefixes can sit at or below $0.4936$ of the unit energy budget.
+All the profiles in the table clear this necessary condition.

@@ -1,4 +1,30 @@
-# Current state: polar multiuser decoding
+# Current state of ODMA–polar unsourced access
+
+**14 December 2026.** We are testing why successive cancellation stops early in crowded frames. [Job 051](../jobs/051_stalls/README.md) records the measurements. The [experiment bank](EXPERIMENT_BANK.md) indexes the study and the [research guide](README.md) links the mathematical reports.
+
+## Operating assumptions
+
+The reference is the Gaussian case in [Ozates, Kazemi and Duman, Sections II–IV](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2). Their separate fading experiments require their own comparison.
+
+| Question | Published Gaussian comparison | Current experiments |
+|---|---|---|
+| Does the receiver know the load? | Section III-B uses the true count in its shortlist and suggests an energy estimate. | No count input. A public range of 0–320, a noise-calibrated estimate, a search allowance and a fitted output replace it. |
+| What does the terminal know? | The reported configuration varies with design load. This does not establish per-frame load knowledge. | One public configuration and the terminal's own uniform 100-bit report. No feedback, identity or current load. |
+| What is observed? | Synchronous real signals, complex noise, single antenna. The detector uses magnitudes. | Unit gains and 30,000 real samples with known noise variance. Real noise has variance N0/2. The local paper reconstruction also uses the independent imaginary noise. |
+| What resources change? | No Gaussian-channel pilots. At 250 and 300 users, 14 placement bits, 256 active sites, three energies and CRC16. | The main 15-bit design doubles the placement bank and carries 85 further bits. Keep 256 sites, CRC16, unit mean packet energy and the 250-user peak limits. |
+| What counts as an error? | Equation (3) measures membership misses for a list of the stated load. | Count missed copies, excess copies among returned messages and nonempty outputs under silence. Report membership separately. |
+| What does decoding cost? | List size 128 and a simple pattern ranking. | Model-based placement and sign inference with larger lists for recovery. Charge setup, failures, all widths and retries. A lower energy point alone cannot demonstrate a complexity gain. |
+
+## Evidence and limits
+
+Blind operation is measured. The authors already proposed energy estimation. Our contribution here is the full count-aware decision and its measured costs and failure modes. The local reconstruction still has a threshold discrepancy relative to the published curve. Treat it as a separate control.
+
+See [the original design](explorations/unknown_load/README.md) for the frozen service, historical diagnostics and staged research questions.
+
+## Earlier work through 3 December
+
+<details>
+<summary>Known-load results, decoder register and the historical research plan</summary>
 
 Updated **3 December 2026**. This page is the handover for the fixed polar study. [Report 7](reports/07_polar_decoding_from_posterior.pdf) defines the exact target; [Report 8](reports/08_polar_energy_geometry.pdf) explains the encoder; [Report 9](reports/09_polar_bayesian_approximations.pdf) retains the lettered algebra and tractability observations through BM; and [Report 10](reports/10_polar_decoder_designs.pdf) catalogues REF and DEC-01–39, linked to those observations. The [experiment bank](EXPERIMENT_BANK.md) owns commands and results; the [tractability log](logs/POLAR_TRACTABILITY_LOG.md) preserves dated research and corrections. Former [Report 11](archive/polar_reference/11_tractable_polar_decoding_full_2026-11-03.pdf) is retained as a historical reference, not an active report.
 
@@ -454,3 +480,5 @@ Decoder variants (Report 10 IDs; IID unless the individual entry supports distin
 ## Deferred scope
 
 Unknown K, fading and false-alarm-aware losses require new contracts. Large-payload and published-receiver comparisons require a declared physical model, power, rate, resources and computational budget. The B100/K100 tests establish count-PUPE for the specified balanced synthetic banks and receiver budgets. They do not establish dense optimality or a performance advantage over published curves.
+
+</details>

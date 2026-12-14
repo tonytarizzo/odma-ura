@@ -1,34 +1,15 @@
 # ODMA-URA
 
-Research testbed for unsourced random access (URA), structured encoders and learned/model-based multiuser decoding.
+Research testbed for unsourced random access, with structured encoders and learned or model-based receivers.
 
-Matched small-B tests show a large receiver gap on unchanged ODMA–polar codebooks. Polar-symbol energy shaping
-approaches dense/D2 performance. The current focus is deriving nonlearned multiuser decoding from a shared posterior
-on the fixed, deterministically balanced polar encoder. Further encoder geometry work is deferred; neither dense
-optimality nor a scalable URA receiver is established.
-The broad exact-derivation phase is complete: a finite Bayes reference and useful exact reductions are documented,
-with no established tractable exact decoder at the intended scale. Approximation design now follows the Bayes route with algebraic cost/error derivations only. Exact foundations
-are in [Report 7](docs/reports/07_polar_decoding_from_posterior.pdf); assumptions have their separate home in
-[Report 9](docs/reports/09_polar_bayesian_approximations.pdf). Implementation/testing and PUPE panels are deferred. See the [current state](docs/CURRENT_STATE.md); the shared mixer is retired.
-Primary PUPE now matches message multiplicities. Read the [11 October metric correction](docs/PUPE_METRIC.md)
-before using historical IID scores; distinct-message matched comparisons retain their PUPE.
+## Current research
 
-Global D0–D2 remain exponential in payload length. Generated hash/amplitude encoders and section-domain backends are
-retained for historical reproduction, not active searches. Compact encoding or candidate-only refinement does not
-establish scalable message search.
+[Start with the current state and assumptions](docs/CURRENT_STATE.md). Each active terminal sends 100 useful bits in a shared frame of 30,000 real channel uses. The receiver must recover messages and their multiplicities without knowing how many terminals transmitted. The current question is why successive cancellation sometimes stops early.
 
-## Start Here
-
-- [`docs/README.md`](docs/README.md): document ownership and retained technical history.
-- [`docs/CURRENT_STATE.md`](docs/CURRENT_STATE.md): fixed decoder problem, stage status and agreed algebra-only approach.
-- [`docs/EXPERIMENT_BANK.md`](docs/EXPERIMENT_BANK.md): script-to-question/algebra/setup mapping, results and reproduction commands.
-- [Exact research log](docs/POLAR_DECODING_RESEARCH_LOG.md) and [approximation research log](docs/POLAR_APPROXIMATION_LOG.md).
-- [`results/03_results.md`](results/03_results.md): explicit dense-versus-ODMA and oracle-support evidence.
-- [`results/04_results.md`](results/04_results.md): detailed framework, decoder, and sectioned-experiment evidence.
-- [`jobs/README.md`](jobs/README.md): private HPC workflow and job commands.
-- [`Job 033`](jobs/033_matched_d2/README.md): completed matched D2 controls, building on the published comparisons in 032.
-- [`Job 034`](jobs/034_polar_mapping/README.md): 12/12 complete; symbol-energy shaping approaches dense D2, shared mixing does not help.
-- [Job 039](jobs/039_polar_paper/README.md) measures the B100 DEC-35 energy crossing, compares search at matched cost and replays cancellation feedback.
+- [Research guide](docs/README.md) links the mathematical reports and older experiments.
+- [Experiment bank](docs/EXPERIMENT_BANK.md) locates the jobs, their comparisons and reproduction instructions.
+- [Receiver study](jobs/051_stalls/README.md) records the active tests. Use a job's own instructions when running on a cluster.
+- [Count loss and the October metric correction](docs/reports/07_polar_decoding_from_posterior.tex) explain how to interpret historical IID results with repeated messages.
 
 ## Repository Layout
 
@@ -40,7 +21,7 @@ establish scalable message search.
 - `tests/`: executable experiments, merge/plot scripts, smoke tests, and algebraic regression tests.
 - `jobs/`: numbered HPC manifests, scripts, logs, checkpoints, and returned outputs.
 - `results/`: detailed result ledgers and generated local outputs.
-- `docs/reports/`: LaTeX reports: exact Bayesian foundations in 7, fixed encoder in 8, approximation algebra in 9.
+- `docs/reports/`: LaTeX reports: exact Bayesian foundations in 7, fixed encoder in 8, approximation algebra in 9, decoder catalogue in 10.
 
 ## Setup
 
@@ -62,5 +43,4 @@ uv run python -m tests.single_test --decoders NNOMP SIC BlockMAP \
   --num-devices-active 4 --num-antennas 2 --esn0-db 5
 ```
 
-Generated outputs under `jobs/`, `results/`, and most of `docs/` are intentionally ignored by git. Do not interpret a
-submitted job as a result: inspect summaries, logs, completion, numerical diagnostics, and merged plots first.
+Generated results, local environment files and private scheduler notes stay outside version control. Check completed rows and merged scores before drawing conclusions from a run.

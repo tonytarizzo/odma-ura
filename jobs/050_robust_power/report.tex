@@ -1,0 +1,1346 @@
+\documentclass[11pt,a4paper]{article}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\ReportShortTitle}{Power allocation across loads}
+\input{docs/reports/report_style.tex}
+\usepackage{graphicx}
+\newcommand{\E}{\mathbb E}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\smallskip\lead{#1}\par}
+\newcommand{\linebreakbar}{\par\noindent{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\outdir}{results/dec50_robust_power}
+\raggedbottom
+\begin{document}
+\ifdefined\MapOnly
+\input{jobs/050_robust_power/contributions.tex}
+\else
+{\small\color{muted}JOB 050 \quad / \quad RESEARCH NOTE \hfill 14 December 2026}\par
+{\LARGE\bfseries Can one power table cover different loads?}\par
+{\large 100 useful bits \quad / \quad 30,000 channel uses \quad / \quad blind activity}
+\linebreakbar
+\lead{I would keep a fixed table for mixed traffic.} Each device uses
+its own report bits to select a power. A useful compromise gives the
+weak, middle and strong groups \textbf{0.662, 0.912 and 1.427} times
+the mean energy. This gives the weakest third about 3.4\% more
+energy than the 250-user row of Özates, Kazemi and Duman. A gateway
+estimates activity and adjusts cancellation as evidence arrives.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}YYY@{}}
+\toprule
+\lead{\Large 0.033 dB} & \lead{\Large 0.079 dB} & \lead{\Large 0.512 dB}\\
+Ideal cost of one table versus informed tuning &
+Measured power-only saving at 250, uncertain &
+Whole system saving over blind DEC-38 +24\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\subhead{What changes the conclusion}
+The informed table hardly moves because the same reference wins at
+each cancellation stage throughout the design interval. Give all
+stages the same target instead and the fixed solution comes out close
+to the paper's 250-user powers. Both conclusions follow from ideal
+average interference. Neither predicts a decoder threshold by itself.
+
+On 16 matched frames at 250, the blind system needed 2.125 dB, near
+049 at 2.107 and below DEC-38 at 2.637. The power-only saving has a
+paired grid interval of \(-0.10\) to \(+0.25\) dB. A local reconstruction
+of the paper's receiver slightly preferred its original row. We have
+no established improvement over the published receiver.
+
+\subhead{Why the average hides the main problem}
+More energy for strong reports helps cancellation start. Protecting
+weak reports helps it finish. At 300 users and 3.70 dB, changing to
+the authors' 300-user powers at the same absolute peak cut misses
+by 35.2 percentage points in the reconstruction but raised them by
+12.7 points in our blind receiver. At 320, even the compromise lost
+at least half the reports three times in twelve on one public bank.
+The next priority is to recognize and recover from an early stall.
+
+\linebreakbar
+\lead{Reading guide.} The next three pages map each research choice
+to evidence and a possible paper contribution. The experiments follow,
+including the paper comparison and costs. The mathematical sections
+then give assumptions, constructions, bounds and the tests that limit
+their interpretation. Job 050 is prepared for the cluster. All
+performance figures here are local.
+\input{jobs/050_robust_power/contributions.tex}
+\clearpage
+\section{What the device knows}
+\lead{One public table is enough to use the mathematics.}
+Each device draws an IID uniform 100-bit report. In the 15-bit system
+the first 15 bits pick a row of a public placement bank and hence
+a power. The remaining 85 bits plus CRC16 determine the signs.
+Every row occupies 256 of 30,000 real channel uses. Its fixed first
+polar sign is included. A device needs only its own report. It receives
+no activity estimate or feedback.
+
+At the gateway, a normalized packet has energy one on average.
+Write \(d=E_b/N_0\) in dB and \(\sigma^2=1/(200\,10^{d/10})\).
+The mean contribution of one rival averaged over sites is \(1/30000\).
+Ignoring coherent cross terms, the balance before cancellation is
+\[
+ \lambda=\frac{30000\sigma^2}{K-1}
+ =\frac{150}{(K-1)10^{d/10}},\qquad K>1.
+\]
+At 250 users and 2.20 dB it is 0.363. At 320 and 3.50 dB it is 0.210.
+The second test is more interference dominated even though its thermal
+noise is lower. Increasing the highest power helps the first few
+strong reports stand out. After the other reports are removed, higher
+energy on the weakest ones helps them finish.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/policy.pdf}
+\end{center}
+{\small\color{muted}Left, the weak level of the ideal table tuned to
+each load and noise. Right, the extra energy for one fixed table over
+that ideal, with the limiting stages marked. Both pictures concern
+average contact. The actual received power per chip still depends on
+\(K\) separately.}
+
+The system uses one physical scale, a peak packet energy of at most
+1.440032 and a peak chip energy of at most that value divided by 256.
+No frame is normalized by the realized traffic. All operational
+receivers see just the public model, observation and known noise
+variance. They use the excess received energy with a correction for
+the mean waveform to estimate activity. They update interference
+estimates as reports are removed. Neither step requires the device to
+know who else is sending.
+
+\clearpage
+\section{Where the power levels come from}
+\lead{At 250 users the difference is small.} The fixed table in the
+interactive comparison moves energy toward the weakest third of the
+reports. The change is \(+3.37\%\) there and \(-0.91\%\) in each of
+the other groups, compared with the paper's 250-user row.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Public table & Polar length & Weak & Middle & Strong\\
+\midrule
+Paper, 50--100 & 512 &\multicolumn{3}{c}{1.000}\\
+Paper, 150 & 512 & 0.870 & &1.130\\
+Paper, 200 & 512 & 0.730 & &1.270\\
+\lead{Paper, 250} & 256 & 0.640 &0.920 &1.440\\
+Paper, 300 & 256 & 0.500 &0.920 &1.580\\
+\midrule
+049 &256&0.6900&0.9301&1.3800\\
+\lead{One fixed table} &256&0.6616&0.9116&1.4269\\
+Informed at 250 and 2.20 dB &256&0.6638&0.9107&1.4255\\
+Common target, fixed &256&0.6382&0.9310&1.4308\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Packet energy divided by the mean. The first five
+rows reproduce the values in \href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=3}{Table I of Özates, Kazemi and Duman}.
+Job 045 normalizes the 250-user row over the finite bank, giving
+0.640014, 0.920020 and 1.440032. The 300-user peak is 9.72\% above
+our limit. The final row is a calculation for exactly equal groups.}
+
+\subhead{How the authors chose theirs}
+The paper assigns power by pattern index and reports numerical choices
+for different loads. The authors cite extensive simulation for their
+configuration choices. I found no optimization rule that reconstructs
+the entries in the article or in
+\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/335be00d-81cd-4e5e-98d5-156dba825a06/content\#page=113}{Özateş's dissertation, Chapter 6}.
+A provisioned design load could select a row. A device need not know the
+actual number of transmissions to use a provisioned row.
+
+\subhead{Why our informed row hardly moves}
+At each stage we ask for the better ideal ratio of the paper's 250-user
+row and 049. The first two stages always prefer the former and the weak
+stage prefers the latter. That choice fixes the ratio of strong to
+middle at \(1.44/0.92\) throughout the operating range. All that remains
+is how much to reserve for the weakest class. Its informed energy varies
+from 0.6586 to 0.6666. One fixed table minimizes the largest extra dB
+needed to meet those same targets relative to informed tuning.
+
+At 250 and 2.20 dB this extra cost is 0.0148 dB for the fixed table and
+0.1587 dB for the 250-user row. The 0.1439 dB difference measures an
+ideal requirement. The decoding experiment must measure its own gain.
+
+\clearpage
+\section{Changing only the powers in the blind receiver}
+\lead{The weakest group explains most of the gain at 250.}
+On ten paired frames at 2.20 dB, the 250-user paper powers lost
+83 weak, five middle and four strong reports. The fixed table lost
+48, four and four. That saves 36 of 2,500 reports. The placement
+bank, 15-bit prefix, messages, noise and receiver were unchanged.
+The row labeled \emph{Paper 250, 15 bits} transplants only the
+three powers into our system.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/information.pdf}
+\end{center}
+{\small\color{muted}Missed copies in percent. A star marks more than
+2\% false among outputs. Bold cells meet both active error targets
+on this panel. Each column uses ten separate frames with one energy,
+so these percentages cannot be read as dB gains. The two informed
+choices require information unavailable to the device.}
+
+\subhead{How much does the information help?}
+Giving each setting equal weight, the fixed table missed 0.025 percentage
+points more than tuning to the actual load and noise. The paired 95\%
+interval runs from \(-0.33\) to \(+0.38\) points. That comparison uses
+one specific ideal target. Switching the whole policy from 049 through
+250 users to the high-peak design above 250 gives a different gap,
+\(0.72\) points, with interval \([-0.90,1.81]\). Neither comparison
+certifies equivalence.
+
+\subhead{What changes with traffic?}
+Relative to the paper's 250-user powers on the same encoder, the fixed
+table saves 1.45 points on average, with interval \([0.97,1.97]\).
+The benefit changes sign above 275 users. At 300, the mean number
+accepted in five rounds falls from 139.7 to 93.8. The receiver spends
+22.2 instead of 14.8 seconds per frame including setup. At 320, both
+rows lose at least half the reports in one frame and exceed the
+false-output target. Ten frames give poor precision for such rare events.
+
+\clearpage
+\section{Does the fixed table help the paper's receiver?}
+\lead{The local reconstruction slightly prefers the published row.}
+At 250 users the measured 5\% membership crossing moves from
+3.203 dB to 3.269 dB when we replace only the powers. The nominal
+saving is \(-0.066\) dB. A paired 95\% interval is
+\([-0.144,+0.032]\) dB with linear interpolation, widening to
+\([-0.35,+0.15]\) with grid uncertainty.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/receiver-curves.pdf}
+\end{center}
+{\small\color{muted}Fraction of reports absent from the output list,
+with a logarithmic vertical scale. Left, 16 blind frames at 250 users.
+Right, 64 paired frames with the true load supplied to our local
+implementation. Only compare powers within each panel. The open
+circle is an approximate, unpaired value from the published figure.
+The blind service comparison also considers false reports.}
+
+\subhead{Why this check matters}
+The right panel uses 14 placement bits, CRC16, SCL128, the remaining
+true count plus five shortlist entries and batch cancellation. The
+power swap preserves every message, pattern and both noise components.
+One original action and its list-call count were reproduced before
+reusing the controls. At 3.00 dB the paper powers missed 16.05\% of
+reports, versus 22.23\% for our fixed table. The fraction of frames
+losing at least half the reports rose from 14.06\% to 26.56\%.
+
+The local control itself is about 0.50 dB above the published marker.
+The operational details of the per-chip interference estimate and the
+authors' exact code and dictionary remain uncertain. These results
+cannot certify a gain over the authors' simulator.
+
+\subhead{At 300 the authors change their table}
+On 16 new paired frames the paper's own 300-user row reaches 5\%
+membership misses at about 4.34 dB in this implementation. Neither
+the paper's 250-user row nor our fixed table reaches it by 5.20 dB.
+The published point at this load is near 3.7 dB. The next comparison
+separates the benefit of the changed powers from the peak allowance.
+
+\clearpage
+\section{What if we hold the strongest packet fixed?}
+\lead{The 300-user row still helps the reconstruction.}
+At the same mean energy, its strongest report has about 9.72\%
+more energy than the 250-user row allows. Instead, transmit that
+whole table at a smaller public scale. This leaves its strongest report
+at the 045 ceiling and reduces the energy of the other two groups.
+
+\[
+ \alpha=\frac{1.440032}{1.580048}=0.911385,\qquad
+ 10\log_{10}(\alpha)=-0.403\ {\rm dB}.
+\]
+With a nominal unit budget, the three packet energies are now
+\(0.4557,0.8385,1.4400\). Their mean is \(\alpha\). The chip maximum is
+the same as 045. Dividing the received sum by \(\sqrt\alpha\) restores
+a unit-mean code with noise variance \(\sigma^2/\alpha\). Both ends
+know this scale in advance. No rescaling depends on the realized
+traffic.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Nominal budget in dB &3.70 &4.20 &4.70 &5.20\\
+\midrule
+Paper 250 &94.27&85.94&25.00&8.17\\
+One fixed table &94.88&89.52&55.79&28.77\\
+Paper 300, full peak &39.38&6.02&2.33&1.56\\
+\lead{Paper 300, reduced scale} &59.06&24.52&\textbf{3.21}&2.33\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Membership misses in percent on the same 16
+frames with 300 active users. All four rows use the 14-bit reconstruction
+with known count. At 4.70 nominal the reduced row uses 4.297 dB of
+actual mean \(E_b/N_0\). Its peak relative to its own mean still exceeds
+the primary limit. This is a separate absolute-budget comparison.}
+
+At the 4.70 setting, the reduced row saves 21.79 points in misses
+relative to reusing the 250-user row. The paired 95\% interval runs
+from 5.88 to 41.65 points. False reports average 2.09\%, compared
+with 7.85\%. The only energy change from the 250-user waveform is
+to give the weaker packets less energy, keeping the same peak. This
+helps a receiver that has trouble launching cancellation. It could
+hurt one that can already remove the strongest reports.
+
+\subhead{How the effect changes under blind decoding}
+At 300 users and 3.00 nominal dB on 15 bits, reducing scale raises
+acceptances during the first five rounds from 140 to 184. Yet
+30.87\% of reports are lost, versus 0.63\% with the 250-user powers.
+Of 926 misses, 888 are weak. At 320 and 3.50 dB losses are 22.00\%
+versus 9.66\%. These ten-frame results change both prefix and energy
+from the reconstruction. We can hold both fixed.
+
+\subhead{Same signals, opposite power preferences}
+On the same 16 pairs of 14-bit observations at 300 users, apply the
+blind signed receiver with full review. The arrows give membership
+misses in percent when moving from the 250-user powers to the
+reduced 300-user row.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Nominal dB & Reconstruction, given \(K\) & Blind & Difference in savings, pp\\
+\midrule
+3.70 & \(94.27\to59.06\) & \(0.85\to13.52\) & \(47.88\ [40.77,54.73]\)\\
+4.70 & \(25.00\to3.21\) & \(0.48\to0.81\) & \(22.13\ [6.04,42.06]\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Paired 95\% intervals compare the two reductions.
+The real samples match for each waveform. The reconstruction also
+uses independent imaginary noise. Search and readout differ. The
+interaction concerns the whole receiver and does not measure the
+value of knowing \(K\).}
+\clearpage
+
+\section{How to read the comparisons}
+\lead{Reference points.} At true load \(K>0\), let \(H\) be the number
+of recovered copies matched with multiplicity and \(L\) the number
+returned. Average \((K-H)/K\) and \((L-H)/\max(1,L)\) over frames.
+A severe failure loses at least half of a frame. Membership risk only
+asks whether each message appears. It is shown separately for comparison
+with the paper. The receiver does not have to return exactly \(K\) items.
+
+For continuity use 5\% missed and 2\% false as reference levels.
+Find the last sampled energy that fails either condition. Interpolate
+both losses to the next node and use the later crossing, requiring
+all higher sampled nodes to pass. Retain open ends. The paired bootstrap
+resamples complete frames 10,000 times, preserving all energies and
+methods in each draw. Grid intervals keep both endpoints of each
+crossing bracket. Point sensitivities use nearby targets to show
+whether the ordering depends on the nominal choice. They do not
+provide separate significance tests.
+
+\subhead{What actually runs}
+Blind DEC-38 +24 fits the output after allowing 24 extra search slots
+above the initial energy estimate. Job 048 uses six extra slots with
+an interference model that accounts for the polar signs. Job 049 moves
+from 14 to 15 placement bits, changes powers and reviews the residual
+with additional lists. The wide control adds the search budget without
+reopening earlier decisions. The full variants here use the same 049
+receiver. The load estimate is clipped to \([0,320]\). The reported count
+after review adds an estimate of missing copies from residual energy
+and clips again. A perfect count at 320 can be an effect of that cap.
+
+\subhead{Costs and blind decisions}
+Every charged time includes bank setup, placement search, all list
+widths, failed calls and the entire parent computation when two
+outputs share it. Times are local wall seconds under concurrent load.
+The repeated-bank panel still charges setup on every frame. Each
+device uses the same lookup and 256-chip transmission. The site
+optimization is done offline. Doubling the pattern count from
+16,384 to 32,768 doubles the stored placement indices.
+
+Under silence the route to the full receiver has probability at most
+\(10^{-4}\) by the noncentral chi-square threshold. A union bound over
+all placement energies bounds the sparse branch by another \(10^{-4}\).
+The resulting 0.02\% upper bound needs the known Gaussian variance.
+It applies to all operational profiles, independent of our small
+idle sample. No actual load, active support, simulation seed or
+transmitted label is an input to either branch.
+
+\clearpage
+\section{The energy comparison at 250 users}
+\lead{The power change is a small part of the gain.}
+The fixed table saves 0.51 dB relative to DEC-38 +24 and 0.30 dB
+relative to 048. That comparison changes the signal and receiver.
+The matched 15-bit power swap saves about 0.08 dB. Job 049 still
+has the lowest estimated crossing here.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Blind system & dB & Saving & Paired 95\% & Mean s & p95 s\\
+\midrule
+DEC-38 +24 &2.637&0.512& \(0.35\) to \(0.85\)&11.2&15.0\\
+048 &2.426&0.301& \(0.10\) to \(0.65\)&8.1&11.9\\
+Paper powers, 15 bits &2.204&0.079& \(-0.10\) to \(0.25\)&12.6&18.5\\
+049 &2.107&\(-0.018\)& \(-0.20\) to \(0.15\)&16.1&24.7\\
+049 wide &2.108&\(-0.017\)& \(-0.20\) to \(0.15\)&16.1&24.9\\
+\midrule
+4:6:9, full &2.216&0.091&\(-0.10\) to \(0.35\)&12.6&18.6\\
+Exact bank, full &2.228&0.103&\(-0.10\) to \(0.35\)&13.3&23.1\\
+Fixed, before review &2.230&0.106&\(0.00\) to \(0.35\)&11.8&16.5\\
+\lead{One fixed table, full} &\textbf{2.125}& & &17.2&29.8\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Sixteen matched frames per energy. Saving is the
+row's crossing minus the final row's, in dB, with paired grid uncertainty.
+Times are at the first passing sampled energy for each system. The 049
+and fixed rows both use 2.15 dB for timing. The two 15-bit power
+alternatives with full review were added after the first experiments.
+The two nearest loads each have two separate curve frames.}
+
+\subhead{How much rests on the target?}
+At 5\% missed, changing the false allowance from 1\% through 3\%
+leaves these crossings unchanged. With 2\% false, moving the miss
+reference from 4\% to 6\% moves the fixed crossing from 2.136 to
+2.114 dB. Its saving over the paper powers ranges from 0.096 to
+0.063 dB. Even under linear interpolation the nominal power gain is
+small. Allowing for the grid, the direction is unresolved.
+
+\subhead{What the extra search costs}
+At 2.15 dB the fixed system misses 2.675\% with 0.208\% false.
+Its initial count error averages 5.00 devices in absolute value.
+After review the gateway reports a count with mean absolute error
+1.125. The mean time is \(1.54\) times DEC-38 and the p95 ratio is
+\(1.99\). Relative to 048 it is \(2.12\) and \(2.51\) times. Relative
+to the strongest same-load alternative, 049, both cost ratios are
+below 1.21. The 0.30 dB ambition against that alternative remains open.
+
+\clearpage
+\section{A good typical frame can hide stalls}
+\lead{The table that wins at one load can fail badly at another.}
+Keep each encoder fixed across loads. Each pair of values below uses
+the same decoder. On the left of each slash draw a new public bank
+for each frame. On the right use one bank per design, generated from
+seed 5005999, and draw independent traffic and noise.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Load &225&250&275&300&320\\
+Mean dB &1.90&2.20&2.50&3.00&3.50\\
+\midrule
+Paper 250 &12.7/13.4&6.4/4.5&1.2/6.2&1.1/0.6&0.3/6.9\\
+049 &4.1/3.7&1.3/2.1&5.0/8.5&32.4/24.0&44.7/80.4\\
+\lead{Fixed} &8.2/11.0&2.2/2.1&1.1/5.0&9.3/0.7&2.0/18.6\\
+Exact bank &8.9/9.4&2.4/2.5&0.9/6.0&0.7/12.1&2.9/5.8\\
+4:6:9 &12.6/15.3&5.1/6.0&1.2/2.6&1.7/1.1&9.0/13.3\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Mean missed copies in percent. Eight fresh frames
+per setting, except 16 at 250. Twelve further frames per setting on
+the reused bank. All use 15 placement bits and full review. The exact
+bank also changes sites. Different traffic and noise across panels
+prevent a causal attribution to the public bank.}
+
+\subhead{At 320 users}
+The fixed table's median miss rate is 0.625\% in both panels. On the
+fresh frames none loses half the reports. On the reused bank three of
+twelve do, the worst losing 78.75\%. False outputs rise from 1.62\% to
+4.64\%. The reported count is 320 on every one of those frames, even
+when hundreds of messages are wrong. The count ceiling matters.
+
+For the exact bank the fresh-frame false fraction averages 2.38\%.
+Two frames account for 42 of 60 false reports and 56 of 74 misses.
+On the reused bank the average false fraction falls to 1.05\%.
+At 300 users that same design has two severe failures in twelve
+frames, despite a median miss rate of only 0.50\%. The heavy-load
+evidence is too variable to declare a universal winner.
+
+\subhead{Near the design point}
+At 249, 250 and 251 active devices the fixed table misses 8.79\%,
+2.20\% and 2.94\% on the fresh bank panel. A single 56.22\% loss
+at 249 accompanies a median of 2.21\%. These are different draws.
+There is no evidence for a discontinuity when a single device joins.
+
+The 4:6:9 prediction also needs qualification. The finite scalar
+model gives 5.36\% at 250 and 2.50 dB. The actual complete receiver
+misses 1.60\% on 12 fresh frames, versus 1.33\% with the paper's
+powers and 0.67\% for 049. A theorem about the scalar model cannot
+set a lower bound on a receiver that uses the actual observation.
+
+\clearpage
+\section{Choosing a table before traffic arrives}
+\lead{When is the compromise useful?} A device can be provisioned for
+a range of traffic without ever observing the current load. To compare
+the three tables on the same placements, let \(q\) be the fraction of
+frames from the crowded settings. Use equal probabilities within each
+group. The lighter group is 225/1.90 and 250/2.20. The crowded group is
+275/2.50, 300/3.00 and 320/3.50, in users and dB. The choice of groups
+is illustrative. Both traffic and noise change.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/mix.pdf}
+\end{center}
+{\small\color{muted}Mean frame miss fraction on a logarithmic axis.
+Shading marks where the fixed table has the lowest observed mean
+of the three. On the left the two independent panels give 18 frames
+per setting, 26 at 250. On the right use 12 frames per setting on one
+public bank. No decisions use the realized load.}
+
+\subhead{The answer changes with the use case}
+The fixed table gives the lowest estimated mean between 7\% and
+69\% crowded frames on fresh banks. On the one reused bank the range
+is 11\% to 40\%. With a quarter crowded, the observed losses on fresh
+banks are 4.73\% fixed, 7.07\% paper and 10.48\% for 049. On the reused
+bank they are 6.94\%, 7.85\% and 11.57\% respectively. These ranges
+describe the observed samples. They are too uncertain to set a control
+policy.
+
+\subhead{How much could an unfortunate choice cost?}
+For each table the mean loss \(L(q)\) is affine. Its excess over the
+best of the three is a maximum of affine functions, hence convex.
+The worst excess is attained at an endpoint. On fresh banks the worst
+miss penalty in percentage points is 2.11 fixed, 5.78 paper and
+31.00 for 049. On the reused bank it is 3.66, 6.07 and 33.06.
+This ranking concerns average misses only. For exclusively crowded
+traffic on fresh banks the fixed table averages 1.45\% false and
+21.4 seconds, compared with 0.77\% and 17.1 seconds for the paper's
+250-user powers. Robustness to a mixture of operating points has a cost.
+
+\clearpage
+\section{How much comes from the receiver?}
+\lead{Hold the signal fixed and change the decoder.} Use the same 15
+placement bits, CRC16, 256 polar signs and observations in each pair.
+Adapt blind DEC-38 +24 to the public bank in each row. Compare with
+the signed interference estimate and full 049 review. Neither decoder
+knows the number of senders.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ &\multicolumn{2}{c}{250 at 2.20 dB}&\multicolumn{2}{c}{300 at 3.00 dB}&\multicolumn{2}{c}{320 at 3.50 dB}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Encoder & DEC-38 & Full & DEC-38 & Full & DEC-38 & Full\\
+\midrule
+Paper 250 &26.65 & 6.35 & 54.17 & 1.08 & 66.91 & 0.27\\
+\lead{One fixed table} &22.90 & 2.20 & 80.17 & 9.33 & 81.05 & 1.99\\
+Exact bank &39.90 & 2.43 & 66.83 & 0.67 & 93.36 & 2.89\\
+Exact powers, random sites & --- &5.28& --- &1.21& --- &1.56\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small\color{muted}Mean missed copies in percent. The additional
+decodes reuse the fresh panel, with 16 pairs at 250 and eight each
+at 300 and 320. Dashes indicate unmeasured combinations. The first
+two rows differ only in powers. The third changes class sizes, powers
+and sites. The last row keeps the third row's powers and class sizes.}
+
+At 250 users, changing just the powers saved 3.75 percentage points
+with DEC-38 and 4.15 with the full receiver. Changing the receiver
+on the fixed waveform saved 20.70 points. False outputs fell from
+1.47\% to 0.26\% and mean time from 27.65 to 14.99 seconds on that pair.
+The time advantage disappears at 320, where the full receiver spends
+27.7 seconds versus 18.3 for DEC-38. These are fixed-energy comparisons.
+
+The exact site design saved 114 misses in 4,000 reports at 250.
+Its advantage reversed at 320. It also raised false outputs there
+from 1.29\% to 2.38\%. Balancing average interference alone does
+not guarantee better decoding.
+
+\subhead{Sparse and intermediate traffic}
+At 2.20 dB the fixed system missed four of 204 reports and added one
+false copy across 12 frames each at 1, 2, 4 and 10 senders. The exact
+bank missed three with no extras, versus seven with two extras for
+the 250-user powers. Blind 14-bit DEC-38 +24 missed four and added
+three. All stayed silent on 12 idle frames. The analytic idle bound
+is more informative than this small sample.
+
+At 50, 100, 150 and 200 senders the fixed table missed 2.50\%,
+0.50\%, 0.50\% and 2.88\%. False fractions were below 0.4\%.
+There were only four frames per setting.
+
+\subhead{What to send to the cluster}
+Job 050 adds two designs to the controls. The fixed table tests
+whether a power compromise survives a wider range of traffic.
+The exact bank tests how a provably optimal design for average
+interference behaves in the real decoder. The 4:6:9 design gave
+less convincing fresh results at both 250 and 320 and stays local.
+The 464 tasks include independent curves at five loads, checks
+at 249 and 251, and sparse and idle frames. These are planned runs.
+\clearpage
+\section{What one fixed split can guarantee}
+\lead{Question.} If the two existing profiles win at different stages, how
+much more \(E_b/N_0\) does one fixed profile need to match the better one at
+\emph{every} stage? This section answers that question exactly for an ideal
+contact calculation. A stage begins after the previous classes have been
+removed completely. Remaining rivals are fresh IID draws with the earlier
+classes zeroed out. Real survivors are selected by the observation and can
+be much harder than fresh draws.
+
+\subhead{The quantity being optimized}
+Write \(P=32768\), \(n=30000\), \(m=256\). Index the classes from
+\emph{strongest to weakest}, with \(P_j\) prefixes, \(p_j=P_j/P\),
+packet energy \(e_j\) and population mass \(a_j=p_j e_j\).
+Each packet has the specified class energy and \(\sum_j a_j=1\).
+At site \(t\), define \(w_j(t)\) as \(n/e_j\) times the mean chip
+energy over class \(j\), including zeros. Write \(\langle\cdot\rangle\)
+for the average over sites, so \(\langle w_j\rangle=1\).
+For flat chips this is site degree divided by \(h_j=mP_j/n\).
+Set
+\[
+ B_{ji}=\langle w_j w_i\rangle,\quad
+ S_j(t)=\sum_{i\ge j}a_iw_i(t),\quad
+ R_j(\lambda)=\frac{e_j}{\lambda+\langle w_j S_j\rangle},
+ \qquad \lambda=\frac{n\sigma^2}{K-1}.
+\]
+Sample a tagged site in proportion to its chip energy. Then
+\(\langle w_j S_j\rangle/n\) is the expected residual energy there
+from a single original rival. This includes same-prefix rivals. For
+\(K>1\), multiplying the denominator by \((K-1)/n\) puts it in physical
+noise-plus-interference units. This expectation adds individual energies.
+It excludes coherent cross terms, cancellations of incorrect words and
+all information in the rest of the observation. For shaped chips the
+tagged and interfering sides both use energy weighting.
+
+\subhead{A bound for every choice of sites and chip energies}
+At fixed \(\lambda>0\) write \(U_j=\lambda+S_j\), \(U_{J+1}=\lambda\).
+Jensen's inequality for the reciprocal under probability weights \(w_j/n\)
+gives
+\[
+ 1-p_jR_j=1-\frac{a_j}{\langle w_j U_j\rangle}
+ \ \ge\ 1-a_j\langle w_j/U_j\rangle
+ =\langle U_{j+1}/U_j\rangle.
+\]
+Take logs, use concavity and sum. The inner terms cancel, giving
+\[
+ \boxed{\displaystyle\prod_j(1-p_jR_j)\ge
+ \exp\{\log\lambda-\langle\log U_1\rangle\}
+ \ge \frac{\lambda}{\lambda+1}.}
+\]
+Equality requires every ratio \(U_{j+1}/U_j\) constant by strict log
+concavity. Working backwards gives \(w_j=1\) in every positive class.
+Conversely those densities attain equality. No uniform profile can be
+strictly improved at one stage with all other stages preserved at this load.
+
+\clearpage
+\section{A sharp energy price across loads}
+Take \(P_j=(10922,10922,10924)\). The references use uniform densities
+and the two energy triples below, with exact middle levels set by the mean.
+The reference curves describe ideal uniform contact.
+Set the target
+\[
+ t_j(\lambda)=\max_{v\in\{045,049\}}\frac{e_j^v}{\lambda+A_j^v},
+ \quad A_j^v=\sum_{i\ge j}p_i e_i^v,\qquad
+ \lambda\ge\lambda_0=\frac{150}{319\,10^{0.35}}=0.2100393\ldots
+\]
+This half-line includes all development points and the sparse limit.
+At a fixed energy budget, a factor \(f\) more \(E_b/N_0\) means dividing
+the challenger's noise by \(f\). Require \(R_j(\lambda/f)\ge t_j(\lambda)\)
+for every stage and all these noise levels. With \(b_j=p_jt_j(\lambda_0)\),
+the product bound implies
+\[
+ f\ge \lambda_0\left(\frac{1}{\prod_j(1-b_j)}-1\right)=1.047623879\ldots
+\]
+\lead{Construction.} At \(\lambda_0\) the original levels win the
+first two comparisons and 049 wins the last. Back-substitute
+\(x_j=b_j(\lambda_0+\sum_{i>j}x_i)/(1-b_j)\).
+Then \(f=\sum_j x_j\) hits the lower bound. Set
+\(e_j=x_j/(fp_j)\). For either reference the condition after cross
+multiplication is affine in \(\lambda\). It holds at \(\lambda_0\).
+Its slope is nonnegative because \(fe_j/\max_v e_j^v\) equals
+\(1.03936,1.02814,1.00000\), respectively. This proves the entire
+half-line, including the single-packet limit. Equality forces uniform
+energy density, then all stage inequalities tight at \(\lambda_0\).
+This fixes the energies uniquely. The next two pages address feasibility
+with a finite dictionary and the actual peak.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Uniform energy density & Strong & Middle & Weak & Price (dB)\\
+\midrule
+Original 045 powers &1.44003&0.92002&0.64001&0.32660\\
+049 powers &1.38000&0.93006&0.69000&1.19280\\
+Best stage fraction on finite interval &1.41401&0.91413&0.67192&0.47757\\
+\textbf{Minimum energy price} &1.42867&0.91276&0.65863&\textbf{0.20205}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each entry in the last column is the largest required noise reduction
+in dB over the whole half-line, including the infinite endpoint.
+At the hardest point, even the strongest-power reference has to
+make up a weak-stage deficit. Conversely 049 would have to offset a
+strong-stage loss where thermal noise is already small. The order of
+the designs can differ if the loss is a ratio, a required noise change
+or the fraction of unsuccessful blind decodes.
+
+\clearpage
+\section{The exact flat-chip solution}
+A class would need degree \(93.201\ldots\) or \(93.218\ldots\) at every site
+to have exactly uniform density with flat chips. Integral degrees rule it
+out. The following construction solves the discrete problem directly.
+
+\subhead{One rounding rule minimizes a family of weighted costs}
+Let \(d_j(t)\) be the degree, \(y_j=d_j-h_j\), \(w_j=d_j/h_j\).
+For positive weights \(c_j\) with \(c_j/p_j\) nondecreasing, set
+\(v_j=c_j/h_j\), \(u_j=a_j/h_j\), \(v_0=u_{J+1}=0\).
+Assume nonincreasing packet powers. Write \(D_j=\sum_{i\ge j}a_i(B_{ji}-1)\).
+Expanding both squares verifies
+\[
+ \sum_j c_jD_j =
+ \frac12\sum_{r\le s}(v_r-v_{r-1})(u_s-u_{s+1})
+ \left\langle\Big(\sum_{i=r}^s y_i\Big)^2+\sum_{i=r}^s y_i^2\right\rangle .
+\]
+Every coefficient is nonnegative. An integer with mean \(h\) has variance
+at least \(\{h\}(1-\{h\})\), where braces denote the fractional part.
+This follows by averaging \((d-\lfloor h\rfloor)(d-\lfloor h\rfloor-1)\ge0\).
+Put \(H_j=\sum_{i\le j}h_i\). For \(t=0,\ldots,n-1\) use
+\[
+ d_j^*(t)=\lfloor H_j+t/n\rfloor-\lfloor H_{j-1}+t/n\rfloor.
+\]
+Every consecutive block attains its variance minimum by telescoping,
+and the means are exact because \(nH_j\) is integral. These degrees are
+realizable. Deal each site's \(d_j^*(t)\) copies cyclically to the \(P_j\)
+rows. No site repeats in a row and each row receives \(m\) entries. Our
+implementation randomizes within these degree constraints.
+
+\subhead{Why optimizing the powers at this one bank suffices}
+Let \(B^*\) be its contact matrix. For the noise-price problem solve
+\[
+ x_j=\frac{b_j(\lambda_0+\sum_{i>j} B^*_{ji}x_i)}{1-b_j B^*_{jj}},
+ \qquad
+ c_j=\frac{b_j(1+\sum_{i<j} c_i B^*_{ij})}{1-b_j B^*_{jj}}.
+\]
+For any feasible competing bank, multiply
+\(a_j\ge b_j(\lambda_0/f+\sum_{i\ge j}B_{ji}a_i)\) by \(c_j/b_j\).
+Summing gives
+\[
+ 1\ge(\lambda_0/f)\sum_j c_j+
+ \sum_j c_j\sum_{i\ge j}(B_{ji}-B^*_{ji})a_i
+ \ \ge\ (\lambda_0/f)\sum_j c_j .
+\]
+Indeed \(c_j/p_j=(1.97251,3.60157,9.38871)\) is increasing, so the
+rounding result applies to every competing ordered power vector.
+Back-substitution attains \(f=\sum x_j=\lambda_0\sum c_j\).
+The normalized powers \(1.428671,0.912760,0.658632\) satisfy the endpoint
+and peak checks. The exact flat-chip price is \textbf{0.202154 dB}.
+
+\clearpage
+\section{Can the real dictionary attain the bound?}
+\lead{Yes, under the energy-weighted definition.}
+Take one class of \(P_j\) rows. Let \(d=\lfloor h_j\rfloor=93\) and
+\(H=mP_j-nd\). Use \(H\) high-degree sites with \(d+1\) entries and
+\(n-H\) low-degree sites with \(d\). In units of \(e_j/m\), start the
+chips at \(v=h_j/(d+1)\) and \(u=h_j/d\), respectively. Now every site
+is exactly balanced in energy. A row would need \(r=H(d+1)/P_j\)
+high entries. Give row \(i\) the difference of the nearest integers to
+\(ir\) and \((i-1)r\). The cumulative row excess is
+\((ir-\operatorname{round}(ir))(u-v)\).
+Transfer this signed quantity to the next row on a shared low site.
+This preserves site energy and corrects each row's energy exactly.
+
+To guarantee adjacency, reserve \(\lceil2P_j/d\rceil\) low sites
+and feed each \(d\) consecutive row indices cyclically. Any consecutive
+pair misses a common site in at most one of the first two cycles since
+\(d\) does not divide \(P_j\). Deal the remaining low and high entries
+separately in full site permutations. A row straddling two permutations
+can exchange repeated sites with later entries since the pools each have
+more than twice the largest row width. Permute the site labels.
+The transfers are independent of that permutation. Checking the finite
+list of transfers gives \(256\) times the largest chip energy
+\textbf{1.43935}, below \(1.44003\). The same construction for the
+ratio design gives 1.42458. Numerical tests check all row and site sums.
+
+\subhead{A different objective gives a different split}
+For the interval ending at \(\lambda_1=150/(199\,10^{0.18})\), maximize
+\(\gamma\) with \(R_j(\lambda)\ge\gamma t_j(\lambda)\). For a given
+\(\gamma\), replace \(b_j\) in the preceding backward recursion by
+\(p_j\gamma t_j(\lambda)\), replace \(\lambda_0\) by \(\lambda\)
+and take the larger required \(x_j\) at the two endpoints.
+Each reference gives a fractional-linear function of \(\lambda\), so
+endpoints suffice. Bisect until \(\sum x_j=1\). Use the active
+endpoint \(\lambda_j\) at each stage in the dual recursion.
+With \(B^*\), \(c/p=(1.91411,3.44977,3.76140)\).
+The dual lower bound on required energy is \(\sum c_j\lambda_j=1\).
+Thus any strict gain in \(\gamma\) violates the bound. Flat chips attain
+0.98192369. With all entries of \(B^*\) replaced by one, the same proof
+uses nonnegative squared deviations, \(c/p=(1.37723,3.07289,3.35048)\)
+with the first stage bound at \(\lambda_1\), and attains 0.98192938.
+
+The difference is tiny. The practical reason to vary site assignments
+would be to affect particular partial cancellation paths, discovery or
+tail probabilities. Their impact must be measured separately.
+
+\clearpage
+\section{What would a transmitter gain from knowing the load?}
+\lead{Give the transmitter both \(K\) and the thermal noise.}
+How much could it save by using a different table at each operating
+point? In this section we compare to the best such table in the
+\emph{ideal contact model}, with equal class sizes up to rounding.
+This gives a different number from the price of matching the best stage
+of each historical waveform.
+
+Write \(b_j(\lambda)=p_jt_j(\lambda)\). The pointwise optimum follows by
+repeating the product argument and uniform construction at each \(\lambda\).
+\[
+ f_o(\lambda)=\lambda\left(\prod_j(1-b_j(\lambda))^{-1}-1\right),\qquad
+ e_{o,j}=\frac{(\lambda+f_o)b_j}{f_o p_j}\prod_{i<j}(1-b_i).
+\]
+Only the reference interval \([0.21003931,0.49801014]\) is used below.
+Throughout it the original powers supply the strong and middle targets
+and 049 supplies the weak target. Let \(B=p_3 e_3^{045}\) and
+\(\Delta=p_3(e_3^{049}-e_3^{045})\). Cancellation of adjacent factors gives
+\[
+ f_o=1+\frac{\Delta(\lambda+1)}{\lambda+B},\qquad
+ c(\lambda)=\frac{\lambda}{f_o}
+ =\frac{\lambda^2+B\lambda}{(1+\Delta)\lambda+B+\Delta}.
+\]
+The second expression is convex since \(\Delta(1-B)>0\).
+At extra factor \(r\) above the informed optimum, the condition against
+each reference \(v\), with \(x_j=r p_j e_j\), is
+\[
+ (\lambda+A_j^v)x_j \ge
+ p_j e_j^v\left(c(\lambda)+\sum_{i\ge j}B_{ji}x_i\right).
+\]
+An affine left side and convex right side mean endpoints suffice.
+The preceding dual proof applies with the endpoint-specific \(b_j\)
+and \(c(\lambda)\) in place of the common noise. The strong and middle
+stages bind at the low endpoint and the weak stage at the high one.
+The dual weights divided by class fraction are \(1.97249,3.60151,3.95964\).
+They are increasing. Thus arbitrary redistribution across sites cannot
+beat the bound. Uniform energy densities attain it. The packet energies
+are \(1.42687,0.91161,0.66158\). The chip construction passes the peak
+check. The worst additional cost over a table that knows both inputs is
+\(\boxed{10\log_{10}r=0.0328724\ {\rm dB}}\). With flat chips on a finite
+bank it is 0.032939 dB against the same ideal informed reference.
+
+This statement concerns only the cost of satisfying these particular
+stage inequalities. A priori it puts no small bound on missed reports.
+A receiver that has to find placements and start cancellation can react
+very differently to a small change in the number of strong proposals.
+
+\clearpage
+\section{Can we explain the paper without fitting its levels?}
+\label{common}
+\lead{Change the objective.} Use uniform contact and \(m\) exactly equal
+groups. Maximize the smallest stage ratio, with no historical target.
+The product bound gives \(t_0=m(1-1/r)\), where \(r=(1+1/\lambda)^{1/m}\).
+A geometric progression achieves the bound. From weak to strong it is
+\[
+ e_i=m\lambda(r-1)r^{i-1},\qquad i=1,\ldots,m.
+\]
+Indeed each stage leaves a fraction \(1/r\) of the noise plus residual
+interference. The ratios are all equal. This is also a special case of
+the recursion in \href{https://arxiv.org/pdf/2104.12186\#page=3}{Ahmadi and Duman, equations 11--13}, who use group-specific
+decoding thresholds estimated by simulation for random spreading.
+
+\begin{center}\small
+\begin{tabular}{@{}rrll@{}}
+\toprule
+Active & Approx.\ dB & Paper & Geometric, without a peak\\
+\midrule
+150&1.0&0.87,\ 1.13&0.800,\ 1.200\\
+200&1.8&0.73,\ 1.27&0.731,\ 1.269\\
+250&2.7&0.64,\ 0.92,\ 1.44&0.582,\ 0.930,\ 1.488\\
+300&3.7&0.50,\ 0.92,\ 1.58&0.503,\ 0.897,\ 1.600\\
+\bottomrule
+\end{tabular}\end{center}
+{\small\color{muted}Rounded operating points from
+\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{Figure 3}
+are inputs here. Some rows agree closely, others differ. This is an
+interpretation of the powers, with no prediction of the figure's dB.}
+
+\subhead{When the published table already meets a sharp bound}
+Fix the peak \(C\) at the strongest energy of the row being checked.
+No table with uniform contact can exceed \(C/(1+\lambda)\) in the
+first stage. For \(A_i=\sum_{h\le i}e_h/m\) in weak-first order,
+the published row attains that ceiling for its \emph{worst} stage if
+\[
+ \lambda\ \le\ \min_{i<m}\frac{e_i-C A_i}{C-e_i}.
+\]
+This is just \(e_i/(\lambda+A_i)\ge C/(1+\lambda)\). At 250 users
+the condition is \(d\ge2.624\) dB, and at 300 it is \(d\ge3.597\) dB.
+Both plotted markers qualify. The peaks differ and were taken from the
+table itself. This does not explain how the peaks were chosen or
+predict a decoding threshold.
+
+\subhead{One table when the peak is limited}
+Set \(m=3\), \(C=1.44\). The best pointwise floor is
+\(t=\min(t_0,C/(1+\lambda))\) since the strong stage sees all rivals.
+The two terms meet at \(\lambda_c=0.39009774\), where
+\(3r^2/(1+r+r^2)=C\). For smaller \(\lambda\) use the table at this
+junction. The later ratios relative to the first can only rise because
+their remaining mass is smaller. For larger \(\lambda\) use the
+geometric design, whose peak falls as noise rises.
+
+Pay factor \(f\) in energy and write \(x_i=f e_i/3\) in weak-first order.
+Given \(S=\sum_{h<i}x_h\), the least feasible \(x_i\) is
+\(\max_\lambda(\lambda+S)t/(3-t)\).
+Below the junction the expression is fractional linear. Above it, write it
+as \(1/(1+r+r^2)+(r-1)S\), convex in \(r\ge1\). Thus the endpoints and
+the junction suffice. Each step is increasing in the earlier masses,
+so successive minima give a lower bound on \(f=\sum_i x_i\).
+The normalized table \(0.63819,0.93104,1.43077\) respects the peak and
+attains it. The worst cost is \lead{0.1633 dB}, versus 0.2519 for the
+paper's 250-user table and 0.4019 for the fixed historical-target
+table normalized to equal thirds. The ordering reverses with the
+objective. Independent linear programs verify the result.
+
+\clearpage
+
+\section{Can changing class sizes beat the price?}
+Keep the same three \emph{reference targets}, but allow any positive
+fractions \(p_j\) summing to one, any ordered powers and any normalized
+site densities. Return to the absolute energy price over all
+\(\lambda\ge\lambda_0\). Write \(t_j=t_j(\lambda_0)\),
+\(s_j=\max_v e_j^v\), \(x_j=f e_j\), \(a_j=p_j x_j\).
+Then the endpoint constraints are \(x_j\ge s_j\) and
+\(x_j\ge t_j(\lambda_0+\sum_{i\ge j}B_{ji}a_i)\).
+Three low-end equalities and the last two high-end equalities, with
+uniform densities, suggest the following candidate.
+\[
+ \begin{aligned}
+ x_3^*&=s_3,\quad x_2^*=s_2,\quad
+ p_3^*=1/t_3-\lambda_0/s_3,\quad
+ p_2^*=1/t_2-(\lambda_0+p_3^*s_3)/s_2,\\
+ p_1^*&=1-p_2^*-p_3^*,\qquad
+ x_1^*=\frac{t_1(\lambda_0+p_2^*s_2+p_3^*s_3)}{1-p_1^*t_1}.
+ \end{aligned}
+\]
+This gives \(p^*=(.346264,.320362,.333374)\) and
+\(e^*=(1.429206,.889778,.660118)\), satisfying order, peak and all targets.
+Write \(f^*=\sum_j p_j^*x_j^*\). We now bound every competing design.
+
+\subhead{A weighted combination rules out improvements by clustering}
+Take \(b_1=t_1\) and \(b_j=(1-x_j^*/x_{j-1}^*)/p_j^*\) for \(j=2,3\).
+Use weights \(\alpha_j=b_j/t_j=(1,.93488,.49379)\) on the low-end
+constraints and \(1-\alpha_j\) on the other endpoints.
+Put \(u_j=1-p_jb_j\), \(U_j=\prod_{i\le j}u_i\) and \(c_j=p_j b_j/U_j\).
+Feasibility and the same-class term give \(p_j t_j<1\).
+As before, summing the weighted inequalities gives
+\[
+ f\ge F(p)+\sum_j c_j D_j,\qquad
+ F(p)=\sum_j\frac{p_j[b_j\lambda_0+(1-\alpha_j)s_j]}{U_j}.
+\]
+Here \(z_j=w_j-1\), \(T_j=\sum_{i\ge j}a_i z_i\),
+\(D_j=\langle z_j T_j\rangle\). Let \(d_j=c_j/a_j\), \(d_0=0\).
+With the norm defined by the mean square over sites, direct subtraction gives
+\[
+ 2\sum_j c_jD_j =
+ \sum_j\left[(d_j-d_{j-1})\|T_j\|^2+d_j\|a_jz_j\|^2\right].
+\]
+Ordering gives \(d_1/d_2\le b_1/b_2<1.02\) and
+\(d_3/d_2\ge b_3/b_2>.65\). Any negative coefficient at stage two
+costs at most \(0.04 d_2(\|a_2z_2\|^2+\|a_3z_3\|^2)\).
+Since \(T_3=a_3z_3\), the remaining coefficients are strictly positive.
+Thus a gain from spatial concentration cannot offset the bound.
+
+\clearpage
+\section{A global comparison of all three-class splits}
+\lead{Finish the proof by comparing population fractions.}
+Put \(\delta_j=p_j-p_j^*\) and \(u_j^*=1-p_j^*b_j\).
+The only possible gain left would require \(F(p)<F(p^*)\).
+Subtracting the backward recursions for \(F\) at the two sets of
+fractions gives
+\[
+ \frac{U_3}{x_1^*}(F(p)-f^*)
+ =\delta_1 u_2 u_3+\delta_2 u_2^*u_3+\delta_3 u_2^*u_3^*
+ =-b_2\delta_1\delta_2u_3+b_3\delta_3^2u_2^* .
+\]
+For detail, let \(F_4=0\) and define
+\(u_j F_j=F_{j+1}+p_j[b_j\lambda_0+(1-\alpha_j)s_j]\).
+Then \(F_1=F\) and
+\(u_j(F_j-F_j^*)=F_{j+1}-F_{j+1}^*+\delta_jx_j^*\).
+Substitute backwards, using \(x_j^*/x_{j-1}^*=u_j^*\) for the
+last two classes and \(\sum_j\delta_j=0\).
+
+Now \(\delta_1\delta_2\le\delta_3^2/4\), \(u_3\le1\), and
+\(4b_3u_2^*/b_2=1.63652\ldots>1\). The expression is strictly
+positive when \(\delta_3\ne0\). Otherwise it is
+\(b_2\delta_1^2u_3\), which forces the other two changes to vanish
+at equality. Hence the candidate is the unique optimum of the continuous
+problem. The multipliers are positive, so equality also forces uniform
+densities and the same powers.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Three-stage price & Lower bound & Feasible bank \\
+\midrule
+Fixed fractions, shaped chips &0.202054&0.202054\\
+Fixed fractions, flat chips &0.202154&0.202154\\
+Free fractions, any energy density &0.192276&0.192386\\
+\bottomrule
+\end{tabular}
+\end{center}
+Prices are in dB relative to the stage targets. The last upper bound
+uses \((11346,10498,10924)\) prefixes, the integer construction and
+\((1.429208,.889799,.660115)\) with exact means in code.
+The remaining gap is below \(0.00011\) dB. Varying group sizes can
+therefore buy only about \(0.01\) dB for this criterion. It can buy
+much more or much less for a receiver whose first few successes decide
+whether the remaining attempts are useful.
+
+\lead{Scope.} These are optima for three ordered stages with fixed targets.
+They put no universal limit on adding stages, changing the code, or exploiting
+the observed cancellation history. Equal mean contact does not fix the
+distribution of collisions or the probability of a complete stall.
+
+\clearpage
+\clearpage
+\section{An integer optimum that needs one exceptional site}
+\lead{Simple rounding is close but can be beaten.} With 32,768 placements
+and 256 equal-energy chips per packet, optimizing over all positive
+class counts, sorted powers and site assignments gives
+\textbf{0.192377358 dB}. This is an energy cost in the ideal model.
+The counts are \((11346,10499,10923)\) and the energies are
+\((1.42920729,.88979092,.66010247)\), strong first.
+One prefix has moved from the weak to the middle class compared
+with rounding. More surprisingly, one site needs its own degree triple.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Strong degree & 96 & 97 & 96 & 97 & 97 & 96\\
+Middle degree & 89 & 89 & 90 & 90 & 90 & 90\\
+Weak degree   & 95 & 94 & 93 & 92 & 93 & 94\\
+\midrule
+Number of sites & 1738 & 10518 & 3685 & 7707 & 6351 & \textbf{1}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each row of degrees sums with the displayed multiplicities to \(256P_j\).
+Realize each class by distributing each pool of equal site degrees
+over its placements. The B100 check verifies every site and row,
+the contact matrix and distinct placements. The argument constrains
+the degree histogram. It leaves many different banks possible.
+
+\subhead{Excluding all other counts}
+The executable proof in \texttt{integer\_optimum.py} uses rational
+arithmetic. Bracket \(\lambda_0\) by .21003930 and .21003931 using
+integer powers. A competing bank must meet all stages at the upper
+endpoint. Work there and apply the preceding continuous proof with
+either \(b_2\) shifted by \( \pm .08\) or \(b_3\) by \(\pm .14\).
+The nonnegative quadratic bound still holds for each choice.
+The numerator of the gap identity then gets the extra terms
+\[
+ -p_2^*\delta_1(b_2-b_2^*)u_3+p_3^*\delta_3(b_3-b_3^*)u_2^*.
+\]
+Use the sign giving a positive term. Keeping the price factor at most
+1.045293 leaves 1,591 candidate pairs of counts. For each, use the
+balanced-degree dual with \(b_1=t_1\) and the last two rates drawn from
+\((t_2,t_3),(.88,t_3),(t_2,.54),(.88,.40)\).
+To justify this step write \(C_j=c_j/p_j\). The coefficients on the
+squared consecutive sums 12, 23 and 123 are proportional to
+\(C_1(x_2-x_3), (C_2-C_1)x_3,C_1x_3\).
+Including singletons, all are nonnegative if \(C_2\ge C_1\) and
+\(2C_3\ge C_2\). The checks leave only the counts above.
+
+\clearpage
+\section{Why the six site types are necessary}
+\lead{The weak-stage slack matters.} For the surviving counts, let
+\(G\) be the contact matrix of the six displayed types. Set \(x_3=.69\)
+and solve the first two hard constraints at equality. This gives
+the claimed price factor \(f_*\), with the last finite-noise constraint
+slack. Use the first two dual multipliers from this bank, \(c_3=0\),
+\(C_j=c_j/p_j\), \(h=256P/n\), and
+\(B=p_3(1+c_1G_{13}+c_2G_{23})\).
+
+For a competing bank, at a given site of degrees \(d_1,d_2,d_3\)
+write \(A=97-d_1,\ D=90-d_2,\ Z=d_3-92\). For the competing absolute
+powers define
+\[
+ g=((2C_1+C_2)x_3-C_1x_2)/4,\qquad r=2g-C_1x_3 .
+\]
+Up to affine terms which have the same sum on every bank, the active
+quadratic plus \(g d_3^2\) is
+\[
+ \begin{aligned}
+ R={}&C_1x_1A(A-1)+C_2x_2D(D-1)+g[Z(Z-1)-2D]\\
+     &+C_1x_2AD-C_1x_3A(Z-1)-C_2x_3D(Z-2).
+ \end{aligned}
+\]
+Every integer triple satisfies \(R\ge0\), strengthened to \(R\ge r\)
+when \(Z(Z-1)/2-D\) is odd. Equality holds just at the six types
+in the table. To check, the power and dual bounds give a box with
+32 corners. At each corner the quadratic matrix exceeds \(0.29 I\)
+and the linear vector has norm below 1.85. This proves strictness
+outside \([-7,7]^3\). Check all integer triples inside at each corner.
+The expressions are affine in each box coordinate separately, so the
+checks cover the whole box.
+
+\subhead{The parity correction}
+Put \(m'=\sum_t Z_t(Z_t-1)/2\). Summing and subtracting the
+candidate identity gives
+\[
+ nh^2(f-f_*)\ge nh^2B(x_3-.69)+\sum_t R_t-r-2g(m'-15733).
+\]
+At \(m'=15733\), \(\sum D_t\) is even, so at least one odd triple
+is needed. One suffices. Below that value \(2g>r\) suffices.
+Above it the last finite-noise constraint forces
+\[
+ x_3\ge\frac{.69\lambda_0}
+ {\lambda_0-2(.69)(m'-15733.8112)/(nh^2p_3)} .
+\]
+The forced increment pays over 2.44 per unit above 15733 on the
+right side, exceeding \(2g+r\). Equality therefore requires
+\(m'=15733\), the unique odd site and tight first two constraints.
+The site totals fix all remaining multiplicities. This exact refinement
+changes the price by less than \(0.00001\) dB relative to rounding.
+
+\clearpage
+
+\section{Protecting the first few cancellations}
+Instead of improving every stage, let a small group of the strongest
+packets collide with fewer rivals. What does that cost the weakest class?
+Keep the powers fixed. With \(a_j=p_je_j\), use the centered site densities
+\(z_j\), tails \(T_j\) and excess contacts \(D_j=\langle z_j T_j\rangle\)
+defined above. Require \(D_j\le-r_j\) through stage \(J-1\).
+Write \(s_j=\|T_j\|\). Cauchy--Schwarz gives
+\[
+ s_js_{j+1}\ \ge\ \langle T_j T_{j+1}\rangle
+ =s_j^2-a_jD_j \ \ge\ s_j^2+a_jr_j .
+\]
+Starting at lower bound zero for \(s_1\), choose \(s_j\) to be the larger
+of its incoming bound and \(\sqrt{(a_jr_j)_+}\). Pass
+\((s_j+a_jr_j/s_j)_+\) to the next stage, passing zero at \(s_j=0\).
+This minimizes the necessary next norm since it is the scalar minimum
+over all admissible current norms. At the end take \(s_J\) equal to the
+last bound. Every design has \(D_J\ge s_J^2/a_J\).
+
+\lead{Sharpness.} Set \(s_{J+1}=0\) and
+\(z_j=(s_j-s_{j+1})H/a_j\) for any mean-zero unit-RMS vector \(H\).
+Increasing an intermediate norm above its incoming bound only helps
+the preceding inequality. This gives equality at the final stage
+whenever the densities are feasible. For two pools of fractions
+\(q,1-q\), use \(H=-\sqrt{(1-q)/q}\) in the first, \(H=\sqrt{q/(1-q)}\)
+in the other.
+
+\subhead{One group versus four}
+Use the top 1,200 prefixes in 049, carrying \(d=0.0505371\) energy.
+Divide these into \(L\) consecutive equal groups and set \(q=1/(L+1)\).
+Require relief \(d,d(1-1/L),\ldots,d/L\), then zero for remaining
+strong and middle stages. All launching groups should see at most
+\(1-d\) rival energy once earlier groups are gone.
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Early groups & 1 & 2 & 4\\
+\midrule
+Minimum extra weak contact &.04441&.02810&.01997\\
+Realized on the finite bank &.04467&.02842&.02039\\
+\bottomrule
+\end{tabular}
+\end{center}
+Within each pool, integer degrees add at most \(a_j/(4h_j^2)\) in
+self-contact beyond the rounded pool means. To make cross terms
+nonpositive, assign larger degrees to sites with smaller already
+assigned later powers. This is the rearrangement inequality.
+The construction verifies the target with this rounding allowance.
+The decoder has no forced order. With four groups it missed 1.30\%
+at 250 users but 42.54\% at 320 in development. Reducing the price in
+the contact calculation did not remove the failures.
+
+\clearpage
+\section{When cancellation stops partway}
+\lead{One cannot generally replace the number in each power group by
+its expectation.} Consider a simpler model with no false decisions and
+no search over placements. Draw a type \(j\) with probability \(p_j\),
+power \(e_j=bw_j\) and integer weight \(w_j>0\). Draw one persistent
+threshold per packet. At a hypothetical total remaining weight \(t\),
+the joint probability of being type \(j\) and still blocked is
+\[
+ q_j(t)=p_j\Phi\!\left(
+ \frac{\log\!\left[.67(1.28\,10^{-d/10}+.006b(t-w_j))/e_j\right]}{.19}
+ \right),
+\]
+taken as zero for a nonpositive log argument. The \(d\) here is mean
+\(E_b/N_0\) in dB. The constants come from the scalar diagnostic of
+Job 049 with a fixed per-rival coefficient. This is a stress model.
+It has no CRC, bank, erroneous cancellation or decoder runtime.
+
+\subhead{A finite recursion without enumerating the cancellation order}
+Represent each threshold by its first blocked weight, possibly infinite.
+At \(t\) let \(N_t,S_t\) be the number and weight of marks reached.
+Perfect peeling repeatedly replaces the current \(t\) by \(S_t\).
+Monotonicity forces convergence from above to the largest fixed point.
+Equivalently it is the last \(t\) with \(S_t\ge t\), because a strict
+excess would also meet the test one step later. Thus \(S_t=t\) there.
+
+Compute \(A_t(n)=\Pr(N_t=n,S_t=t)\) by a multinomial sum.
+From state \((n,s)\) at \(t\), each of the remaining \(K-n\) marks enters
+at \(t+1\) as type \(j\) with probability
+\((q_j(t+1)-q_j(t))/(1-\sum_iq_i(t))\), otherwise staying outside.
+Only the new count and weight are needed. With \(T=K\max w_j\), take
+\(H_T=1\) and propagate backwards
+\[
+ H_t(n,s)=\E\left[
+ \mathbf 1\{S_{t+1}<t+1\}H_{t+1}(N_{t+1},S_{t+1})
+ \given N_t=n,S_t=s\right].
+\]
+The terminal law at \(n\) is \(\sum_t A_t(n)H_t(n,t)\). All operations are
+nonnegative, so discarding states and large jumps yields a lower
+subdistribution. Missing mass bounds error in any loss between zero
+and one, before floating-point rounding.
+
+\lead{Checks.} An explicit three-packet enumeration includes ties and
+marks that never arrive. An independent calculation subtracting all
+later last contacts instead of propagating the one-step law agrees on
+additional small systems up to eight packets. The code uses two
+successive state tables. With bounded weights the dense table has
+\(O(K^2)\) entries, repeated over \(O(K)\) steps with an additional
+count-and-weight transition sum. This is offline design work.
+
+\clearpage
+\section{A split that optimizes the finite model}
+Use energies \(32768(4,6,9)/204804\) in weak-to-strong order.
+Every integer mean-one allocation in this family has counts
+\((3j,30036-5j,2732+2j)\) for \(j=0,\ldots,6007\).
+Let \(F_K\) be the model's expected missed fraction at one of two points,
+250 users at 2.50 dB and 320 at 3.50 dB.
+
+\subhead{Bounding all 6,008 possibilities with 36 risk calculations}
+Allow fractional counts along the whole segment by writing \(y=j/6007.2\).
+Each packet can first choose between the two endpoint laws with
+probability \(y\) and then draw a mark under that law.
+Given the number choosing the second law the expected loss is
+independent of \(y\). Hence for some \(0\le a_h\le1\)
+\[
+ F_K(y)=\sum_{h=0}^K a_h\binom{K}{h}y^h(1-y)^{K-h}.
+\]
+With \(x=\log(y/(1-y))\), the function
+\(\log F_K(y)+K\log(1+\exp x)\) is a log sum of positive exponentials.
+It is convex with slopes in \([0,K]\). A lower value at one probe and
+upper values at neighboring probes therefore bound its extrapolation
+on both sides. Removing the normalizer gives lower bounds proportional
+to \(y^m(1-y)^{K-m}\). The slope used to the left is at least the slope
+to the right, so the joined lower function is log-concave in \(y\).
+Its minimum on a closed interval is attained at an endpoint.
+Taking the largest such lower bound across probes and loads excludes
+whole intervals. Exact endpoint probes separately bound their own term.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Scalar comparison & 250 at 2.50 dB & 320 at 3.50 dB\\
+\midrule
+Old three powers &5.125\%&4.477\%\\
+049 three powers &2.439--2.443\%&55.346--55.421\%\\
+Example tuned separately at each load &3.657\%&0.715\%\\
+One minimax split, \(j=3868\)&5.358\%&5.337\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two separate examples use \(j=3320,4460\). The common optimum has
+11,604 low, 10,696 middle and 10,468 high prefixes. Its worst risk lies
+in \(5.358009\)--\(5.358017\)\%. Every other integer choice has a lower
+bound of \(5.358668\)\%. Even allowing continuous proportions gives
+a lower bound of \(5.34515\)\%. Thus no single split in this model and
+family meets both 5\% targets. This numerical comparison includes
+omitted probability and \(10^{-8}\) slack in risk, without directed
+rounding. For 049 the min and max ratios of true energy to integer weights
+\((23,31,46)\) bound every rival's contribution under the same thresholds.
+
+\clearpage
+\section{Testing a power law fitted to previous runs}
+The contact calculation ignores the distribution of early progress.
+The threshold model holds the interference coefficient fixed. Can a
+fit to actual 049 cancellations do better? Use 1,624 old receiver
+records, 16,519 rounds on 224 seeds. Invert the fraction accepted
+through each round under a lognormal mixture of width \(0.08+0.07u\),
+where \(u\) is the accepted fraction.
+Fit the inferred threshold against noise and unresolved power by
+weighted least squares. The weights downweight saturated and repeated
+stalled rounds. False acceptances count as progress for this fit.
+The fitted RMS threshold residual was 0.0658.
+
+For design let \(z\) be residual energy per original report. Put
+\[
+ \begin{gathered}
+ L=.496+.5215(1.28\,10^{-d/10}-.77)+.9126Kz/250,\\
+ s=.15-.07\min(z,1),\qquad F(z,e)=\Phi(\log(L/e)/s).
+ \end{gathered}
+\]
+For every \(z\) from .04 to 1.10 and four settings
+\((250,2.15),(275,2.55),(300,3.00),(320,3.50)\), maximize \(t\) subject to
+\[
+ \E[eF(z,e)]+t\,w(z)\le z,\qquad \E[F(.04,e)]\le .05,
+ \qquad \E[e]=1 .
+\]
+Here \(w\) is the standard deviation of a sample mean of \(K\) independent
+blocked energies under the fixed three-point reference in
+\texttt{optimize.py}. A lower endpoint .55 is a design choice to avoid
+deliberately silencing part of the population. All energies are at or
+below the old peak.
+
+\subhead{A four-level law really helps this surrogate}
+With no minimum mass at peak, the numerical continuum optimum is
+between 3.35210 and 3.35212. Rounding to the public prefix counts
+\((9843,5736,7106,10083)\) gives at least 3.35164.
+Removing any one of the disjoint intervals
+\([.55,.69),(.69,.94),(.94,1.13),(1.13,e_{\max}]\)
+gives an upper bound at most 3.31625. Any three-point law must miss
+one of them. The upper bound uses dual weights on sampled constraints
+and a global second-derivative allowance between energy grid points.
+Monotone subdivision in \(z\) checks the lower construction. The
+bounds include mesh error but use floating-point arithmetic.
+
+\lead{The fitted law is overconfident.}
+At 320 and 3.50 dB two designs with a minimum peak mass near one third
+were forecast to have 129.9 and 131.5 accepts through round five.
+They achieved 58.1 and 69.1. The unconstrained four-level design missed
+3.30\% at 250 and 2.20 dB but 30.98\% at 320 and 3.50 dB. The weak
+approximation is the conversion from average residual energy to new
+accepted packets, particularly when few have yet been accepted.
+
+\input{jobs/050_robust_power/physical.tex}
+
+\clearpage
+\section{What the comparison adds to previous work}
+\lead{The use of nonuniform powers is established.}
+\href{https://arxiv.org/abs/2104.12186}{Ahmadi and Duman}
+assign power groups to random spreading sequences for polar unsourced
+access. \href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{Özates,
+Kazemi and Duman} provide the ODMA comparison familiar from earlier
+runs. \href{https://arxiv.org/abs/2505.01988}{Zhang et al.}
+analyze power division with interference treated as noise and successive
+cancellation in sparse unsourced access. These are the natural
+comparators for selecting powers on public columns and for eliminating
+an expensive search by back-substitution.
+
+\subhead{Where this calculation differs}
+The target here is deliberately stage-specific. A single common table
+has to match the better of two reference profiles independently at
+each stage and across a continuum of loads and noise. The product bound
+allows arbitrary site energy densities, so changing the contact pattern
+cannot bypass it. The dual argument covers integral placement degrees,
+and the comparison with a transmitter supplied with the operating point
+gives an explicit cost for information it lacks. The original three
+targets are retained even when the class sizes vary.
+
+Balancing every consecutive sum is related to systematic rounding as
+described by \href{https://arxiv.org/pdf/2405.03687}{Correa et al.}
+The interval-square expansion is related to the characterization of
+quadratic multimodularity by
+\href{https://www.jstage.jst.go.jp/article/jorsj/62/2/62_53/_pdf\#page=3}{Moriguchi and Murota}.
+The question here is when the physical contact matrix and the dual
+weights of an allocation actually have that structure. Protecting
+early groups has a related motivation to
+\href{https://arxiv.org/abs/2305.07865}{power allocation in spatially
+coupled sparse regression codes}, with a different code and criterion.
+
+\subhead{Finite stopping and proposal bounds}
+Largest crossings under weighted counts occur in
+\href{https://arxiv.org/abs/0802.1406}{Blanchard and Roquain}.
+See also \href{https://arxiv.org/abs/1002.2845}{Roquain and Villers}
+on exact count laws and
+\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC5932047/}{Burkholz et al.}
+on finite cascade sizes. Our marks couple a persistent threshold and
+its interference weight. This permits a two-coordinate recursion with
+a measured truncation allowance and a calculation over all class
+fractions. The local coding argument and its precedents are given
+in Section~\ref{phys}.
+
+\lead{Claim boundary.} These calculations are candidates for further
+mathematical development. No priority claim follows from this review.
+An improvement over a published system still needs a comparable
+receiver experiment. The ideal stage targets and local coding bounds
+cannot supply that comparison.
+
+% APPENDIX
+\fi
+\end{document}

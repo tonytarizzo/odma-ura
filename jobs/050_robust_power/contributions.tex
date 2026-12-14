@@ -1,0 +1,249 @@
+% Included both in the main report and in the standalone contribution map.
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\topic}[2]{\raggedright\hyphenpenalty=10000\lead{#1}\par{\footnotesize\color{muted}#2}}
+\newcommand{\kind}[1]{\textbf{#1}\space}
+\newcommand{\maprow}{\\[3pt]\midrule\addlinespace[2pt]}
+\newcommand{\maphead}[2]{\clearpage{\small\color{muted}ODMA--POLAR URA \quad / \quad CONTRIBUTIONS \hfill #1 OF 3}\par
+{\LARGE\bfseries #2}\par}
+\newcommand{\mapcolumns}{\toprule
+Question & What changed in the experiment & What a paper could claim\\
+\midrule}
+\maphead{1}{What must the receiver know?}
+Each active device sends 100 useful bits in a shared frame of 30,000 real
+samples. The receiver knows the noise variance. It must recover reports
+and their multiplicities. Unless marked otherwise, the comparisons below
+use 250 active devices. Lower error rates, times and required
+\(E_b/N_0\) are better. A blind receiver estimates the active count.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.167\linewidth}YY@{}}
+\mapcolumns
+\topic{Unknown activity}{048, 96 frames} &
+DEC-38 with the true count required 2.688 dB. Blind variants using
+6 or 24 extra search slots needed 2.700 and 2.677 dB. The public
+range is 0--320. &
+\kind{Capability.} An energy estimate plus a search margin removes the
+known-count input with little measured loss. The readout and budget also
+changed, so this cannot show a benefit from withholding information.
+\maprow
+\topic{Output and count}{046, 049} &
+Allowing the list to end early cut false outputs from
+1.13\% to 0.29\% at 2.70 dB with the same 193 misses. On 049 at 2.20 dB
+the mean absolute count error fell from 4.70 to 0.94 after decoding. &
+\kind{Theory and a practical rule.} Before decoding, the best worst-case
+root mean square error among quadratic estimators was about 5.52 users
+on two banks. Decoded words and residual energy give a useful nonlinear
+estimate. The two error measures differ.
+\maprow
+\topic{Sparse traffic and stopping}{046, 049} &
+At 3.30 dB a sparse scan cut singleton misses from 40 to 2 in 50
+frames. The idle output probability is at most 0.02\%. Blind selection
+also handles empty rounds and bounded retries. &
+\kind{Guarantee.} Two Gaussian tail bounds control idle alarms despite a
+large search. The bound needs calibrated noise. Empty rounds can still
+occur with many undecoded packets.
+\maprow
+\topic{Detection}{049, screen} &
+At 2.10 dB preselecting four times the search budget cut mean time from
+14.10 to 9.47 seconds but raised misses from 14.62\% to 19.62\%. &
+\kind{Negative result.} Early pruning loses useful placements.
+Full scoring survives this comparison. A cheaper reliable detector
+is still open.
+\maprow
+\topic{Predicting interference}{048, 049} &
+On 96 frames at 2.50 dB, blind DEC-38 +24 missed
+15.13\%, the guarded 047 receiver 6.24\% and the 048 sign and
+occupancy model 3.80\%. With sign prediction fixed on 32 other
+frames, updating the odds saved just 0.003 dB. &
+\kind{Algorithm with a structural explanation.} Use the rival word's
+polar sign relations outside the overlap to predict interference
+inside it. Only the auxiliary sign calculation is exact.
+The full posterior is approximate. The odds gain alone is
+unresolved (\(-0.15\) to \(+0.15\) dB).
+\maprow
+\topic{List decoding and retries}{049, 64 frames} &
+On the 049 waveform, 048 needed 2.257 dB. Wider lists reached
+2.113 dB. Rechecking earlier decisions reached 2.103 dB. The latter
+increment was about 0.009 dB before rounding. &
+\kind{Ablation.} Most of the extra gain comes from more search.
+Earlier switching also changed other stages and raised false reports
+to 3.15\% in development. An efficient trigger remains open.
+\maprow
+\topic{Learning}{049, 050} &
+Fitting a count correction reduced worst errors from 19 to 14 and
+32 to 19 at the lowest tested energies. At 2.20 dB its average error
+was 1.19 users versus 0.94 for the simple rule. &
+\kind{Limited evidence.} The fit changes the count estimate only.
+A separate fitted power model overpredicted progress at 320. No
+held-out advantage for a learned blind decoder was established.
+\\\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\footnotesize\color{muted}Job numbers identify the reproducible records
+under \texttt{jobs/}. A screen is exploratory. Required dB uses 5\% missed and
+2\% false as references. The 048 comparison uses the original
+transmitter. The 049 list comparison uses the new transmitter.}
+
+\maphead{2}{What should a device transmit?}
+One public encoder serves all devices. Report bits choose both placement
+and power. No active-count estimate or feedback is available when sending.
+Each row below compares alternatives within an experiment. Their gains
+cannot be added across rows.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.167\linewidth}YY@{}}
+\mapcolumns
+\topic{Placement}{046, 047, 049} &
+At 2.40 dB, independent slots missed 4.53\% versus 4.70\% for sorted
+random placements. In a separate 3.30 dB construction, two banks with
+identical class covariances have radically different recoverability. &
+\kind{Counterexample.} One bank has 95\% upper limits of 3.154\% missed and 1.269\% false.
+A deliberate rewiring forces any decoder with at most 2\% false to
+miss at least 40.3\%. Covariance alone cannot certify a good code.
+The practical slot advantage is unresolved.
+\maprow
+\topic{Count pilots}{046, 049} &
+Moving one fixed sign to a shared site cut initial count error from
+4.88 to 0.47 users but raised misses from 1.65\% to 2.11\% at 2.20 dB
+on 32 pairs. With three pilots, tracking the classes changed misses
+from 6.38\% to 5.20\% at 2.70 dB. &
+\kind{Capability and cost.} Coherent addition yields count measurements
+inside the same 256 chips. Better count information can cost useful
+data evidence. The three-class advantage was uncertain. No pilot is
+needed in the leading system.
+\maprow
+\topic{Prefix length}{049} &
+The 12--16 bit range was explored. At 2.20 dB and fixed powers,
+14 to 15 bits reduced misses from 10.50\% to 5.41\% with review.
+Sixteen bits doubled the bank again and missed the timing aim. &
+\kind{Practical design.} One bit moves from the polar payload into
+the placement index. This changes both collision rates and code rate.
+No single mechanism or best split is proved.
+\maprow
+\topic{Polar code}{049, screen} &
+At 2.20 dB, ranks 16, 18, 20, 22 and 24 in the left half gave
+12.23, 8.03, 4.18, 3.75 and 11.58\% misses. Keep rank 22. &
+\kind{Design constraint.} Easier inference for a rival can hurt decoding
+of the desired word. The 256-chip length was fixed here. A joint
+construction for these two tasks remains open.
+\maprow
+\topic{CRC}{049, screen} &
+With 14 placement bits at 2.40 dB, CRC16, CRC12 and CRC8 gave
+0.20\%, 11.20\% and 60.84\% false outputs respectively. &
+\kind{Negative result.} Shorter checks admit many incorrect cancellations
+in this list search. CRC16 is a justified control. Other error checks
+remain open.
+\maprow
+\topic{Interleaving}{049, screen} &
+Permuting the varying signs or all signs gave 5.08\% and 4.88\%
+misses versus 4.70\% for sorted placement at 2.40 dB. &
+\kind{Inconclusive.} Neither random shuffle clearly helps.
+Interleavers designed for the actual parity and overlap pattern
+have not been established.
+\maprow
+\topic{Chip energy}{049, 050} &
+Boosting seven parity-selected chips raised the leading low-SNR
+coefficient by a factor of 14.65 for weak packets. At 2.40 dB misses
+rose from 4.70\% to 8.25\%. &
+\kind{Restricted optimum.} The seven-chip design is sharp for a
+low-SNR sign prediction loss. It fails to transfer to the full decoder.
+Flat chips remain the operational choice.
+\maprow
+\topic{Packet energy}{049, 050} &
+In the same 32 pairs at 2.20 dB, powers alone reduced misses from
+10.50\% to 3.18\%, and powers plus the prefix bit to 1.65\%.
+At 320 the ordering can reverse. &
+\kind{Theory and evidence.} One fixed table can approximate informed
+tuning for a stated stage objective. At 300 and 3.70 dB, switching the paper's 250 row to its
+300 row at equal peak saved 35.2 points in the local replica
+and cost 12.7 in the blind receiver.
+\\\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\footnotesize\color{muted}Unless specified otherwise the 049 screens
+use 16 paired development frames at 250 users. Always charge both the
+mean energy and the strongest chip and packet.}
+
+\maphead{3}{What would be worth publishing?}
+\lead{I would lead with the interference model.} It connects a property
+of the actual polar code to a measurable receiver change on the same
+waveform. The power study supplies a second, more mathematical story
+about when the usual design criterion succeeds and when it fails.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.167\linewidth}YY@{}}
+\toprule
+Candidate & Defensible contribution & Limit or missing evidence\\
+\midrule
+\topic{1. Structure of interference}{048, 049} &
+\kind{Proof plus receiver.} On the studied generator an auxiliary
+sign law reproduces all product moments through degree 14 and misses
+some at 15. For the rank-22 pair-product distribution one tree
+simultaneously attains the minimum peak and total positive entries,
+1,024 and 3,840. &
+The tree result is for nonnegative trivalent representations.
+The observed gain combines sign and occupancy inference. At 250 the
+048 crossing was 2.438 dB versus 2.531 for 047. The 0.093 dB interval
+including the grid touches zero. Separate the algebraic claim from
+the contribution of each algorithm step.
+\maprow
+\topic{2. One power table}{050} &
+\kind{Sharp model result.} Matching the stronger stage of two
+reference tables over the tested noise interval costs at most
+0.0329 dB extra for one fixed table relative to informed tuning.
+A different, common-stage target costs 0.1633 dB under a 1.44 peak. &
+The small number depends on the objective. In the 15-bit blind system,
+the power change alone saved an estimated 0.079 dB at 250, with
+paired grid interval \([-0.10,0.25]\). On 64 pairs in the local paper reconstruction with known count
+the estimate was \(-0.066\) dB. Neither resolves the sign.
+\maprow
+\topic{3. Finite bank design}{046, 050} &
+\kind{Construction and converse.} A product bound covers nonuniform
+site energies. With three classes, 32,768 flat-chip placements and
+the specified ideal targets, the exact absolute price is 0.192377 dB.
+One site needs a different degree pattern. &
+This price concerns matching both references. Missing
+load information has a separate cost. It does not minimize decoding errors. Pair it with the
+covariance counterexample to explain what a low-order surrogate misses.
+\maprow
+\topic{4. Cost of unknown activity}{046, 047, 049} &
+\kind{Estimation limit.} A prior on at most four loads certifies a
+worst-case quadratic estimator bound on a public bank. A separate construction handles
+unknown counts through 320 at 56 dB. &
+The first result covers only degree-two estimators. The second
+establishes feasibility at high SNR. Practical evidence comes from
+blind tests and the residual count correction.
+\maprow
+\topic{5. End-to-end system}{049, 050} &
+\kind{Empirical result.} On 64 then 32 paired frames at 250,
+049 saved 0.596 then 0.549 dB over blind DEC-38 +24 and 0.371 then
+0.301 over 048. On 16 more pairs the 050 fixed system saved 0.512 and 0.301 dB
+against the same baselines. &
+No design dominates across loads. The \href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{published 250-user point} is near 2.70 dB. The local replica with known count needs 3.20 dB for membership.
+The published comparison is unpaired, and the gap remains unexplained.
+\maprow
+\topic{Tractability}{049, 050} &
+On 049's primary panel, mean / p95 seconds were 14.71 / 27.88 versus
+10.35 / 14.22 for DEC-38. A single memory probe gave 437 versus
+387 MiB. All list widths and setup are charged. &
+\kind{Open engineering work.} At their respective targets, the p95
+ratio against 048 was 3.01. A fair claim needs matched cost comparisons
+and enough frames to measure rare stalls. No hardware timing guarantee.
+\\\bottomrule
+\end{tabularx}}
+\par\smallskip
+{\footnotesize\color{muted}
+\lead{Where novelty might lie.}
+\href{https://arxiv.org/abs/2608.28085}{Li et al.} already use polar
+soft information for ODMA, \href{https://arxiv.org/abs/0711.1383}{Kashyap}
+studies code trees, \href{https://arxiv.org/abs/2202.06365}{Ngo et al.}
+treat unknown activity and \href{https://arxiv.org/abs/2505.01988}{Zhang et al.}
+derive power allocation for sparse access. The specific code law,
+tree certificate, and sharp price of one table are the claims to check
+against that literature. Priority remains open.\par
+\textbf{Separate extensions.} Fading, power errors, timing offsets,
+multiple antennas, feedback, retransmissions, traffic history,
+nonuniform messages and device identities change the model.}
+\endgroup
