@@ -1,0 +1,39 @@
+# What the supplied MATLAB code can establish
+
+**The 250-user Gaussian discrepancy remains open.** [Figure 3 of the single-antenna paper](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=4) reads about 2.70 dB. The [048 partial return](../049_joint_design/README.md#partial-cx3-return-from-job-048) gives 3.236 dB for 5% membership misses with true K, or 3.275 dB with the additional false-output constraint. The supplied script runs a different channel and has no Gaussian power-level branch.
+
+This read-only audit covers two local files in `docs/archive/odma-polar-reference`. SHA-256 prefixes are `a3e8dbae70a98f62` for `odma_mimo.m` and `f60aa163566238b2` for `polar_sequence.mat`. No run manifest or version identifies a published experiment. The 2018 timestamp belongs to the lookup table. Line numbers below refer to the script. No MATLAB code was executed.
+
+## Which system is this?
+
+The configuration closely resembles [Özates, Kazemi and Duman's multiple-antenna study, Section IV](https://arxiv.org/pdf/2406.06284#page=4). At 400 users and 50 antennas that study specifies 600 active pilot symbols within 1,000 reserved uses. The script fills 1,200 reserved uses. Its single operating point also differs from the reported two-dimensional power search.
+
+| Aspect | Archived implementation |
+|---|---|
+| Frame, lines 5–30, 50–141, 647–678 | 400 users, 50 antennas, 3,200 complex uses, IID Rayleigh gains constant over the frame. A 15-bit prefix picks a subsampled DFT column and one of 32,768 masks. The 85-bit suffix plus CRC16 gives 1,024 coded bits and 512 QPSK symbols on a sorted random subset of 2,000 data uses. One bank serves up to 20 blocks. |
+| Energy, lines 19–47, 117, 136 | Unit-modulus pilots and QPSK before scaling. Common data power 0.0123234, pilot power 0.00201837. With complex noise variance 1 and each quadrature variance 1/2, total packet energy is 8.73161, or **−10.589 dB** per bit relative to noise. The −12 dB input covers data only. |
+| Receiver, lines 21–24, 146–174, 190–238, 293–309 | True K determines four batches of 110 pilot candidates. Known noise regularizes pilot and cancellation fits. The decoder uses both quadratures after antenna combining, SCL128 and CRC16. It refits channels for the batch before subtraction. |
+| Scoring and stopping, lines 258–326 | A CRC pass is compared against the transmitted **suffix alone**. The truth-match counter gates subtraction and stopping. Repeated hits can increment that counter even when the decoded-user flag is already set. All CRC passes enter the batch, including false ones. The score divides misses plus false hits by sent users. [The multiple-antenna paper, Eqs. 3–4](https://arxiv.org/pdf/2406.06284#page=2) divides false alarms by returned list size. These observations apply to this file only. |
+
+Our `oz` arm uses 30,000 samples, unit gains, no pilots, 14 prefix bits and 256 BPSK chips. It uses true K and calibrated variance, ranks complex magnitudes, subtracts in batches and checks full messages. See [physical.py, lines 19–43](../044_polar_matched/physical.py#L19), [paired.py, lines 66–83](../048_interference/paired.py#L66), [tin_control.py, lines 27–63](../044_polar_matched/tin_control.py#L27) and [radio.py, lines 138–147](../046_unknown_load/radio.py#L138).
+
+## Two testable coding differences
+
+The two archived 1,024-entry reliability sequences agree exactly and filtering to indices below 512 reproduces the repository order. Lines 341–352, 371–386, 434–447 and 463–485 retain **reliability order** when assigning and extracting bits, with min-sum recursion and path penalties for hard-decision disagreements. [Our implementation, lines 82–128](../../baselines/polar.py#L82) sorts selected coordinates numerically and uses exact log-domain updates. A common positive LLR multiplier leaves ideal min-sum path order invariant. Per-chip interference weights can still matter.
+
+**Reproducible 256-bit diagnostic.** Filter `baselines.polar._RELIABILITY` to zero-based indices below 256. Take the last 102 in table order and separately sort the same set. Append the remainder of MSB-first division by \(x^{16}+x^{12}+x^5+1\) to each of the 86 identity rows, with zero initial state, 16 appended zeros and no final XOR (lines 518–523, 556–569). Put the resulting 102 bits in the selected positions, freeze all others to zero and apply the row-vector polar transform without bit reversal. Binary elimination gives ranks 86 for each generator and 101 stacked, so the intersection has dimension **71**. Both retain the constant first sign. This is a hypothetical transfer of the ordering rule to the Gaussian code length.
+
+The cheapest useful comparison crosses the two assignments with the two SCL rules on matched first-round draws. Regenerate transmitted codewords for each assignment and use the same assignment at extraction. Hold prefixes, suffixes, positions and noise fixed. A threshold claim still requires full cancellation curves. The original Gaussian driver or its run settings would resolve which variants belong to Figure 3.
+
+## What changed on the Gaussian shortlist?
+
+[Crossed first-round test](ordering.py) on 24 independent 250-user frames at 2.70 dB, seeds 5218101–124. Use 14 placement bits, the Job 045 powers, real symbols with the independent noise quadrature in the complex magnitude ranking, known K and noise, the top K+5 patterns and the same interference weights as Job 044. Each assignment regenerates the transmitted waveforms and extracts the decoded bits in its own order. Each SCL128 rule returns the cheapest CRC-valid payload if present. Direct channel costs checked every returned path. This transfers two rules from the separate script, without assuming its sort tie-breaking, channel model or truth-dependent stopping.
+
+| Assignment and update | Reports with placement shortlisted | Correct full reports | False reports |
+|---|---:|---:|---:|
+| Sorted, exact | 4,165 | 387 | 16 |
+| Sorted, min-sum | 4,165 | 384 | 15 |
+| Reliability order, exact | 4,183 | 367 | 18 |
+| Reliability order, min-sum | 4,183 | 365 | 14 |
+
+The final row recovered 0.92 fewer reports per frame than the first, paired 95% interval −2.92 to +1.13. This shows no clear first-round benefit and cannot predict later cancellation or a dB difference. No change to the frozen paper control follows from this test.

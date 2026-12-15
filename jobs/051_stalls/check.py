@@ -28,19 +28,18 @@ class Check(unittest.TestCase):
         import pbs
         import power
         jobs = pbs.schedule()
-        self.assertEqual(len(jobs), 192)
-        self.assertEqual(sum(sum(map(len, g.values())) for _, g, _ in jobs.values()), 10624)
+        self.assertEqual(len(jobs), 96)
+        self.assertEqual(sum(sum(map(len, g.values())) for _, g, _ in jobs.values()), 960)
         for k, seeds, grid in pbs.campaign.by_load(jobs):
-            self.assertEqual(len(seeds), 64)
+            self.assertEqual(len(seeds), 32)
             self.assertTrue(all(jobs[s][2] == s for s in seeds))
             self.assertTrue(all(nodes == sorted(set(nodes)) == pbs.GRID[k] for nodes in grid.values()))
             if k == 250:
                 self.assertTrue(all(pbs.curves.HIGH[s] == k for s in seeds))
-                self.assertTrue(set(pbs.GRID[k]) <= set(pbs.curves.LOWER_GRID))
-                self.assertEqual(set(grid), set(pbs.MAIN))
+                self.assertEqual(set(grid), {pbs.SECOND, pbs.CAL})
             else:
                 self.assertFalse(set(pbs.curves.HIGH) & seeds.keys())
-                self.assertEqual(set(grid), set(pbs.MAIN | pbs.REVIEW))
+                self.assertEqual(set(grid), {pbs.SECOND, pbs.OLD})
         np.testing.assert_array_equal(power.powers("original"), np.repeat(radio.LEVELS[radio.GROUP], 2))
         np.testing.assert_array_equal(power.powers("new"), np.repeat(power.waveforms.powers("bridge"), 2))
 

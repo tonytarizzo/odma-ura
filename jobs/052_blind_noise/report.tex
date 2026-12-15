@@ -1,0 +1,501 @@
+\documentclass[11pt,a4paper]{article}
+\ifdefined\MapOnly
+\newcommand{\ReportShortTitle}{ODMA--polar research map}
+\else
+\newcommand{\ReportShortTitle}{Cold-start ODMA--polar decoding}
+\fi
+\input{docs/reports/report_style.tex}
+\usepackage{graphicx}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\medskip\lead{#1}\par}
+\newcommand{\barline}{\par\noindent{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\outdir}{results/dec52_blind_noise}
+\newcommand{\paper}{\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content}{\"Ozates, Kazemi and Duman (2024)}}
+\raggedbottom
+\begin{document}
+\ifdefined\MapOnly\else
+{\small\color{muted}JOB 052 \quad / \quad ONE REAL FRAME \hfill 15 December 2026}\par
+{\LARGE\bfseries Estimating noise while decoding the reports}\par
+{\large 100 bits each \quad / \quad unknown activity \quad / \quad unknown variance}
+\barline
+\lead{Both receivers reached about 2.20 dB at 250 users.}
+With the same transmitter and estimated activity, the blind receiver
+needed 2.199 dB versus 2.201 dB with variance supplied to reach
+5\% missed copies and 2\% false copies among returns. The paired
+95\% interval for the penalty was $[-0.08,+0.13]$ dB.
+
+\subhead{The transmitted signal}
+The first 15 bits of a uniform message select one of 32,768 public
+patterns. The other 85 bits feed CRC16 and the polar transform.
+Its first sign is always positive. Move that sign to \emph{one}
+of nine reserved sites. Each packet still uses 256 chips. Three
+sites split the weakest third of patterns as evenly as possible.
+Each higher power gets one site. All 30,000 real
+samples have the same unknown noise variance.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/packet.pdf}
+\end{center}
+The right panel divides each packet energy by normalized noise
+plus energy still present in a strongest-first model. We fixed
+$\lambda=0.28$ at design time. The receiver never sees the actual ratio.
+
+\subhead{The receiver}
+Divide each measurement by its chip amplitude to estimate a class
+count. Subtract the implied energy of the other 255 chips per packet
+from the received data energy, then divide by the number of data
+samples. Overlapping packets add uncertainty to this noise estimate.
+Use the count to budget polar list decoding, fit multiplicities and
+recheck suspicious words. A discrepancy can justify a second search.
+It never forces acceptance of a word. Each frame starts from scratch.
+
+\subhead{What transfers?}
+On two full banks, moving the fixed sign makes two unbiased quadratic
+measurements possible where neither was possible before (pages 11--12).
+At 320 users and 3.50 dB, five severe failures drove the blind miss
+rate to 16.35\%. Four also failed with known variance. The receiver
+could identify all five from the original observation (page 18).
+Recovering those reports remains open.
+
+\clearpage
+\section*{How does this compare with DEC-38?}
+The left panel uses the first 48 predetermined 250-user seeds from
+the 048 return. We replayed exactly the same messages and Gaussian
+noise draws with the new configuration. The right panel isolates
+noise estimation on a separate, fresh set of 32 frames. The lines
+join measured points. The vertical scale is linear up to the
+dashed 5\% rule and logarithmic above it.
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/comparison.pdf}
+\end{center}
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Common frames & Required dB & Saving with 052 & Miss at 2.20 & False at 2.20\\
+\midrule
+DEC-38 +24 &2.653& $0.481\ [0.32,0.61]$ &45.20\%&1.64\%\\
+048 &2.399& $0.227\ [0.08,0.39]$ &17.77\%&0.84\%\\
+049 &2.114& $-0.059\ [-0.20,0.19]$ &3.18\%&0.66\%\\
+\textbf{052} &\textbf{2.172}& --- &4.09\%&0.66\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+All estimate activity. Only 052 estimates the variance. DEC-38 +24
+and 048 use the original 14 placement bits. Moving to 049 changes the
+encoder and search. Moving again to 052 changes the powers, placement,
+peak and review. Savings compare whole systems. The 049 difference
+is unresolved. The 052 crossing is the same for membership misses
+alone on these frames.
+
+\subhead{What does it cost?}
+At 2.20 dB, 052 used 2,065, 246 and 5.9 list calls per frame at
+widths 128, 512 and 4,096. The 049 counts were 1,693, 105 and 4.7.
+The sum of calls weighted by width increases by about 43\%. That
+proxy omits scoring and setup. Laptop and cluster clocks are separate.
+
+\subhead{What about the paper?}
+\paper{}, Figure 3, reads about 2.70 dB at 250 users for the Gaussian
+channel. Our known-count implementation reaches 3.236 dB on the 048
+partial return with membership scoring. Both are separate references.
+The implementation gap, output convention and unequal computation
+preclude a claim of reproducing or beating the published implementation.
+
+\clearpage
+\section*{What changes if the receiver knows the variance?}
+We fixed both receivers before the first of 32 new frames. Each frame
+has its own public bank, 250 fresh messages and one noise direction,
+rescaled at seven energies. Neither receiver receives the count.
+The two runs at a given energy differ only in the variance supplied
+to the search. A miss counts a lost copy, including repeats.
+False fraction counts extra copies among returns, with zero for an
+empty output. A severe failure loses at least half the reports.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Estimated variance} & \multicolumn{3}{c}{Supplied variance}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+dB & Miss \% & False \% & Severe & Miss \% & False \% & Severe\\
+\midrule
+1.94 &23.59&3.04&6&24.14&3.46&7\\
+2.02 &15.83&2.11&3&15.44&2.21&5\\
+2.07 &11.40&1.38&2&11.58&1.77&2\\
+2.12 &9.78&1.45&1&9.09&1.89&1\\
+2.17 &6.94&1.03&1&6.85&1.20&1\\
+\textbf{2.25} &\textbf{1.66}&0.32&0&\textbf{2.05}&0.48&0\\
+2.40 &0.79&0.15&0&1.00&0.21&0\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Both pass 5\% mean misses and 2\% mean false at 2.25 dB and
+remain below at 2.40 dB. Interpolate the last crossing, without
+smoothing. The estimated loss is $-0.00145$ dB. The 10,000 paired
+whole-frame bootstrap draws give $[-0.013,0.018]$ dB if the linear
+interpolation is taken literally. Widening each draw to the endpoints
+of its last failing and next passing nodes gives $[-0.08,0.13]$ dB.
+Those 32 frames cannot resolve small systematic differences.
+
+\subhead{The count and the returned list answer different questions}
+At 2.17 dB, the rounded estimate missed the count by 2.47 devices
+on average. The list size differed from the true count by 15.41 on
+average. At 2.40 dB the corresponding errors were 2.41 and 1.59.
+The blind output length differed from the working estimate on 216 of
+224 decisions. The absolute relative error of the opening variance
+averaged 3.21\% across the grid. No floor or final angle veto fired.
+
+\subhead{Computation}
+Including bank construction, failures and all list calls, mean and
+95th percentile times were 21.88 and 52.04 seconds locally versus
+21.49 and 49.62 with calibration. At 2.25 dB they were 13.13 and
+30.88 versus 12.81 and 28.89. Blind decoding there averaged 1,830
+calls of width 128, 138 of width 512 and 5.19 of width 4,096.
+Times include concurrent local work. A gateway's real-time budget
+would require a separate implementation study.
+
+\clearpage
+\section*{Does the same design transfer across loads?}
+Each row has 24 new independent frames. The messages and noise match
+across columns. Each column represents a fixed design across all loads.
+The base 051 uses the original three powers, 14 bits, one explicit
+rival and supplied variance. The two 15-bit power designs use the
+same nine-site receiver. Capping the strongest two groups at 1.440
+and solving for the remaining levels again gives six distinct powers.
+The two highest groups then share an energy and their pilot assignments
+are rebalanced. The high-peak design has seven levels.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& 051 & Capped 052 & 052 & 052\\
+Users and dB & Supplied & Blind & Blind & Supplied\\
+\midrule
+225,\quad 1.90 &12.76 / 1.05 &5.91 / 0.57 &6.54 / 0.90 &6.24 / 0.67\\
+275,\quad 2.50 &5.74 / 0.78 &1.58 / 0.43 &3.30 / 0.99 &4.98 / 1.10\\
+300,\quad 3.00 &4.11 / 0.71 &20.47 / 6.01 &6.68 / 1.52 &8.99 / 2.10\\
+320,\quad 3.50 &3.28 / 0.59 &45.99 / 14.06 &16.35 / 4.95 &13.87 / 4.00\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Pairs are mean miss / false percentages. At 320 the seven-level
+receiver reduced misses by 29.64 points against the capped design,
+paired interval $[15.51,44.97]$. It still missed 13.07 points more
+than 051, interval $[2.88,25.60]$. On the seven-level design alone,
+the cost of estimating noise at 320 was 2.49 points, interval
+$[-0.63,8.16]$. Equivalence at the highest load remains open.
+These are descriptive pointwise 95\% intervals.
+
+\subhead{The ceiling helps and hurts}
+On the 32-frame 250-user panel, the capped transmitter instead
+needed 2.098 dB, compared with 2.199 for seven levels. The paired
+saving was 0.101 dB, grid-aware interval $[0.00,0.23]$. This was a
+secondary comparison. We cannot combine the best of each column
+without an additional way to know the deployment load.
+
+\subhead{The high-load cost is concentrated in stalls}
+At 320, five of 24 blind seven-level frames produced 1,224 of the
+1,256 misses. Four of the five were also severe with supplied variance.
+The remaining 19 missed 0.53\% in aggregate. At 300, two frames
+accounted for 436 of 481 misses. Both also failed with supplied
+variance. All frames count toward the reported averages.
+
+At 320 mean and p95 seconds were 35.48 and 92.86 blind versus
+31.33 and 83.54 with variance supplied. The original 051 control took
+14.77 and 24.61. The long tail exceeds our rough twofold budget
+relative to that control. Accuracy and cost both argue against
+replacing it across the full load range yet.
+
+\clearpage
+\section*{Can the 14-bit design use the new receiver?}
+Keep the original 14 placement bits and three energies. Move the
+fixed sign to one of nine sites, three per energy, relocating the
+few conflicting data chips. Use the 052 count estimate, projected
+search and review. All plotted designs estimate activity and noise
+from one frame. Each device uses a single public configuration.
+The 14-bit follow-up was chosen after seeing the high-load controls.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/transfer.pdf}
+\end{center}
+The left panel uses 32 paired frames per energy. The right panel
+uses 24 per load. The vertical scale is linear through 5\% and
+logarithmic above it. The dashed line marks 5\% misses.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+14 bits only & 051 original & 052, three levels & 052, three levels\\
+Users and dB & Supplied & Supplied & Estimated\\
+\midrule
+225,\quad 1.90 &12.76 / 1.05 &12.33 / 0.75 &13.52 / 0.80\\
+275,\quad 2.50 &5.74 / 0.78 &5.02 / 0.60 &4.03 / 0.56\\
+300,\quad 3.00 &4.11 / 0.71 &3.49 / 0.48 &6.14 / 0.90\\
+320,\quad 3.50 &3.28 / 0.59 &6.84 / 2.03 &6.30 / 1.51\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Pairs are mean miss / false percentages. Only the last two columns
+isolate access to the variance. At 300, estimating it cost 2.65
+points of misses, paired interval $[-0.26,8.04]$. At 320, the
+change was $-0.53$ points, interval $[-7.04,5.47]$.
+
+\subhead{Which one would we deploy?}
+At 250 users, 14 bits required 2.332 dB versus 2.199 for seven
+levels. The estimated saving with seven was 0.133 dB, paired
+grid-aware interval $[0.00,0.33]$. We retained 73 of 10,000
+resamples with an open crossing. At 320 and 3.50 dB, seven levels
+instead missed 10.05 points more, interval $[0.47,21.82]$.
+The 14-bit blind receiver had one severe failure versus five, and
+mean/p95 times of 18.45/50.80 seconds versus 35.48/92.86.
+These are secondary comparisons. Both prefix length and packet
+powers changed. None of these fixed designs wins everywhere.
+
+\clearpage
+\section*{When should the count change the search?}
+The receiver always sees a noisy count. If it has returned far fewer
+copies than the count suggests, try a second search and compare the
+two full residual energies. The test scales the count discrepancy by
+the data residual. The threshold does not require the noise variance.
+This costs a second search on some of the hardest frames.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+dB & Retries & Changed & Misses before & Misses after & Fewer false\\
+\midrule
+1.94 &21 &7 &1971 &1887 &12\\
+2.02 &17 &7 &1346 &1266 &31\\
+2.07 &17 &10 &1234 &912 &50\\
+2.12 &9 &5 &874 &782 &11\\
+2.17 &7 &5 &651 &555 &14\\
+2.25 &3 &1 &134 &133 &0\\
+2.40 &2 &0 &63 &63 &0\\
+\midrule
+Total &76 &35 &6273 &5598 &118\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Each row has 32 frames of 250 packets. Replay changed decisions with
+just the retry disabled, checking the initial statistic and swap
+count. The other outputs coincide by construction. Of 35 changed
+answers, 34 had fewer misses and one tied. False copies fell from
+638 to 520 in total. These 224 decisions share only 32 independent
+frames. This secondary check is descriptive. The interpolated
+miss-only crossing moved from 2.209 to 2.199 dB. At 1.70 dB all six
+stress frames triggered, none switched answers and 63.27\% of reports
+were still missed. The extra search cannot reliably start cancellation.
+
+\subhead{Does the decoder still work on a quiet channel?}
+All tests below use 2.20 dB and eight public banks, reused across
+loads. The final spherical check bounds the probability of a
+nonempty answer under pure Gaussian noise by 0.02\%. It never fired
+in these trials. The 32 idle outcomes alone would be far too few to
+demonstrate a rate this small.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Users & Frames & Blind misses & Supplied misses & Blind false fraction\\
+\midrule
+0 &32 &\multicolumn{2}{c}{Both silent on 32/32} & ---\\
+1 &32 &1/32 &1/32 &0\\
+2 &32 &2/64 &2/64 &1.56\%\\
+4 &32 &0/128 &3/128 &0\\
+10 &32 &2/320 &2/320 &0.31\%\\
+50 &8 &0/400 &0/400 &0\\
+100 &8 &3/800 &3/800 &0\\
+150 &8 &10/1200 &10/1200 &0.17\%\\
+200 &8 &18/1600 &17/1600 &0\\
+\bottomrule
+\end{tabular*}
+\end{center}
+At two users the raw count's mean absolute error was 2.36. The
+returned length's error was 0.03. A scan for individual placements
+handles sparse observations, so an inaccurate opening count need
+not translate into extra reports.
+
+\clearpage
+\section*{What energy is being held fixed?}
+The reference is $\mathbb E_W\|x(W)\|^2=1$ under the public uniform
+source, for one active device. Thus mean energy per bit is $1/100$ and
+the time-averaged power per active device is $1/30{,}000$ in normalized
+sample units. For $b$ dB the evaluator sets $v=1/(200\,10^{b/10})$.
+Neither the realized frame energy nor the realized number of devices
+sets the noise scale. Every pilot is charged.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Design & Max packet & Max chip $\times 256$ & Mean pilot share & Coherent excess\\
+\midrule
+049 levels, one pilot &1.380&1.380&0.307\%&70.6\%\\
+052, nine measurements &1.638&1.638&0.391\%&10.8\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Coherent excess is the expected increase in \emph{received} signal
+energy above 250 at 250 users. Common positive signs add in amplitude.
+With 052 the median largest absolute sample was 2.44 and the 99th
+percentile 3.27 at 2.10 dB, versus 13.31 and 13.86 with the one-site
+design. These are simulation amplitudes, not converter specifications.
+A shifted phase, uncertain gains or front-end saturation would affect
+both the pilot and this calculation.
+
+\subhead{What the precision calculation predicts}
+Each row uses 1,000 independent sets of messages and noise draws on one
+fixed public bank. Error here is the standard deviation of the raw
+estimator divided by the true variance. It precedes clipping, integer
+rounding and any search. The B100 Monte Carlo and the analytic calculation
+use the same placements.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Users and dB & Predicted & Observed & Observed count SD\\
+\midrule
+0,\quad 2.10 &2.99\%&3.06\%&2.87\\
+50,\quad 0.00 &2.50\%&2.45\%&3.59\\
+250,\quad 2.10&4.17\%&4.19\%&2.88\\
+300,\quad 3.00&5.17\%&5.07\%&2.60\\
+320,\quad 3.50&5.79\%&5.92\%&2.33\\
+250,\quad 10.00&16.06\%&16.28\%&1.10\\
+250,\quad 20.00&138.39\%&132.87\%&0.33\\
+\bottomrule
+\end{tabular*}
+\end{center}
+At high SNR, random signal cross terms dominate thermal noise.
+The receiver floors its estimate at $\sqrt{2/n}$
+times the data energy divided by $n=30{,}000$. This biased safeguard fired in
+63.3\% of the 20 dB tests, and never in the other six operating points
+in this table. The raw estimate is unsuitable for precision measurement
+at high SNR.
+
+\subhead{Which convention is typical?}
+\paper{} use a class average for the Gaussian power-level scheme.
+Other formulations, including
+\href{https://arxiv.org/pdf/2202.06365\#page=3}{Ngo et al., Section II},
+constrain each transmitted codeword. A unit-mean system with peaks
+above one does not satisfy a per-word ceiling of one.
+
+\clearpage
+\section*{A second failure mode at very high SNR}
+The raw variance estimate gets less precise when interference
+cross products dominate the thermal noise. Decoding can still
+work. On six exploratory 250-user frames at 20 dB, the receiver
+recovered every report but also returned seven extra copies.
+Two traces showed the inherited count fit adding copies after
+the first search had found all 250. The same problem appeared
+when we supplied the variance on those two frames.
+
+\subhead{A scale-free deletion rule}
+Let $r=y-X(C)$ be the full residual of the returned multiset.
+For each reported waveform $x$, consider deleting one copy.
+Require both a strict decrease in squared residual and a large
+negative projection. With $a=-r^\top x/(\|r\|\|x\|)$, require
+\[
+   -2r^\top x>\|x\|^2,\qquad
+   a>\frac{z}{\sqrt{n-1+z^2}},\qquad
+   z=t_{n-1}^{-1}(1-0.001/320).
+\]
+Here $t_{n-1}^{-1}$ denotes the Student quantile. Make the eligible
+deletion that saves the most residual energy. Repeat until none
+qualify, then recheck the idle certificate if anything changed.
+For the true multiset, $r$ is white Gaussian. Its direction is
+uniform and the one-sided angle test has probability $0.001/320$
+per true report. A union bound controls the joint event of a
+fully correct input and any deletion by 0.001. Imperfect inputs
+do not enjoy this guarantee.
+
+\subhead{Independent stress check}
+After fixing the rule, test 32 new frames at each load, rescaling
+the same noise at two energies. The last columns give mean absolute
+relative variance error at the start and when measured on the
+final residual, using all 30,000 samples. The latter is diagnostic.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Users and dB & Misses, both & False before / after & Opening & Final\\
+\midrule
+250,\quad 10 &0 &0 / 0 &14.17\%&0.61\%\\
+250,\quad 20 &0 &38 / 0 &84.56\%&0.61\%\\
+320,\quad 10 &1 &0 / 0 &13.00\%&0.93\%\\
+320,\quad 20 &0 &0 / 0 &98.87\%&0.75\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+On the same 32 frames at 250 users and 20 dB, supplying variance
+still gave 32 extra copies. The rule removed all 32. The extra
+pass and residual measurement averaged 0.07--0.11 seconds.
+On 896 blind outputs from the fresh, historical, transfer and
+sparse comparisons the rule removed just one false copy and no
+true copy. At 1.70 dB
+the same residual variance diagnostic had 123\% error, compared
+with 3.34\% on the opening estimate. Missed reports remain in the
+residual. Never substitute it unconditionally. All primary results
+use the original receiver without the new deletion pass.
+
+\clearpage
+\section*{How we chose the experiments}
+\lead{Development only.} In each row below, vary the packet powers
+using the 15-bit 049 encoder and calibrated receiver, with ordinary
+placements and unknown count. Use ten draws at 250/2.10, five at
+300/3.00 and five at 320/3.50. Entries are missed copies in percent.
+All profiles have design mean energy one.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Power rule & Peak & 250 & 300 & 320\\
+\midrule
+049 &1.380&1.92&34.73&27.13\\
+045 levels &1.440&6.08&0.33&0.44\\
+Published 300-user levels &1.580&29.80&24.87&1.81\\
+Split strongest third in two &1.533&1.76&17.47&15.75\\
+Split strongest third in four &1.618&2.20&14.13&45.81\\
+Equalize upper two thirds, capped &1.440&2.16&19.67&17.44\\
+Equalize upper two thirds &1.638&4.28&0.67&0.56\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Simply raising the largest packet did not consistently help.
+Protecting the weak third and spreading the rest looked promising
+across loads. A single severe failure can change a five-frame average
+by ten percentage points or more. These data selected the table.
+
+\subhead{Why use a measurement?}
+With the natural 049 layout, a projection and a fourth-moment approximation
+missed 12.13\% at 250/2.10 on six frames, versus 2.67\% supplied
+variance and 3.47\% with a single energy measurement. On another eight,
+recalculating the moments during cancellation gave 26.65\% versus
+8.80\% calibrated. One, three and twelve isolated sites gave 9.30,
+10.30 and 9.60\%. Reweighting every placement by noisy class totals
+also struggled. At 320 on five further draws it missed 48.88\%
+versus 34.12\% without that reweighting.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+049 control, 16 frames per point & Noise MAE & Miss at 2.10 & Miss at 2.20\\
+\midrule
+Ordinary, supplied scale &0&7.08\%&1.53\%\\
+Additional imaginary channel &0.68\%&5.75\%&1.55\%\\
+512 blank sites, supplied scale &0&2.68\%&1.75\%\\
+512 blank sites, estimated scale &4.35\%&6.08\%&3.90\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+MAE here is mean absolute relative error of the variance.
+The 512 blank sites change the placement bank within the frame.
+The extra quadrature costs 30,000 more real observations. It would
+be appealing if the physical receiver already supplied them.
+
+\subhead{A check against the authors' code}
+The supplied MATLAB file uses 50 antennas and fading. Transferring
+its reliability ordering and min-sum rules gave 365 first-round
+recoveries versus 387 under our rules across 24 Gaussian frames.
+The paired difference was $-0.92$ reports per frame, interval
+$[-2.92,1.13]$. This test cannot settle the published curve.
+
+\input{jobs/052_blind_noise/meter.tex}
+\fi
+\input{jobs/052_blind_noise/map.tex}
+\end{document}

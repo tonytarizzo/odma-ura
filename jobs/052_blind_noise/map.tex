@@ -1,0 +1,220 @@
+\begingroup
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\mapheading}[2]{\clearpage
+{\small\color{muted}ODMA--POLAR URA \quad / \quad RESEARCH MAP \hfill #1 OF 3}\par
+{\LARGE\bfseries #2}\par\medskip}
+\newcommand{\topic}[2]{\raggedright\lead{#1}\par{\footnotesize\color{muted}#2}}
+\newcommand{\divider}{\\[3pt]\midrule\addlinespace[2pt]}
+\newcommand{\headrow}{\toprule Direction & Evidence & Contribution and limits\\\midrule}
+\mapheading{1}{What can we learn from a single frame?}
+All rows concern 100-bit reports. Earlier experiments used supplied
+noise variance unless indicated. Measurements on different rows have
+different control panels. The contribution column describes what
+the evidence supports, without claims of priority.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}YY@{}}
+\headrow
+\topic{Activity}{048, 052} &
+At 250 users, DEC-38 took 2.688 dB with known count and
+2.677 dB with an estimated count and 24 search slots on 96 pairs.
+052 estimated the count with a mean absolute error of 2.41
+users at 2.25 dB on 32 fresh frames. &
+\textbf{Assumption removed.} A terminal transmits a single fixed
+sign in one of the nine slots. Class counts add without knowing
+who is active. Exact alignment and unit gains matter.
+\divider
+\topic{Noise}{052} &
+At 250 and 2.10 dB, 1,000 trials gave 4.19\% relative standard
+deviation versus 4.17\% predicted on nine sites. The one-site
+version gave 3.19\% versus 3.22\%. On 32 paired frames estimating
+the variance cost $-0.001$ dB, interval $[-0.08,0.13]$. &
+\textbf{Quadratic optimum.} For each of two banks, placement-wise
+unbiased quadratic estimation of either total is impossible under
+049 and variance-optimal under the nine-site design. The practical
+floor introduces bias.
+\divider
+\topic{Output size and counts}{046, 049, 052} &
+Fitting fewer reports reduced false copies from 1.13\% to 0.29\%
+for the same 193 misses in 046. In 052, 76 retries changed
+35 of 224 answers, cutting misses from 6,273 to 5,598 and
+false copies from 638 to 520. &
+\textbf{Confidence bounds.} A count discrepancy can justify
+a retry. A separate interval using the original energy flagged
+42/42 severe failures at 225--320 users and 0/3 at one or two.
+Neither test forces a list length.
+\divider
+\topic{High SNR}{052} &
+At 250 users and 20 dB the count fit returned 38 extra
+copies with estimated and 32 with supplied variance
+on 32 frames. A final deletion check removed all of them. &
+\textbf{Score diagnosis.} Modeling spare search slots as
+interference can favor duplicates. The mean gain for a weak
+duplicate changes sign at 19.72 dB in the centered model
+with six spare slots. This is a separate correction.
+\divider
+\topic{Sparse traffic and silence}{046, 051, 052} &
+An energy scan reduced single-user misses from 40/50 to 2/50
+at 3.30 dB. At 2.20 dB both 052 arms missed one of 32 single
+reports. Both were silent in all 32 idle trials. &
+\textbf{Scale-free protection.} The angle test limits nonempty
+output under spherical Gaussian silence to 0.02\%, including
+after adaptive selection. It cannot bound false copies among
+true transmissions.
+\divider
+\topic{Detection}{049, 051, 052} &
+Filtering patterns early raised misses from 14.62\% to 19.62\%
+at 2.10 dB. A bounded approximation matched 24 full outputs.
+052 checked its projected lookup against direct likelihoods. &
+\textbf{Computation.} Equal data-chip amplitudes allow a table
+lookup after zeroing the single isolated chip's data contribution.
+Retain the full bank. The multiuser likelihood remains approximate.
+\divider
+\topic{Interference}{047, 048, 051} &
+At 2.50 dB on the original waveform DEC-38, 047 and 048 missed
+15.13\%, 6.24\% and 3.80\%. Explicitly treating more rivals
+gave an unresolved 0.027 dB difference in 051. &
+\textbf{Characterization.} Conditions for ordered likelihoods
+explain reversals. All 14,036 observed first-round reversals
+in the stated class involved a stronger rival. 052 keeps one
+explicit rival.
+\\\bottomrule
+\end{tabularx}}
+
+\mapheading{2}{What should a device transmit?}
+The terminal uses one public configuration and its own report.
+We retain one unit of expected packet energy. Raising the largest
+packet or largest chip is a separate design choice. Results on
+selected mechanisms alone cannot establish a receiver gain.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}YY@{}}
+\headrow
+\topic{Placement}{046--052} &
+At 250 users and 2.20 dB, the 051 mixed and separated layouts
+missed 9.0\% and 99.8\%. &
+\textbf{Structural tradeoff.} Power separation can enforce likelihood
+order and still spoil recovery. Linear noise-only observations
+require genuinely unused coordinates for the tested signs.
+\divider
+\topic{Pilots}{046, 049, 052} &
+A common sign moved count error from 4.88 to 0.47 users in
+049. At 250, nine shared sites in 052 add 10.8\% coherent
+received energy versus 70.6\% for the one-site energy design. &
+\textbf{Physical bound.} Linear measurement noise and coherent
+energy obey a sharp product inequality. Equally likely flat
+classes attain it. The nine sites reduced the observed peak.
+\divider
+\topic{Prefix and rate}{049, 051} &
+Tests spanned 12--16 placement bits. On the original powers
+at 300 users, 14 versus 15 bits gave 3.11\% versus 6.58\%
+misses in 32 matched 051 trials. &
+\textbf{Tradeoff.} A longer prefix reduces collisions and the
+suffix rate. The bank doubles per bit. The 14-bit advantage
+at 300 was unresolved and reversed at 320.
+\divider
+\topic{Polar code}{049, 051} &
+Left-side ranks 16, 18, 20, 22 and 24 gave 12.23, 8.03, 4.18,
+3.75 and 11.58\% misses at 2.20 dB. &
+\textbf{Exact structure.} The auxiliary sign law preserves
+product moments up to degree 14. It supports exact local
+messages. List decoding still prunes paths.
+\divider
+\topic{CRC and order}{049, 051, 052} &
+CRC16/12/8 gave 0.20/11.20/60.84\% false at 2.40 dB.
+The supplied MIMO ordering and min-sum rules gave 365
+first-round hits versus 387 in 24 Gaussian transfers. &
+\textbf{Mechanism and audit.} CRC16 fixes one sign. The shared
+measurement uses it. A different placement of CRC bits changes
+the code. The archive cannot establish the Gaussian curve.
+\divider
+\topic{Interleaving}{049, 051} &
+A rank ordering cut 250-user misses from 4.75 to 2.60\%
+but raised 300-user misses from 6.92 to 22.33\%. &
+\textbf{Limited optimum.} All 256 nested erasure rank bounds
+can hold simultaneously. Gains in noise were load dependent.
+\divider
+\topic{Chip power}{049, 052} &
+Concentrating energy on seven chips raised misses from 4.70
+to 8.25\%. Raising a single pilot's peak energy 4.17 times
+improves predicted noise precision from 3.22 to 3.05\%. &
+\textbf{Mechanism.} A sharp coefficient or estimator result
+can have little operational value. Retain flat chips per packet
+and report the receiver peak separately.
+\\\bottomrule
+\end{tabularx}}
+
+\mapheading{3}{What improves recovery?}
+Separate the price of estimating noise on a fixed design from the
+change in energy when the whole system is replaced. All comparisons
+below include search failures. The 5\% missed and 2\% false thresholds
+are reference points. Robustness to rare stalls matters as well.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}YY@{}}
+\headrow
+\topic{Packet energy}{049--052} &
+At 2.20 dB, changing only the packet energies cut misses
+from 10.50 to 3.18\%. The extra prefix bit took them to 1.65\%.
+The 050 fixed design uses 0.662, 0.912 and 1.427. &
+\textbf{Design principle.} One fixed table came within 0.0329 dB
+of informed tuning in the earlier stage model. A device needs
+only a public table and its own bits.
+\divider
+\topic{Peak limits}{052} &
+At unit mean, lifting the packet peak from 1.440 to 1.638
+allows a worst ideal stage ratio of 1.280 versus 1.125 at
+the design point. Pilot energy is included. &
+\textbf{Restricted optimum.} A product bound gives the best
+minimum stage ratio under specified occupancies. A separate
+receiver limit matters. For 0.1\% overload through 320 and
+at least 0 dB, seven levels need a range near $\pm4.35$.
+\divider
+\topic{List search}{049, 051} &
+Wider lists moved 049 from 2.257 to 2.113 dB. Review
+reached 2.103 dB. Optimal left lists retained 13 extra
+true paths without further full recoveries. &
+\textbf{Exact enumeration.} A heap minimizes partial path cost
+under a relaxed continuation. The remaining loss also involves
+later path pruning and interference.
+\divider
+\topic{Learning}{049--051} &
+A fitted gate caught 93 of 149 errors and blocked 105 of
+6,600 good proposals. At 250 misses rose from 2.80 to 4.60\%. &
+\textbf{Negative transfer.} Each accepted proposal changes the
+later observations. Test the full recovery process.
+\divider
+\topic{Cancellation and review}{051, 052} &
+The 051 review removed 110 of 912 false copies on 528 outputs.
+The two 052 checks together risk disturbing a fully correct
+initial answer with probability at most 0.2\%. &
+\textbf{Scale-free safeguard.} A spherical moment bound adapts
+the Gaussian check to unknown scale. It gives no guarantee on
+partly correct outputs.
+\divider
+\topic{Energy at 250}{048, 049, 052} &
+On 48 paired frames DEC-38 +24, 048, 049 and blind 052
+needed 2.653, 2.399, 2.114 and 2.172 dB. &
+\textbf{Matched comparison.} The 0.481 dB saving over DEC-38
+includes the transmitter change. The 0.059 dB cost relative
+to 049 is unresolved. The paper is an unpaired reference.
+\divider
+\topic{Cost}{051, 052} &
+At 250 and 2.25 dB mean/p95 seconds were 13.13/30.88
+blind versus 12.81/28.89 with variance supplied.
+At 320 and 3.50 dB they reached 35.48/92.86 blind. &
+\textbf{Measured work.} At 320 the original calibrated 051
+took 14.77/24.61. The blind design exceeds twice that cost
+in both measures. Pricing retries and bank setup matters.
+\divider
+\topic{Transfer}{051, 052} &
+The capped 15-bit design saved 0.101 dB at 250 versus seven
+levels. At 320 blind misses were 45.99\% capped, 16.35\% with
+seven levels and 6.30\% with the 14-bit follow-up. &
+\textbf{Scope.} Five of 24 frames accounted for 1,224 of
+1,256 seven-level misses. A single solution across all loads
+remains open. A terminal has no load signal to switch profiles.
+\\\bottomrule
+\end{tabularx}}
+\par\endgroup

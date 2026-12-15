@@ -23,7 +23,7 @@ def bound(radius):
     return 255*(4.5/np.exp(3))*radius**3
 
 
-def scores(bank, groups, h, radius):
+def scores(bank, groups, h, radius, *, projected=False):
     m = bank.model
     if not bank.flat or m.code.n != 256 or not 0 <= radius <= .2 or ctypes.sizeof(ctypes.c_long) != 8:
         raise ValueError("Expected flat length-256 packets with 64-bit positions")
@@ -33,12 +33,20 @@ def scores(bank, groups, h, radius):
             and y.shape == bank.var.shape == (m.n,)):
         raise ValueError("Inconsistent model dimensions")
     quick = 0
+    if projected:
+        if np.any(m.amplitudes[:,0]) or np.any(m.amplitudes[:,1:]!=m.amplitudes[:,1:2]):
+            raise ValueError("Expected one isolated measurement and equal remaining chips")
+        # The native routine also evaluates a fixed chip. Zero its cavity weight before discarding that term.
+        bank.pi[:,0] = 0.
     for part in groups:
         cheap = kernel()(m.n, part.stop-part.start, m.positions[part], bank.pi[part], y, bank.var,
-                         m.amplitudes[part.start, 0], radius/(1+radius), terms[part], bank.rank[part])
+                         m.amplitudes[part.start, int(projected)], radius/(1+radius), terms[part], bank.rank[part])
         if cheap < 0:
             raise ArithmeticError("Invalid cavity")
         quick += cheap
+    if projected:
+        terms[:,0] = 0.
+        bank.rank[:] = terms.sum(axis=1)
     size = h+5
     limit = np.partition(bank.rank, -size)[-size]-bound(radius)-1.e-9
     exact = np.flatnonzero(bank.rank >= limit)

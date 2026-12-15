@@ -4,6 +4,34 @@ Fourth autonomous study, 14 December 2026, with a four-hour budget starting at 0
 
 In the [report source](report.tex), pages 1–7 give the result, comparisons and costs, 8–16 cover activity, operating range and transmitter changes, 17 maps the original scope, 22–25 cover the minimax result and 27–30 cover the sign tree. The built PDF is `results/dec49_joint_design/report.pdf`.
 
+## Partial CX3 return from Job 048
+
+On 14 December the local snapshot had all 14 arms at indices 1–109 and 123–236. It covers 169 of 256 frames at 250 users and 43 of 64 at 225. The [audit](returns.py) verified 142,051 outputs in 6,244 files. Rebuild the [summary](../../results/dec48_interference/cluster/partial/summary.md), [scores](../../results/dec48_interference/cluster/partial/scores.csv) and [figure](../../results/dec48_interference/cluster/partial/comparison.png) with `uv run python jobs/049_joint_design/returns.py --snapshot`. Omit the switch to read all currently complete indices. This leaves the official merge separate. Completion could depend on workload, so the paired 95% intervals below describe the available frames only.
+
+| Change in receiver or transmitter, 250 users | Required dB | Saving from previous row, dB including grid uncertainty |
+|---|---:|---:|
+| Blind DEC-38 +24 | 2.636 | — |
+| 048 on the same transmitter | 2.417 | 0.219 [0.16, 0.28] |
+| 049 powers, still 14 bits | 2.272 | 0.145 [0.06, 0.20] |
+| Move one payload bit to placement | 2.205 | 0.067 [0.00, 0.19] |
+| Wider search | 2.091 | 0.114 [0.05, 0.17] |
+| Allow release of tentative messages | 2.087 | 0.005 [−0.02, 0.05] |
+
+The path is order-dependent. Relative to the best blind DEC-38 margin, full review saves 0.549 [0.50, 0.62] dB at 250 and 0.722 [0.57, 0.85] at 225. Keeping the 045 transmitter and applying 049 review saves 0.320 [0.27, 0.38] at 250. At 2.50 dB, blind DEC-38 +24, 048 and full 049 miss 4,708, 1,528 and 239 of the same 42,250 reports. The local paper reconstruction needs 3.236 dB for membership alone and 3.275 dB with the false constraint. The published point near 2.70 dB remains unpaired.
+
+At 250 and 2.10 dB, full review saved 127 missed and 58 false copies compared with wide search for 0.19 seconds more per frame. Mean/p95 time at the first passing nodes is 29.38/54.21 s for 049, 21.14/31.38 for DEC-38 +24 and 16.37/23.24 for 048. At 2.15 dB full review reaches 25.93/45.86 s. This is the first measured node within both twofold time limits relative to 048. Timing ratios are estimates. At 225 the 049 p95 at its first pass exceeds twice both reference times.
+
+### Can count uncertainty guide further search?
+
+Let $L$ be the returned length and $R$ the residual estimate from [the review step](residual.py). If the entire multiset is correct, the residual is the original Gaussian noise. Under that event, $R-L\ge g$ for positive integer $g$ requires at least $(g-1/2)e_{\min}$ excess residual energy, even with clipping. Thus
+
+$$
+\Pr(\text{output fully correct},\ R-L\ge g)\leq
+\Pr\!\left(\chi^2_{30000}\ge30000+(g-1/2)e_{\min}/\sigma^2\right).
+$$
+
+The implication holds even when the decoder chose the output on the same samples. It gives no conditional guarantee after selecting a frame. Choose the smallest integer making the bound at most 1% for illustration. At 2.10 dB, $e_{\min}=0.69$ gives $g=4$. The check flags 87 of 169 outputs, all shorter than the true total, accounting for 1,574 of 1,765 misses. Yet 13 of the 26 frames with $R=L$ still have errors. Filling to $R$ without changing the existing answers would force at least 48 new false copies, even with perfect selection of additional messages. Use the discrepancy to prioritize further checks. Recalibrate for estimated noise before deployment. This retrospective diagnostic changes no decoded action.
+
 ## What changed
 
 Use a 15-bit placement prefix, 85 remaining data bits, CRC16 and 256 real polar signs. Keep sorted, uniformly sampled supports. The three energies are 0.69, 0.93005676616 and 1.38, with population mean one and the same message-class assignment as 045. Peak chip energy falls from 0.0056251 to 0.0053906. Keep the fixed positive sign within those 256 chips. No additional pilot or feedback. There are 32,768 public placements and 8,388,608 edges.

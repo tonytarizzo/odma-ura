@@ -42,7 +42,7 @@ def screen(obs, action):
     return [dict(word=w, **{k: float(v[i]) for k, v in stats.items()}) for i,w in enumerate(words)], scale
 
 
-def correct(obs, action, budget=0):
+def correct(obs, action, budget=0, *, code_at=None):
     """Single review. Only accept CRC-valid, strictly energy-improving same-placement swaps."""
     from copy import copy
     if not action:
@@ -64,6 +64,8 @@ def correct(obs, action, budget=0):
     for step, i in enumerate(order):
         w = words[i]
         p, x = model.symbols(w)
+        if code_at is not None:
+            code = code_at(p)
         at = model.positions[p]
         v = max(obs.noise_var, r@r/model.n)
         u = r[at]+x

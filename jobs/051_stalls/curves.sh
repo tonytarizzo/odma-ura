@@ -1,6 +1,6 @@
 #!/bin/bash
-#PBS -N ura051_focus
-#PBS -l walltime=02:00:00
+#PBS -N ura051_blind
+#PBS -l walltime=01:00:00
 #PBS -l select=1:ncpus=1:mem=8gb
 #PBS -j oe
 # Run from the checkout or extracted bundle root. Only "submit" calls qsub.

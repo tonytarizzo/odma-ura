@@ -1,0 +1,532 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\ReportShortTitle}{A fixed design with unknown load and noise}
+\input{docs/reports/report_style.tex}
+\usepackage{graphicx}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\subhead}[1]{\par\medskip\lead{#1}\par}
+\newcommand{\outdir}{results/dec52_blind_noise/stability}
+\newcommand{\paper}{\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content}{\"Ozates, Kazemi and Duman (2024)}}
+\raggedbottom
+\begin{document}
+{\small\color{muted}ODMA--POLAR \quad / \quad STUDY 8 \hfill 15 December 2026}\par
+{\LARGE\bfseries Can one design cover the full load range?}\par
+{\large 100 bits per report \quad / \quad one frame \quad / \quad no load or noise input}\par
+{\color{accent}\rule{\linewidth}{.55pt}}\par
+
+\lead{A retry helps at 320 users. Stalls persist at 275.}
+Each terminal uses its own uniform report and one public table. From
+30,000 synchronous real observations, a single antenna recovers a
+multiset of reports with unit gains. Neither the active count nor the
+constant noise variance is supplied. The receiver starts from scratch.
+
+\subhead{How much energy at 250 users?}
+The target is a mean of at most 5\% missed copies and 2\% false among
+returns. Compare $E_b/N_0$ at the last transition into that region,
+with one unit of expected packet energy. Positive savings favor the
+new design.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/comparison.pdf}
+
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+48 common frames & Required dB & Saving, 95\% interval & Miss / false at 2.20 dB \\\midrule
+DEC-38 +24 & 2.653 & $0.427\ [0.26,0.56]$ & 45.20 / 1.64\%\\
+048 & 2.399 & $0.173\ [0.06,0.35]$ & 17.77 / 0.84\%\\
+049 & 2.114 & $-0.113\ [-0.25,0.14]$ & 3.18 / 0.66\%\\
+Seven levels & 2.172 & $-0.054\ [-0.20,0.10]$ & 4.09 / 0.66\%\\
+\textbf{Four levels} & \textbf{2.226} & --- & 5.80 / 1.07\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\lead{What changes?}
+DEC-38 +24, 048 and 049 estimate the load and know the variance.
+The left comparison changes the transmitter and receiver together.
+The right holds everything fixed except variance access. On these 32
+other frames the required energy was 2.203 dB blind and
+2.193 dB calibrated, a difference of $+0.010$ dB $[-0.23,0.15]$.
+Curves show misses. Crossings also check false copies.
+We interpolate inside each bracket and resample whole frames jointly
+10,000 times. The intervals include grid uncertainty.
+
+\lead{Separate replay.}
+On the 48 frames at left, a conditional retry (page 3) gave 2.193 dB
+and saved $0.460$ dB $[0.32,0.58]$ against DEC-38 +24. Its gain
+over the primary search was only $0.033$ dB $[-0.10,0.20]$.
+This exploratory result is excluded from both plots.
+
+\lead{Comparison with \paper.}
+Their Figure 3 gives about 2.70 dB for 5\% membership misses.
+The shared-frame membership points are 2.226 dB for four levels and
+3.273 dB for our reconstruction on 48 trials.
+The local reconstruction uses true activity. The supplied author code
+is a different multi-antenna experiment. There is no verified gain
+against the published implementation.
+
+\newpage
+\section*{Where the fixed design works}
+The first 15 bits choose one of 32,768 placements. The other 85 feed a
+CRC16 and a 256-chip polar encoder. Its fixed positive sign occupies
+one of eight shared measurement sites. No extra energy or uses are
+granted. The packet energies are $0.695$, $0.775112$, $0.955$ and
+$1.440$, in proportions close to $1/3,1/6,1/6,1/3$.
+The transmitter never switches with load.
+
+\subhead{Two new sets of 32 frames at each operating point}
+Each entry averages the frame fractions, counting multiplicity. An
+empty list has zero false fraction. A severe frame misses at least
+half the reports. Both receivers estimate activity.
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Users and mean energy & 250 at 2.25 dB & 300 at 3.00 dB & 320 at 3.50 dB \\\midrule
+Blind, miss / false (\%) & 1.81 / 0.175 & 1.65 / 0.27 & 9.92 / 2.50\\
+Variance supplied (\%) & 2.21 / 0.20 & 2.55 / 0.58 & 9.51 / 2.14\\
+Blind severe / supplied severe & 0 / 0 & 0 / 0 & 8 / 7\\
+Blind median miss (\%) & 1.60 & 0.67 & 1.25\\
+Raw count absolute error & 2.05 & 1.99 & 1.95\\
+Variance absolute error (\% of true) & 3.40 & 4.45 & 4.85\\
+Blind mean / 95th time (s) & 9.64 / 13.14 & 13.69 / 29.13 & 21.26 / 40.61\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Blind minus supplied miss differences in percentage points have
+paired 95\% intervals $[-1.78,0.46]$, $[-2.96,0.67]$ and
+$[-4.19,5.08]$. At 320 the eight severe frames caused 1,838 of
+2,032 missed reports. Five also failed with known variance.
+At 250 and 300, zero severe failures out of 64 still permits a
+one-sided 95\% upper rate of 4.57\% at each load.
+
+\subhead{Transfer checks}
+At 225 users and 2.00 dB, 249 and 251 at 2.25 dB and 275 at 2.50 dB,
+the primary blind receiver missed 3.19, 1.39, 4.07 and 3.83\%. False fractions
+stayed below 0.8\%. Two of these 96 frames were severe. On the older
+24 frames at 275, misses reached 8.48\%. Sampling matters.
+Keeping a single public bank for all three main loads gave
+1.15, 1.02 and 6.72\% misses in 16 draws each.
+
+At 2.20 dB the receiver stayed silent on all 32 idle trials and missed
+one of 32 single reports. At 2, 4 and 10 users it missed 3.13, 0 and
+0.94\%. At 50, 100, 150 and 200 it missed at most 1.25\% in eight
+draws each. These checks reuse eight banks.
+
+\lead{Computation.}
+On 16 interleaved 250-user frames at 2.20 dB this laptop took
+11.81 s on average for the blind receiver, 12.41 for 049 and 13.84
+for DEC-38 +24. Their 95th percentiles were 17.95, 16.08 and 18.35 s.
+Times include setup, unsuccessful calls and retries. They vary with
+load and machine contention.
+
+\subhead{The combined receiver on 256 further frames}
+The retry can change an answer only on a large shortage (page 4).
+A final collision check (pages 8--9) changed none of these answers.
+The times below include both steps and charge all attempts.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Users and dB & Frames & Miss / false (\%) & Severe before / after & Mean / 95th (s)\\\midrule
+250 at 2.25 &32&3.59 / 0.56&0 / 0&14.3 / 21.9\\
+275 at 2.50 &32&6.19 / 1.22&2 / 2&21.0 / 66.5\\
+300 at 3.00 &32&1.42 / 0.11&0 / 0&17.9 / 43.5\\
+320 at 3.50 &128&2.94 / 0.45&9 / 3&25.2 / 70.0\\
+320 at 3.75 &32&0.78 / 0.04&0 / 0&13.3 / 16.4\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\newpage
+\section*{Which changes recovered reports?}
+At each step, keep the current multiset and reconstruct its errors
+afterwards. The receiver can stop with fewer or more copies than its
+opening estimate. All answers respect the public limit of 320.
+
+\begin{center}
+\includegraphics[width=\linewidth]{\outdir/recovery.pdf}
+\end{center}
+\lead{At 250 users, most of the gain comes late.}
+Start with a width-128 polar list. On slow rounds try ordered statistics
+on leading placements. Use the count lower bound to decide whether to
+prune and retry. Re-decode each remaining report with the others
+subtracted and check the short residual with a wider list.
+At 250 the last of these steps cut 553 missed copies to 289, with
+24 false copies becoming 27.
+
+\lead{At 320, restarting matters more.}
+The count check and review reduced severe stalls from 23 to 12.
+When the estimated shortfall could put a data chip on every site on
+average, try one more width-512 pass from a pruned subset.
+Accept only a longer answer with a higher complete score. At 300 it
+resolved both remaining severe stalls. At 320 it reduced 11 to 8
+and saved 836 missed copies, but added 19 false copies.
+
+\subhead{A separate test on 256 new frames}
+At 320 and 3.50 dB, a second search at a higher working variance
+ran on nine of 128 frames. Misses fell from 5.99 to 2.94\%, false from
+1.23 to 0.45\%, severe frames from nine to three. The paired miss
+reduction was 3.05 points $[0.99,5.61]$. Mean time rose from 21.9
+to 25.1 s, the 95th percentile from 50.2 to 70.0 s. The three severe
+failures caused 730 of 1,204 misses. At 275 the retry saved 15 reports
+but added 15 false copies. Raising the energy to 2.75 dB afterwards
+brought misses from 6.19 to 4.23\%, leaving the same two failures.
+
+\subhead{What if we use one more placement bit?}
+Keep the energy of every report. Moving a bit from the polar payload
+doubles the number of placements. In a follow-up on the original 64
+frames per load, misses changed from 1.81 to 1.89\%, 1.65 to 3.35\%
+and 9.92 to 2.41\%. At 320 the paired difference was $-7.51$
+points $[-14.40,-1.42]$. Severe failures fell from eight to two there,
+but rose from zero to three at 300. Mean time rose by 50--70\%.
+This comparison used the primary search. It was chosen after inspecting
+the 15-bit results.
+
+On 32 different frames per load with retries on both sides, 16 bits
+helped at 275 (6.19 to 2.14\% missed), but lost at 320 (2.81 to
+5.81\%). These are exploratory comparisons at 2.50 and 3.50 dB.
+Keep 15 bits for the larger test.
+
+\newpage
+\section*{A second path without knowing the load}
+\lead{Separate how hard to look from how much signal remains.}
+Let $U_j$ be the eight measurements and $Y$ the other $d=29\,992$
+data samples. A packet assigned to site $j$ adds its known positive
+amplitude $a_j$. Each remaining chip has energy $a_j^2$. The receiver
+opens with
+\[
+  \widehat K=\sum_j U_j/a_j,\qquad
+  \widehat v=\big(\|Y\|^2-255\sum_j a_j U_j\big)/d .
+\]
+Both raw estimates are unbiased for every tuple of placements, even
+with collisions. This uses uniform independent suffixes, distinct
+nonconstant binary sign characters and independent white noise.
+The previous quadratic optimality result applies to these eight sites
+on the tested bank 5312999. Deleting one pilot column from the
+placement incidence matrix gives binary rank 29,999. The same rank
+holds on the alternative design on bank 5201900 (page 7).
+Rounding, bounding the count and flooring the variance break unbiasedness.
+
+\subhead{What can be guaranteed about a stall?}
+Let $b_j=1/a_j$ and $t$ be the 99.95th percentile of Student's $t_d$.
+Take the one-sided lower limit
+\[
+K_-=\max\{0,\min\{320,\widehat K-t\|b\|\,\|Y\|/\sqrt d\}\}.
+\]
+Conditional on all transmitted words,
+$(\widehat K-K)/(\sqrt{v}\|b\|)$ is standard normal, independent of
+$\|Y\|$. The data radius divided by $\sqrt v$ is noncentral chi,
+stochastically at least the central chi radius. Thus
+$\Pr(K_->K)\le0.0005$ for every $K$ and $v>0$.
+
+The main receiver can retry when its list falls below $K_-$.
+For a separate follow-up, try one further path after the entire main
+procedure only if its final length $L<3K_-/4$. Outside the same
+exceptional event this implies more than a quarter of the true copies
+are missing, regardless of which words the search chose.
+Consequently for every $0\le u\le 0.25$ the probability of missing
+a fraction greater than $u$ can increase by at most 0.0005.
+This is an unconditional guarantee on threshold events. It does not
+bound the change in the mean miss rate or guarantee success on a flag.
+
+\subhead{Which other path?}
+Use a working variance one estimated standard deviation higher. If
+$s_i$ is the expected per-packet data energy at site $i$, the
+opening estimator under the uniform source has
+\[
+ d^2\Var(\widehat v)=2dv^2+4vK(255/256)
+ +2K(K-1)\sum_i s_i^2+v\sum_j (255a_j)^2.
+\]
+These terms come from noise energy, signal--noise products, collisions
+and measurement noise. Insert the opening estimates, run the same
+decoder once from scratch and accept only a longer answer that scores
+higher on the physical observation. No prior frame or true variance
+enters either pass.
+
+\subhead{What breaks under unequal real gains?}
+The count measures the sum of the gains. The data energy depends on
+their squares. For independent gains with known mean $\mu\ne0$ and
+second moment $m_2$, dividing $\widehat K$ by $\mu$ and multiplying
+the subtracted pilot term in $\widehat v$ by $m_2/\mu$ restores
+unbiasedness averaged over gains. The confidence proof above then
+requires new assumptions. Individual gains for cancellation are still
+unknown. All receiver tests here have unit gains.
+
+\newpage
+\section*{What should a complete answer cost?}
+A search budget gives the decoder room to try more candidates.
+Giving that room physical energy can reward a duplicate at high SNR.
+We can avoid this entirely when comparing two proposed complete answers.
+
+\lead{A score without a noise setting.}
+Let $M=2^{100}$ and $c$ be any multiset of length $L\le 320$.
+For scoring, take a uniform working prior on those 321 lengths and draw the
+$L$ words independently and uniformly. Let $R_c=\|y-Xc\|^2$, with $X$ the
+physical encoder and all $n=30\,000$ samples included. For $R_c>0$, use
+\[
+ F(c)=\log L!-\sum_w\log c_w! - L\log M-\frac n2\log R_c .
+\]
+The first terms count the distinct emission orders. Maximizing the Gaussian
+likelihood over its variance gives $v=R_c/n$. Integrating it against $dv/v$
+also gives a multiple of $R_c^{-n/2}$ by substituting $u=R_c/(2v)$.
+Thus the two treatments give the same relative score.
+The finite hypothesis set and strictly positive residuals suffice for
+normalization despite the improper scale prior.
+This is a joint hypothesis score. Minimizing missed copies and false returns
+is a different decision problem.
+
+\subhead{A uniform bound on spurious additions}
+Suppose $c$ is the truth and $L<320$. For a word $w$ with nonzero
+waveform $x$, put $a=(L+1)/(M(c_w+1))$ and
+$q=(ae^{-\eta})^{2/n}<1$. A log score gain of at least $\eta$ on adding $w$
+requires $\|z-x\|^2\le q\|z\|^2$, where $z=y-Xc$. Even allowing any
+nonnegative multiple of $x$ requires
+\[
+ \frac{z^\top x}{\|z\|\|x\|}\ge\sqrt{1-q}.
+\]
+The direction of Gaussian noise is uniform on the sphere for every
+positive variance. The event therefore has probability at most
+$\frac12 I_q((n-1)/2,1/2)$ by the squared cosine law.
+
+For a duplicate there are at most $L$ directions and $a\le (L+1)/(2M)$.
+Both bounds grow with $L$. At $L=319$ and $\eta=0$ a union bound gives
+\textbf{$1.411\times10^{-27}$} after rounding up.
+For any added report use $M$ directions and $a\le (L+1)/M$.
+A margin of ten natural log units gives a bound of $4.77\times10^{-4}$
+even over this entire codebook. At 320 no additions are admissible.
+Both statements allow selection after looking at the observation.
+
+\lead{Scope.}
+This bounds the joint event of starting at truth and making a qualifying
+addition. Conditioning on having reached truth can select unusual noise.
+There is no guarantee for an incomplete list, for deletions, or for the
+whole decoder. In particular the score can remove correct reports
+during a stall. The ten-unit margin is an analytical comparison.
+
+\subhead{When the list is incomplete}
+On 128 earlier high-SNR decisions the score removed 38 excess copies
+without losing a true report. On 96 earlier transfer decisions it
+removed 112 excess and 23 true copies. All 23 losses occurred in
+seven severely stalled frames. When a shortage is certified, pruning
+can provide a starting point for another search. Minimizing the residual
+alone can instead retain false reports. For final one-copy moves on a
+short list we require both a smaller residual and a higher score.
+
+\newpage
+\section*{Looking beyond a polar list}
+A placement can be compelling even when the right payload is absent
+from the list. The short code on that placement includes the CRC.
+Encoding all 85 unit vectors gives its $85\times256$ binary generator $G$.
+For channel log likelihood ratios $\ell_i$, the candidate cost under
+the product approximation is
+\[
+ D(u)=\sum_{i:(uG)_i\ne \one\{\ell_i<0\}}|\ell_i| .
+\]
+For ordered statistics decoding, greedily take independent columns
+in decreasing $|\ell_i|$ until they span. Given the hard decisions
+on these columns, every subset of flipped basis decisions specifies
+one complete CRC-valid word. Score the resulting word on \emph{all}
+coordinates. This is an established decoding family, including for
+\href{https://arxiv.org/abs/2309.11836}{CRC-polar codes (Li et al.)}.
+
+\subhead{What the greedy basis optimizes}
+Condition on the magnitudes. In an auxiliary model, suppose the
+basis decision errors are independent with probabilities
+$p_i=1/(1+\exp|\ell_i|)$. For a fixed number of trials, the maximum
+probability of covering the true payload over all coordinate bases and
+all lists in this model is attained by the greedy basis and the subsets
+of smallest total basis weight $\sum_{i\in S}|\ell_i|$.
+
+\lead{Proof.}
+Above any reliability threshold the greedy basis includes as many
+columns as the rank allows. Thus its ordered magnitudes dominate those
+of every other basis coordinate by coordinate. The other basis has
+error probabilities $q_i\ge p_i$. Independently flip the greedy errors
+with probabilities $(q_i-p_i)/(1-2p_i)$, taking zero on ties at $1/2$.
+This produces the other product law. It is a mixture of permutations
+of the greedy probabilities. No such mixture increases the sum of the
+largest $j$ entries. Within the greedy law the probability of a subset
+is proportional to the exponential of minus its total weight, proving
+the assertion.
+
+\lead{Computation.}
+A recursion counts subsets below a proposed threshold, stopping
+as soon as the budget is exceeded. Nine bisections between zero and
+the initial full cost choose an affordable threshold. Above the initial
+cost no subset could improve the candidate. The recursion tests at most
+100,000 subsets per query. Bisection can leave some of the budget
+unused. If $m$ of $j$ patterns were tried at threshold $t$, the loss
+of coverage relative to an ideal $j$-list under the product model is
+at most $(j-m)e^{-t}\prod_i(1-p_i)$.
+
+The actual likelihoods share interference and the code constrains
+the errors. The coverage statement is about the auxiliary model, with
+no claim of optimality for the real receiver. The full experiment
+charges both failed trials and wrong cancellations.
+
+\subhead{On seven selected failed frames}
+There were 837 occupied placements among 840 queries. Requiring a
+candidate to beat silence alone gave 83 correct and 740 incorrect
+proposals from weighted basis search. Requiring it also to beat the
+alternative payload model on the same placement left 50 correct and
+six incorrect. Under both checks the polar lists of widths 128, 512
+and 1024 gave 0/0, 29/2 and 55/6. These are opportunities on saved
+residuals. An advantage over a wide list in the full receiver remains
+unestablished.
+\newpage
+\section*{Eight measurement sites and receiver range}
+\lead{One assignment is forced at an amplitude limit of 4.30.}
+Keep the selected code, powers, data sites and one fixed positive sign
+per packet. The admissible risk is a probability at most $10^{-3}$ of
+\emph{any} of the 30,000 magnitudes exceeding the limit. Require this
+for $0\le K\le320$ and every mean $E_b/N_0\ge0$ dB under the real AWGN
+model. The result concerns ideal synchronized samples.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Power class, weak to strong & 1 & 2 & 3 & 4\\\midrule
+Number of prefixes &10,924&5,461&5,461&10,922\\
+Packet energy &.695&.775112&.955&1.440\\
+Sites in the receiver trials &3&1&1&3\\
+Sites required at 4.30 &2&1&2&3\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Necessity.}
+A linear count measurement exact in the absence of noise for every prefix
+requires coefficient $1/a_j$ on each measurement site of chip amplitude
+$a_j=\sqrt{e_j/256}$. Thus two different classes cannot share a site.
+If class $j$ is assigned $r_j$ sites, at least one carries probability
+$p\ge\lceil s_j/r_j\rceil/32768$, where $s_j$ is its prefix count.
+At $K=320$ that site's occupancy is binomial. Even using only the event
+of nonnegative noise gives the lower bound
+\[
+ \tfrac12\Pr\{\operatorname{Bin}(320,p)\ge \lceil 4.30/a_j\rceil\}.
+\]
+With one fewer site for classes 1, 3 or 4 respectively, this is at
+least $0.499$, $0.00315$ or $0.131$. Each exceeds the entire risk
+allowance. Class 2 needs one site. The minima sum to eight.
+
+\lead{Sufficiency.}
+Balance each class over the indicated number of sites. For each class
+use the largest site probability above. Write $X\sim\operatorname{Bin}(320,p)$,
+$A=4.30$, $s=\sqrt{.005}$. For a single site the two tails are bounded by
+\[
+ \mathbb E\!\left[\one\{a_jX\ge A\}+
+ \one\{a_jX<A\}\Phi((a_jX-A)/s)\right]+\Phi(-A/s).
+\]
+The first term is monotone in occupancy. The sum over eight sites is
+below $0.000889$. On public bank 5201900 the data sites add less than
+$5\times10^{-45}$ by a two-sided Chernoff bound at 30 using their
+largest occupancy probability and chip magnitude.
+
+\lead{What changes.}
+The calculated uniform amplitude requirement on that bank falls from
+$[4.5953,4.5957]$ to $[4.2748,4.2752]$. At 250 users and 2.25 dB,
+raw count SD falls from 2.58 to 2.52, while relative noise SD rises
+from 4.158\% to 4.188\%. This separate calculation leaves the data
+chips unchanged. It makes no hardware or decoding gain claim.
+\newpage
+\section*{Two reports in one placement}
+When two users choose the same placement their nonconstant signs
+add to $-2a$, zero or $2a$. A one-word search can reject the whole
+placement even in very little noise. This motivates a separate final
+check that reuses the pair-sum criterion of Reports 7 and 9.
+
+\lead{Where to look.}
+On the physical residual, take at most eight placements with the largest
+energy on their 255 data positions. Require that share of the total data
+energy to exceed the upper $0.001/32768$ quantile of
+$\operatorname{Beta}(255/2,(d-255)/2)$. The ratio has this law on
+pure white Gaussian noise. A union bound requires no independence
+between placements. Incomplete cancellation changes the distribution.
+
+\lead{Fold, then restore signs.}
+Write the two 85-bit payloads as $u$ and $u+\delta$ over $\F_2$.
+Let $G$ include the CRC. At a data site, $(\delta G)_i=1$ means
+the two signs cancel. With Gaussian variance $v$ the log likelihood
+ratio for a zero difference bit from the magnitude is exactly
+\[
+ \log\cosh(2a y_i/v)-2a^2/v.
+\]
+Use the residual energy per data sample in place of $v$. Decode
+$\delta$ with the weighted basis search. On zero difference sites
+the log ratio for the first word is $4ay_i/v$. Elsewhere it is zero.
+For $\delta\ne0$, the rank $r$ of $G$ on the equal sites gives
+$2^{85-r-1}$ unordered pairs for a compatible noiseless sum.
+Indeed the projection has $2^{85-r}$ preimages, and translation by
+$\delta$ only exchanges the users. Require $r=84$ and decode one
+representative. A zero difference instead calls for one repeated word.
+The rank test only guarantees uniqueness given the correct sum.
+
+\lead{An adaptive choice with a risk bound.}
+Require a better physical score than either singleton and a separately
+decoded singleton. Also require $F(c+\text{pair})-F(c)\ge5$.
+At truth with $L\le318$ the prior ratio is at most $320\cdot319/M^2$.
+There are $M(2^{85}+1)/2$ unordered pairs sharing a prefix, counting
+repetitions. Every sum has a nonzero positive measurement. The cap
+bound on page 5 with the pair sum as direction gives probability at
+most $0.000259$ for \emph{any} such addition to truth at any noise
+scale, including selection after observing the frame.
+
+\subhead{Cold-frame test}
+In 32 new frames each measured at 10 and 20 dB, 210 of 212
+missed reports shared a placement. The pair step recovered 210
+without adding a false copy. These 64 decisions include 16 independent
+frames each at 250 and 320 users.
+
+\newpage
+\section*{When should we trust a pair?}
+\lead{Near the 5\% operating point the same check can add mistakes.}
+On 192 blind confirmations at 250, 300 and 320 users the extra pair
+search found 237 previously missed copies but added 141 false ones.
+A partially cancelled frame can mimic two users on one placement.
+Here is a stricter test that can abstain.
+
+\subhead{A confidence set for a single placement}
+Consider a fixed placement. Suppose that on its 255 data sites we
+have only zero, one or two packets sharing that placement, plus white
+Gaussian noise. Outside it, allow any deterministic signal.
+Let $y_i$ be the residual on the placement and $z$ the data outside.
+Use the same radius on all 255 coordinates,
+\[
+  h=t_{d-255,\,1-0.01/510}\,\|z\|/\sqrt{d-255}.
+\]
+Each interval $[y_i-h,y_i+h]$ contains its true noiseless sum except
+with probability at most $0.01/255$. The omitted data radius can only
+increase in stochastic order with an outside signal, independently of
+each test coordinate. A union bound gives simultaneous 99\% coverage.
+
+\subhead{A rank test with no pair enumeration}
+Only use intervals containing the proposed noiseless sum on that site.
+Require one interval excluding zero and one excluding both $\pm a$,
+possibly the same one. These reject silence and all single words.
+For a proposed zero sum, the XOR bit is forced if the interval excludes
+both $\pm2a$. For a proposed nonzero sum it is forced if the interval
+excludes zero. Require the generator columns on these forced bits to
+have rank 85. Every compatible pair must then have the proposed
+difference.
+
+Among equal-sign positions, keep those whose interval excludes the
+opposite double sign. Rank 84 there, or 85 for a repeated word, forces
+the orientation up to exchange. On the simultaneous coverage event,
+the only possible true action is the proposed pair. This gives at most
+1\% probability of a wrong pair being accepted for the stated fixed,
+isolated experiment, even with data-dependent proposals.
+
+\lead{Limits.}
+Selection among many placements, overlapping missing users and wrong
+previous cancellations can break the isolated model. The 1\% statement
+is neither a conditional probability given acceptance nor a per-frame
+guarantee for the receiver.
+
+\lead{Measured effect.}
+On the same high-SNR tests, the stricter rule recovered 208 of the 212
+missed copies without adding a false one. It added about 0.21 s per
+decision. It changed none of the 192 ordinary answers.
+A rerun with numerical warnings treated as errors reproduced all 64
+original lists after stabilizing five extreme likelihood calculations.
+
+\end{document}

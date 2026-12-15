@@ -1,6 +1,8 @@
 # ODMA–polar URA with unknown load
 
-**Discussion draft · 12 December 2026**
+**Discussion draft · 12 December 2026. Scope revised 15 December after the first 048 return and the cold-frame studies.**
+
+The [current results by research direction](../../../jobs/052_blind_noise/stability.md#coverage-by-research-direction) cover joint count and variance estimation, stalled frames, arbitrary output length, shared placements and peak constraints. The [pending Job 051](../../../jobs/051_stalls/README.md#running-job-051-on-pbs) keeps the initial blind curve even when it tries another path. The diagnostic examples below retain their original assumptions.
 
 Can one receiver recover 100-bit reports from a single noisy sum, without the active count, at materially lower energy than a strong conventional receiver on the same resources? The first place to look is what happens to weak packets as interference cancellation proceeds. The first control is to measure how much the receiver loses when it has to estimate the load.
 
@@ -51,12 +53,20 @@ These are **oracle diagnostics on selected misses**. They give no achievable rec
 
 | Scope | Proposed treatment |
 |---|---|
-| Service and channel | Hold the source, 100 useful bits, 30,000 uses, one observation, one receive antenna, synchronization, unit gains, known noise and no feedback fixed. Each terminal knows its message and public configuration. |
+| Service and channel | Hold the IID source, 100 useful bits, 30,000 uses per frame, one real receive antenna, synchronization, unit gains and no feedback fixed. Each terminal knows its message and public configuration. |
+| Noise variance | Start cold on each frame. One unknown variance holds throughout the frame. Give the receiver neither the active count nor the operating point. Keep a matched reference with the variance supplied. |
 | Receiver comparison | Start with the exact Job 045 transmitter and a public profile that stays fixed across loads. Allow any computable detector, inference, coding algorithm, learned approximation or stopping rule. Keep SCL available as a component. |
-| Joint design | Permit changes to placement, prefix length, code, CRC, interleaving, chip and packet energy allocation. Keep ODMA–polar as the primary family. Report mean energy, maximum packet energy, peak chip energy, occupied chips and all overhead. Match or improve the reference peak budgets for the main comparison. Charge any pilot within the frame. |
+| Joint design | Permit changes to placement, prefix length, code, CRC and interleaving. Keep ODMA–polar as the primary family. |
+| Power and energy | Fix the mean energy per active packet at one under the public source distribution. Open the number, occupancy and spacing of power classes, packet and chip ceilings, occupied chips and pulse energy profile. Retain a matched row with the historical peak limits. Report actual mean, peaks, peak-to-mean ratios and all overhead. Charge every pilot within the frame. |
 | Separate extensions | Fading, power-control error, timing offsets, multiple antennas, retransmissions, traffic history, nonuniform sources and identifiers require separate comparisons. A device or gateway cannot select the current frame's profile from the hidden load. |
 
 Compare a changed transmitter with both the incumbent receiver adapted to it and the new receiver. Also test the new receiver on the old transmitter where meaningful. This distinguishes an encoder gain, a receiver gain and an interaction.
+
+**Energy accounting.** For the public distribution write $\bar E=\mathbb E_w\|x(w)\|^2$. Our normalization $\bar E=1$ gives mean energy per transmitted bit $1/100$ and per frame position $1/30000$ for one active device. A common scaling of every signal and the noise standard deviation leaves the normalized experiment unchanged. When varying the actual mean, use $10\log_{10}(\bar E/(2B\sigma^2))$ for the real channel, with all overhead in $\bar E$. Changing the mean at fixed noise changes the operating point. It does not by itself improve the energy required for a given error rate.
+
+**Variance history is deferred.** [Job 052](../../../jobs/052_blind_noise/README.md) starts from one real frame. Future tracking could use earlier observations from a common variance interval with no activity labels or guaranteed silent frames. Charge warm-up and latency separately. The common random numbers across SNR points in a curve are counterfactual versions of a single observation and cannot supply a noise history.
+
+**Count confidence.** Treat unknown activity and variable-length count readout as one problem. If $M$ and $F$ count missing and false copies, $K-L=M-F$. Equality can hide substitutions. The [049 diagnostic](../../../jobs/049_joint_design/README.md#can-count-uncertainty-guide-further-search) needs supplied variance. The [052 check](../../../jobs/052_blind_noise/meter.tex) uses a Student statistic on a measured count and the fitted data residual to decide whether to retry. Its error bound protects a fully correct starting answer. A separate interval using the original data energy gives lower confidence bounds on errors for any returned list.
 
 ## Two low-cost controls for unknown activity
 
@@ -84,7 +94,7 @@ To attain equality for total load, reserve one common first position at $g=\max_
 
 The following numbers are proposed decision thresholds, open for discussion.
 
-1. **Evaluate unknown load honestly.** The simulation alone sees $K$. Pass the receiver the observation, public model, noise variance and a declared load range or prior. Keep the existing `run(scenario, **params) -> (counts, meta)` interface. Put a separately estimated total in metadata. Test interleaved integer loads including neighbors of 250, a lower-load control, sparse and idle frames. Use the same energy range near the primary comparison irrespective of $K$. Hide seeds and scheduling details. Hold out dictionaries, sources and noise. A test on a disclosed single load can always be solved by hard-coding it.
+1. **Evaluate unknown load honestly.** The simulation alone sees $K$. Pass the receiver the observation, public model and a declared load range or prior. Only calibrated controls receive the noise variance. Keep the existing `run(scenario, **params) -> (counts, meta)` interface. Put a separately estimated total in metadata. Test interleaved integer loads including neighbors of 250, a lower-load control, sparse and idle frames. Use the same energy range near the primary comparison irrespective of $K$. Hide seeds and scheduling details. Hold out dictionaries, sources and noise. A test on a disclosed single load can always be solved by hard-coding it.
 2. **Score both directions.** With true counts $A$, emitted counts $a$, list length $L=\sum a_w$ and matches $H=\sum_w\min(A_w,a_w)$, use $(K-H)/K$ on active frames and $(L-H)/\max(1,L)$ for false copies among outputs. Average frame ratios separately by load. Record $\Pr(L>0\mid K=0)$, total-count bias, MAE and exact recovery, weak-class risk, severe-frame probability and published membership PUPE. Estimating 250 active users and confidently returning only 240 messages can be coherent.
 3. **Define required energy** as the first persistent crossing meeting 5% missed copies and 2% false copies among outputs, with at most 1% nonempty outputs on idle frames. Recompute all controls at these joint constraints. Report the conventional membership-only comparison separately. Set the idle sample size for the required confidence. Preserve measured brackets, failures and open crossings. Require fresh paired frames with 95% uncertainty resampling whole frames across receivers and energies, including grid uncertainty. Keep confirmation independent of tuning.
 4. **Choose a meaningful win.** Seek at least 0.30 dB (6.7% less energy) at 250 users versus the strongest matched unknown-load control, with a positive lower paired confidence bound, confirmation of direction at a second high load and no material increase in false alarms. Report the gap to known-$K$ DEC-38 separately. Roughly 2.40 dB is an ambitious reference against its old 2.69 dB point. A result claiming superiority to published systems needs a separate comparison to competitive alternatives on matching assumptions.

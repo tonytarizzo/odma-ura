@@ -39,26 +39,37 @@ With 045 powers the 14 minus 15 bit miss differences have paired 95% intervals o
 
 ## Running Job 051 on PBS
 
-**One focused array supersedes the full 050 and 051 plans.** Leave 048 running. It already contains six 049 comparisons including the full receiver, called `cascade`. Retire any queued standalone 050 or earlier 051 plans before submitting the replacement. There is no separate 049 submission. From the same cluster checkout as 048, run the plan and submit once.
+**One pending array covers the new [blind receiver](../052_blind_noise/stability.md) and its controls.** This replaces the unrun 051 and 052 plans. The calibration study and all research below retain their original local commands. No separate 050 or 052 submission is needed.
+
+After syncing the checkout, use the wrapper from the repository root. Only `submit` contacts PBS.
 
 ```bash
-git pull --ff-only origin main
 bash jobs/051_stalls/curves.sh plan
+bash jobs/051_stalls/curves.sh smoke
 bash jobs/051_stalls/curves.sh submit
 ```
 
-The wrapper submits `ura051_focus` (192 uncapped indices, 1 CPU, 8 GB, 2 hours each) and `ura051_post` (1 CPU, 8 GB, 1 hour). These limits sum to 385 core-hours. The workers make 9,728 full receiver runs and 896 extra checks, producing 10,624 decisions. The two superseded plans had 102,816 worker decisions combined. At 20 seconds per full run expect about 54 core-hours plus compilation, checks and analysis. Node speed and stalls matter. Each result is charged all its own work, including shared first passes.
+The wrapper submits `ura051_blind` with 96 uncapped array indices and one dependent `ura051_post` analysis. Each requests one CPU, 8 GB and one hour. Each index runs ten receiver calls on one independent bank and frame seed. That gives 960 initial calls across the array, down from 9,728 plus 1,280. Each of the 480 blind calls can try one more path if the receiver detects a severe shortage. The same record supplies the original blind result and the result with that option enabled. At 20 seconds per call this would be 5.3 to 8 CPU-hours plus compilation and analysis. Wall requests sum to 97 core-hours. Runtime and queue delays depend on the cluster.
 
-| Load | Paired frames per energy | Energy grid in dB | New work per frame |
+| Users | Paired frames per point | Mean Eb/N0 in dB | Control paired with the blind design |
 |---|---:|---|---|
-| 250 | 64 | 1.95, 2.04, 2.10, 2.14, 2.18, 2.22, 2.26, 2.32, 2.45 | 6 receivers × 9 energies |
-| 300 | 64 | 2.75, 2.90, 3.00, 3.10, 3.20, 3.35, 3.55 | 7 receivers plus the final check × 7 energies |
-| 320 | 64 | 3.20, 3.35, 3.50, 3.65, 3.80, 3.95, 4.15 | Same as 300 |
+| 250 | 32 | 1.95, 2.07, 2.15, 2.25, 2.45 | Same waveform and primary receiver with variance supplied |
+| 300 | 32 | 2.60, 2.80, 3.00, 3.15, 3.40 | 051 original 14 bits, one rival, supplied variance |
+| 320 | 32 | 3.10, 3.35, 3.50, 3.75, 4.00 | Same as 300 |
 
-- Every load gets 050 fixed, both one-rival and all-rival 051 on the 14-bit original and 15-bit fixed designs, and the one-rival 15-bit original-power control. The reference for the paired analysis is the one-rival 14-bit receiver. The extra contrasts in `summary.txt` separate the prefix, power and inference changes. At 300 and 320 the full 049 and the 049 extension share their parent. The 128 seeds at these loads are new.
-- At 250 the first 64 scheduled 048 seeds with exactly 250 users were fixed before reading the results. Merge reads the matching 048 `dec24`, `joint` and `cascade` records. It verifies fingerprints, loads, grids and actions, and computes only the short final check on the saved 049 outputs. The original DEC-38 and 048 controls retain their wider energy grids. The 049 pair uses the common nine points. Timing imported from 048 may reflect different hardware. No true count reaches any of these receivers.
-- Missing 048 records omit that entire control at 250, with a message in the summary. Once the missing records arrive, rerun `bash jobs/051_stalls/curves.sh merge` without resubmitting workers. A corrupt expected file fails validation. Missing 051 worker records are errors. The results live in `results/dec51_stalls/cluster/<release>/` as `summary.txt`, `nodes.csv`, `curves.pdf` and `curves.png`. The independent frame is the unit of resampling. Crossings outside a bracket stay open.
-- `bash jobs/051_stalls/curves.sh smoke` runs a disposable two-user check. `bundle` creates a portable archive of the worker sources. For cached comparisons keep the 048 records at `results/dec48_interference/cluster/records/` relative to that root. The original 048 campaign owns the lower loads, adjacent loads and paper reconstruction. The broad power screens remain local.
+Compare `shelf.complete.blind` against `shelf.complete.cal` at 250 to isolate the cost of estimating the noise variance. Compare `shelf.diverse.blind` against `shelf.complete.blind` to measure the conditional path at any load. The 300 and 320 supplied references use a different transmitter and receiver. Neither the extra placement bit nor the high-SNR pair post-pass is in this array.
+
+- At 250 the array pairs with the 49th through 80th scheduled 048 frames at that load. Merge reads complete matching `dec24`, `joint`, `cascade` and `oz` sets from `results/dec48_interference/cluster/records`. The local Özates reconstruction uses true activity. All other receivers estimate it. Each reference retains its full original energy grid. A missing record excludes that entire archived arm with a message. Corruption or a missing new result stops the analysis.
+- Run from the checkout or extract the archive created by `bash jobs/051_stalls/curves.sh bundle`. Keep sources fixed until merge. Workers verify the release, build private kernels and resume completed arms. Logs and records stay in `results/dec51_stalls/cluster/`. No scheduler logs go in the repository root.
+- To analyse locally after completion, adjust the remote checkout path if necessary. Merge again when complete 048 records arrive. No re-submission is needed.
+
+```bash
+mkdir -p results/dec51_stalls/cluster
+rsync -avz at5424@login.cx3.hpc.ic.ac.uk:/rds/general/user/at5424/home/odma-ura/results/dec51_stalls/cluster/ results/dec51_stalls/cluster/
+bash jobs/051_stalls/curves.sh merge
+```
+
+The release directory contains `summary.txt`, `nodes.csv`, `curves.pdf` and `curves.png`. Summary intervals resample whole paired frames. Missing brackets remain open. Interpret cached runtimes cautiously across machines.
 
 ## Reproduction
 

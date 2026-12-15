@@ -1,12 +1,15 @@
-"""Focused Jobs 049–051 comparison. Job 048 is a read-only source of paired K250 controls."""
+"""One cold-frame study, paired with fresh and archived controls. Only the wrapper submits."""
 from argparse import ArgumentParser
 from contextlib import redirect_stdout
 import csv
-from itertools import chain
+import sys
+from types import SimpleNamespace
 from pathlib import Path
 import tarfile
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+import numpy as np
 
 import panel
 from panel import campaign, verify
@@ -15,34 +18,36 @@ import cluster
 import convolution
 import curves
 
+BLIND = JOB.parent/"052_blind_noise"
+sys.path.insert(0,str(BLIND))
+import basis
+import sweep
+from evidence import print_curve
+
 CLUSTER = OUT/"cluster"
-GRID = {250: [195, 204, 210, 214, 218, 222, 226, 232, 245],
-        300: [275, 290, 300, 310, 320, 335, 355],
-        320: [320, 335, 350, 365, 380, 395, 415]}
-LEAD = "base.budget"
-MAIN = {LEAD: "051 one · 14 original", "original.budget": "051 one · 15 original",
-        "unaware.budget": "051 one · 15 fixed", "base.rescue": "051 all · 14 original",
-        "unaware.rescue": "051 all · 15 fixed", panel.FIXED: "050 fixed"}
-REVIEW = {campaign.NEW: "049", "new.patch": "049 + final check"}
-LABELS = {**MAIN, **REVIEW, campaign.DEC: "DEC-38 +24", "base.joint": "048 joint"}
-PRIOR = {"dec24": (campaign.DEC, curves.GRID), "joint": ("base.joint", curves.LOWER_GRID),
-         "cascade": (campaign.NEW, curves.LOWER_GRID)}
+GRID = {250:[195,207,215,225,245], 300:[260,280,300,315,340], 320:[310,335,350,375,400]}
+LEAD,CAL,SECOND = sweep.BLIND,sweep.CAL,sweep.DIVERSE
+OLD = "base.budget"
+LABELS = {LEAD:"Blind", SECOND:"Blind + conditional path", CAL:"Same, supplied variance", OLD:"051 original, supplied variance",
+          "dec24":"DEC-38 +24", "joint":"048", "cascade":"049", "oz":"Local paper receiver, true K"}
+PRIOR = {"dec24":curves.GRID, "joint":curves.LOWER_GRID, "cascade":curves.LOWER_GRID, "oz":curves.PAPER_GRID}
 
 
 def schedule():
-    # Fix the subset before reading any results. Interleave strata in PBS index order.
-    paired = [s for s, k in curves.HIGH.items() if k == 250][:64]
+    # Hold out the first 48 cached 250-user banks already used locally.
+    paired = [s for s,k in curves.HIGH.items() if k==250][48:80]
     jobs = {}
-    for i, seed in enumerate(paired):
-        for k, s in ((250, seed), (300, 5150001+2*i), (320, 5150002+2*i)):
-            jobs[s] = k, dict.fromkeys(MAIN if k == 250 else MAIN | REVIEW, GRID[k]), s
+    for i,seed in enumerate(paired):
+        for k,s in ((250,seed),(300,5150001+2*i),(320,5150002+2*i)):
+            jobs[s] = k,dict.fromkeys((SECOND,CAL if k==250 else OLD),GRID[k]),s
     return jobs
 
 
 def sources():
     local = "curves.sh pbs.py panel.py layout.py receiver.py convolution.py convolve.cpp left.cpp refine.py refine.cpp"
-    local += " calibrate.py challenge.py README.md"
-    return sorted(cluster.sources()+[JOB/f for f in local.split()])
+    local += " calibrate.py challenge.py light.py README.md"
+    more = "blind.py experiment.py peaks.py evidence.py trim.py basis.cpp basis.py physical_score.py stable.py sweep.py precision.py"
+    return sorted(cluster.sources()+[JOB/f for f in local.split()]+[BLIND/f for f in more.split()])
 
 
 def release():
@@ -61,102 +66,125 @@ def bundle():
     print(dest)
 
 
+def first_path(row):
+    from curve_stats import truth
+    if row["arm"]!=SECOND or not 0<=row["extra_seconds"]<row["seconds"]:
+        raise ValueError("Expected a timed conditional comparison")
+    old = dict(row,arm=LEAD,seconds=row["seconds"]-row["extra_seconds"],action=row["entry"])
+    old["final"] = sweep.radio.score(truth(row["seed"],row["k"])[0],dict(old["action"]))
+    if "shift" in row:
+        old.update(row["entry_stats"])
+        if row["action"]!=row["entry"] and (row["action"]!=row["alternative"] or row["final"]["length"]<=old["final"]["length"]):
+            raise ValueError("Inconsistent conditional action")
+    elif row["entry"]!=row["action"]:
+        raise ValueError("Unexpected change without a retry")
+    verify(old)
+    return old
+
+
 def records(directory, code, seed, job, run=False):
-    # Only replace 050's block callback in this worker. Its controls still use their original entry points.
-    with patch.object(cluster, "study", panel):
-        yield from cluster.records(directory, code, seed, job, run=run)
+    def block(task):
+        s,k,_,grid,bank = task
+        if OLD in grid:
+            if len(grid)!=1:
+                raise ValueError("Expected a separate reference profile")
+            return panel.block(task)
+        return sweep.block((s,(k,grid,bank)))
+
+    with patch.object(cluster,"study",SimpleNamespace(block=block)):
+        for row in cluster.records(directory,code,seed,job,run=run):
+            if row["arm"]==SECOND:
+                yield first_path(row)
+            yield row
 
 
 def worker(directory, code, seed, job):
-    with TemporaryDirectory() as temp:
-        curves.install(Path(temp))
-        convolution.compile_kernel(temp)
-        convolution.kernel()
-        for row in records(directory, code, seed, job, run=True):
+    with TemporaryDirectory() as tmp:
+        curves.install(Path(tmp))
+        basis.build(tmp)
+        convolution.compile_kernel(tmp)
+        for row in records(directory,code,seed,job,run=True):
             verify(row)
 
 
-def plot(path, rows):
-    with patch.object(cluster, "label", LABELS.__getitem__), patch.object(cluster, "GRID", GRID):
-        cluster.plot(path, rows, LEAD)
-
-
 def prior(seeds):
-    """Use a complete stratum or none of it. Never select on completion order or replace a missing seed."""
-    _, codes = curves.release(PRIOR)
-    grid, paths = {}, {}
-    for alias, (name, nodes) in PRIOR.items():
-        files = {s: curves.filename(curves.CLUSTER, alias, s, codes[alias], nodes) for s in seeds}
-        missing = sum(not path.is_file() for path in files.values())
+    """Read each cached arm for all selected seeds or none. Never select in completion order."""
+    _,codes = curves.release(PRIOR)
+    for arm,nodes in PRIOR.items():
+        files = {s:curves.filename(curves.CLUSTER,arm,s,codes[arm],nodes) for s in seeds}
+        missing = sum(not p.is_file() for p in files.values())
         if missing:
-            print(f"048 {alias} excluded ({missing} files absent). Re-run merge after 048 finishes.")
+            print(f"048 {arm} excluded ({missing} files absent). Re-run merge after retrieval.")
             continue
-        print("048 read-only", alias, codes[alias], len(files), "paired frames")
-        paths[alias] = files
-        if alias == "cascade":
-            grid[name] = grid["new.patch"] = GRID[250]
-        else:
-            grid[name] = nodes
+        print("048 read-only",arm,codes[arm],len(files),"paired frames")
+        for s,path in files.items():
+            for row in curves.read(path,arm,s,250,codes[arm],nodes):
+                verify(row)
+                yield dict(row,bank_seed=s)
 
-    def rows():
-        with TemporaryDirectory() as tmp:
-            if "cascade" in paths:
-                curves.install(Path(tmp))
-            for alias, files in paths.items():
-                name, nodes = PRIOR[alias]
-                for s, path in files.items():
-                    data = curves.read(path, alias, s, 250, codes[alias], nodes)
-                    if alias == "cascade":
-                        model = panel.geometry(s, "new")
-                        panel.waveforms.check(model)
-                    for row in data:
-                        if row["db"] not in grid[name]:
-                            continue
-                        verify(row)
-                        parent = dict(row, arm=name, bank_seed=s)
-                        yield parent
-                        if alias == "cascade":
-                            obs, labels = panel.radio.transmit(model, 0, s, 250, row["db"]/100)
-                            yield panel.checked(parent, obs, labels, "new.patch")
-    return grid, rows()
+
+def plot(path, rows):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig,axes = plt.subplots(2,len(GRID),figsize=(14,6),sharey="row",layout="constrained")
+    for col,k in enumerate(GRID):
+        for index,(name,label) in enumerate(LABELS.items()):
+            nodes = [r for r in rows if r["k"]==k and r["name"]==name]
+            if not nodes:
+                continue
+            for ax,key in zip(axes[:,col],("miss","false")):
+                ax.plot([r["db"] for r in nodes],[100*r[key] for r in nodes],".-",color=f"C{index}",
+                        label=label,lw=2.5 if name==LEAD else 1.2)
+        for ax,limit in zip(axes[:,col],(5,2)):
+            ax.axhline(limit,ls="--",color="0.3",lw=.8)
+            ax.set_yscale("symlog",linthresh=.5)
+            ax.set_yticks([0,.5,2,5,20,100],["0","0.5","2","5","20","100"])
+            ax.grid(alpha=.2)
+        axes[0,col].set_title(f"{k} active")
+        axes[1,col].set_xlabel("Mean Eb/N0 (dB)")
+    axes[0,0].set_ylabel("Missed reports (%)")
+    axes[1,0].set_ylabel("False among outputs (%)")
+    lines = {line.get_label():line for ax in axes[0] for line in ax.lines if line.get_label() in LABELS.values()}
+    fig.legend(lines.values(),lines.keys(),loc="outside lower center",ncol=4,frameon=False)
+    fig.savefig(path/"curves.pdf")
+    fig.savefig(path/"curves.png",dpi=150)
+    plt.close(fig)
 
 
 def merge(directory, code, jobs):
     dest = directory/code
-    dest.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True,exist_ok=True)
     results = []
     with TemporaryDirectory(dir=dest) as tmp:
         path = Path(tmp)
         with (path/"summary.txt").open("w") as f, redirect_stdout(f):
-            print("Job 051", code, "lead", LEAD)
-            for k, seeds, grid in campaign.by_load(jobs):
-                group = {s: jobs[s] for s in seeds}
-                source = (r for seed, job in group.items() for r in records(directory, code, seed, job))
-                if k == 250:
-                    extra, cached = prior(seeds)
-                    grid = grid | extra
-                    group = {s: (k, grid, s) for s in seeds}
-                    source = chain(source, cached)
-                table, counts = campaign.measured(source, group)
-                results.extend(campaign.report(table, counts, k, seeds, grid, LEAD))
-                if k in GRID:
-                    draws = campaign.resample(list(seeds), table, grid)
-                    pairs = [(LEAD, "original.budget"), ("original.budget", "unaware.budget"),
-                             (panel.FIXED, "unaware.rescue"), ("unaware.budget", "unaware.rescue")]
-                    if campaign.NEW in grid:
-                        pairs.append((campaign.NEW, "new.patch"))
-                    for a, b in pairs:
-                        change = campaign.compare(draws[a], draws[b])
-                        print("paired dB", a, "minus", b, change["point"], "95% grid", change["grid"])
-        with (path/"nodes.csv").open("w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=list(results[0]))
+            print("Job 051",code,"lead",LEAD,"positive dB difference means worse")
+            for k,seeds,grid in campaign.by_load(jobs):
+                rows = [r for s in seeds for r in records(directory,code,s,jobs[s])]
+                if k==250:
+                    rows.extend(prior(seeds))
+                extra = [r for r in rows if r["arm"]==SECOND and "shift" in r]
+                print(k,"extra paths, changed",len(extra),sum(r["action"]!=r["entry"] for r in extra))
+                print_curve(rows,list(seeds),LEAD,CAL if CAL in grid else OLD)
+                for name in dict.fromkeys(r["arm"] for r in rows):
+                    for db in sorted({r["db"] for r in rows if r["arm"]==name}):
+                        sub = [r for r in rows if (r["arm"],r["db"])==(name,db)]
+                        x = np.stack([verify(r) for r in sub])
+                        results.append(dict(k=k,db=db/100,name=name,n=len(x),miss=x[:,0].mean(),false=x[:,1].mean(),
+                                            severe=x[:,4].mean(),mae=x[:,6].mean(),seconds=x[:,11].mean(),
+                                            p95=np.quantile(x[:,11],.95),
+                                            noise_mae=np.mean([abs(r["relative"]-1) for r in sub]) if name in (LEAD,SECOND) else ""))
+        with (path/"nodes.csv").open("w",newline="") as f:
+            writer = csv.DictWriter(f,fieldnames=list(results[0]))
             writer.writeheader()
             writer.writerows(results)
-        if GRID.keys() <= set(r["k"] for r in results):
-            plot(path, results)
+        if set(GRID) == {r["k"] for r in results}:
+            plot(path,results)
         for item in path.iterdir():
             item.replace(dest/item.name)
-    print("Analysis", dest)
+    print("Analysis",dest)
 
 
 def main():
@@ -171,13 +199,12 @@ def main():
         raise ValueError("The submitted Job 051 sources changed")
     if args.stage == "plan":
         print(len(jobs), "array tasks and one dependent analysis", code)
-        print("All loads:", *MAIN, "  300/320 also:", *REVIEW)
-        print("250: reuse completed 048 dec24, joint and cascade (+ short check) at merge, never resubmit them.")
-        work = [sum(map(len, grid.values())) for k, grid, bank in jobs.values()]
-        shared = sum(len(grid.get("new.patch", [])) for k, grid, bank in jobs.values())
-        print(sum(work), "worker outputs,", sum(work)-shared, "full searches before resume,", max(work), "outputs per task at most")
-        for k, seeds, grid in campaign.by_load(jobs):
-            print(k, len(seeds), "frames", next(iter(grid.values())))
+        print("250 reuses complete paired 048 results at merge. No archived searches are rerun.")
+        work = [sum(map(len,g.values())) for _,g,_ in jobs.values()]
+        print(sum(work),"primary calls,",max(work),"per task, plus at most one conditional path per blind call.")
+        print("The primary blind curve is extracted from the same run.")
+        for k,seeds,grid in campaign.by_load(jobs):
+            print(k,len(seeds),"frames",*grid,GRID[k])
     elif args.stage == "manifest":
         print(len(jobs), code)
     elif args.stage == "bundle":
@@ -191,9 +218,10 @@ def main():
         merge(CLUSTER, code, jobs)
     else:
         seed = 5150999
-        job = (2, dict.fromkeys(MAIN | REVIEW, [220]), seed)
+        job = (2, dict.fromkeys((SECOND,CAL,OLD),[220,240]), seed)
         with TemporaryDirectory() as temp:
             path = Path(temp)
+            worker(path, code, seed, job)
             worker(path, code, seed, job)
             merge(path, code, {seed: job})
             print("Smoke passed", seed, code)

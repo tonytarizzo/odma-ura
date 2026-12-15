@@ -1,0 +1,544 @@
+\clearpage
+\section*{A calibration identity with an exact risk}
+Each placement $p$ has packet energy $e_p$ and a positive fixed sign.
+Place that sign at one of $r$ reserved sites with amplitude $a_p$.
+The other 255 signs transmit energy $D_p=e_p-a_p^2$ on their
+public support. Let $U$ be the $r$ observations at reserved sites and
+$Y$ the other $d=n-r$ samples. Write $g(p)$ for the reserved site.
+No device needs to observe another device or the receiver.
+
+\subhead{What to transmit}
+Choose $w_{g(p)}a_p=D_p$. For a single site with weight $w>0$ the
+unique positive solution is
+\[
+  a_p=\frac{2e_p}{w+\sqrt{w^2+4e_p}},\qquad
+  \widehat v=\frac{\|Y\|^2-w^\top U}{d}.
+\]
+For separate class sites the ordinary flat waveform already works,
+with $a_p=\sqrt{e_p/256}$ and $w_{g(p)}=255a_p$.
+Then $\sum_j U_j/a_j$ estimates the number of senders even for a
+fixed mix of powers. A single site estimates the sum of data energies.
+Dividing its amplitude by the population mean amplitude estimates the
+count only on average over the source.
+
+\subhead{Exact conditional law of the first two moments}
+Condition on the placements of all $K$ packets, allowing repetitions.
+The uniform independent suffixes remain random. A nonconstant polar
+sign is a nonzero binary character of its suffix including the linear CRC.
+The 255 variable characters are distinct in the tested codes, so the
+data vectors $X_i$ have mean zero, fixed norm squared $D_i$ and diagonal
+covariance $C_i$. Their signs need only be pairwise uncorrelated.
+With white real Gaussian noise of variance $v$ and no clipping,
+\[
+  \mathbb E[\widehat v\mid p]=v,\quad
+  d^2\operatorname{Var}(\widehat v\mid p)
+  =2dv^2+4v\sum_i D_i+4\sum_{i<j}\operatorname{tr}(C_i C_j)+v\|w\|^2.
+\]
+Indeed, after centering the squared norm, the noise energy, signal--noise
+products, packet cross products and measurement noise are pairwise
+uncorrelated. Even two cross products sharing one packet have zero
+expectation by conditioning on it. Averaging over IID placements replaces
+the third term by $2K(K-1)\operatorname{tr}((\mathbb E C)^2)$.
+Adaptive selection of residual packets changes this argument.
+
+\subhead{Where does the information come from?}
+For general pilot vectors $A_p$ with $w^\top A_p=D_p$, set
+$\mu=\mathbb E A_p$, $c=\mathbb E D_p$. Cauchy--Schwarz gives
+$\|w\|^2\|\mu\|^2\ge c^2$, with equality exactly when $w$ is parallel
+to $\mu$. Expected received signal energy is $K+K(K-1)\|\mu\|^2$.
+Reducing coherent buildup therefore increases the best possible linear
+measurement noise at fixed $c$. One site attains equality. Flat classes
+of equal probability also attain it, since $w_j=255a_j$ and
+$\mu_j=a_j/r$. The finite 15-bit classes differ slightly in size.
+
+\subhead{Which parts are established?}
+Summing signals to compute a function is an established idea in
+\href{https://arxiv.org/abs/1210.2967}{analog computation over a multiple-access channel}.
+\href{https://kclpure.kcl.ac.uk/ws/portalfiles/portal/51707957/Binder1.pdf\#page=7}{Shirvanimoghaddam et al.}
+estimate the number of devices sharing each preamble and feed it back.
+\href{https://arxiv.org/abs/2202.06365}{Ngo et al.} address unsourced
+access with random activity. The question here is what an existing
+polar sign can tell us about two unknowns without feedback.
+
+\clearpage
+\section*{A rank test for the nine-site estimator}
+\lead{Theorem.} Consider every polynomial of total degree at most two
+in the complete received frame. Require unbiasedness at every variance
+and for every tuple of placements, still averaging over suffixes and
+noise. For the separated flat design, form the $32{,}768\times n$ binary
+matrix $P$ with one row per prefix and ones on all 256 occupied sites.
+If $\operatorname{rank}_{\mathbb R} P=n-1$, the pair
+\[
+       \widehat K=\sum_j U_j/a_j,\qquad
+       \widehat v=(\|Y\|^2-255\textstyle\sum_j a_jU_j)/d
+\]
+has minimum covariance in this class. More precisely, every linear
+combination has the uniquely smallest variance, for every tuple and
+every $v>0$. The result includes all possible cross products of samples.
+It applies before rounding, clipping or decoding. Minimum-variance
+quadratic unbiased estimation is classical
+(\href{https://www.sciencedirect.com/science/article/pii/0047259X71900194}{Rao, 1971}).
+Here the placement matrix determines if estimation is possible.
+
+\subhead{What the means force}
+Write a quadratic as $c+b^\top y+y^\top Qy$ with symmetric $Q$ and
+target $\alpha K+\beta v$. Silence forces $c=0$ and
+$\operatorname{tr}Q=\beta$. Subtract the two one-packet identities
+from that for a pair, adding back the idle identity. Independence of
+the suffixes leaves only the product of the two mean waveforms. As
+any two pilot sites may occur, even the same one twice, the entire
+pilot block of $Q$ must vanish. For a packet using pilot $j$ with data
+support $S_p$, the remaining constraints are
+\[
+        a_j b_j+a_j^2\sum_{s\in S_p}Q_{ss}=\alpha .
+\]
+Thus $P$ annihilates the vector with pilot entries
+$b_j/a_j-\alpha/a_j^2$ and data entries $Q_{ss}$. Its null space is
+spanned by the vector with pilot entries $-255$ and data entries one.
+The trace fixes the scale at $\beta/d$. This recovers exactly the
+diagonal and pilot terms of $\alpha\widehat K+\beta\widehat v$.
+
+\subhead{Why off-diagonal terms cannot help}
+Every remaining term is a linear data term, a pilot times a data
+sample, or $Y_sY_t$ with $s\ne t$. These have zero mean conditional
+on $U$. They are also orthogonal to $\|Y\|^2$. To see this, expand
+the squared norm of the sum of independent centered packet vectors and
+noise. Each packet's own squared norm is constant. Gaussian parity and
+independent coordinates handle the noise's own norm. A product of two
+different vectors paired with a linear term leaves a centered factor.
+Paired with $Y_sY_t$ it leaves a product of covariances, zero for
+$s\ne t$ by diagonality. Independence of $U$ and $Y$ finishes the
+argument. A nonzero polynomial difference has strictly positive
+variance because the noise has full support.
+
+\clearpage
+\section*{What changes on the ordinary 049 bank?}
+\lead{A finite obstruction.} Let $T$ contain every site that ever
+carries a first sign. In 049, some sites can also carry variable
+signs on other placements. The preceding pair argument still forces
+$Q_{TT}=0$. Write $t(p)$ for the first site of prefix $p$ and
+$e_p$ for its energy. Divide its one-packet equation by $e_p/256$.
+Every unbiased quadratic must satisfy
+\[
+ \sum_{s\in S_p\setminus T}Q_{ss}
+       +16b_{t(p)}/\sqrt{e_p}=256\alpha/e_p.
+\]
+Form an augmented matrix with one column per site and last column
+$1/e_p$. Site columns outside $T$ are the incidence indicators on
+the left. Columns in $T$ have entry $1/\sqrt{e_p}$ when $t(p)$ is
+that site and zero otherwise. If this matrix has rank $n+1$, then
+$\alpha$, all diagonal coefficients and hence $\beta$ must vanish.
+Neither total admits a universally unbiased quadratic readout on
+that bank. Source-averaged, biased and nonlinear methods remain possible.
+
+\subhead{Certifying real rank by binary elimination}
+For the ideal 049 levels $69/100$, $126976/136525$, $69/50$, the
+exponents of two in the reduced fractions are $-2,12,-1$.
+For each $t$ let $E_t$ be the energy of largest exponent among
+prefixes starting there. Multiply column $t$ by $\sqrt{E_t}$.
+Subtract its multiple $1/E_t$ from the last column, doing this for
+every $t$. Then multiply the last column by $\sqrt{2^{11}}$. The
+transformed entries in these two columns on row $p$ are
+\[
+       \sqrt{E_t/e_p},\qquad
+       \sqrt{2^{11}}\big(1/e_p-1/\sqrt{e_p E_t}\big).
+\]
+If $e_p=E_t$ they are $1,0$. Otherwise they are sums of signed
+square roots of rationals with odd denominators. Squaring modulo two
+gives $0,1$ when the exponents of $(E_t,e_p)$ are $(12,-1)$ and
+$0,0$ for the other unequal pairs. Incidence entries are unchanged.
+
+Clear denominators by an odd integer. Work modulo two in the ring
+generated by the resulting integer radicals. The square of a minor
+reduces to the determinant of the entrywise squares. An odd result
+proves the real minor is nonzero, since this ring contains no $1/2$.
+Indeed products of the finitely many radicals with exponents zero
+or one span the ring over the integers. Multiplication on these
+generators gives a monic integer equation for any element.
+
+\subhead{Actual full-size checks}
+On seeds 5201900 and 5220001, binary elimination gives augmented rank
+30,001 for ordinary 049. With the nine sites, deleting one pilot
+column certifies rank 29,999 for both the unchanged 049 powers and
+the seven-level powers. These are certificates for two public banks.
+There is no floating tolerance on rank and no assumption of generic
+rank on unseen banks.
+
+\clearpage
+\section*{When does the one-site formula have to be linear?}
+\lead{Scope.} Keep the positions and packet energies fixed. The pilot
+is positive and occupies one site. Data use the other 255 equal-energy
+chips per packet. Consider estimators
+$(\|Y\|^2-f(U))/d$ with measurable $f$, finite second moments and
+unbiasedness for every placement tuple and every $v>0$, including
+silence. We use the mathematical, unrounded energy levels.
+
+\subhead{Necessity even for nonlinear $f$}
+At silence $\mathbb E f(Z)=0$, and for a single packet
+$\mathbb E f(a_p+Z)=D_p$ for all centered Gaussian $Z$ of any positive
+variance. For each center $t$ with required value $L_t$, uniqueness of
+the Laplace transform after substituting $u=x^2$ gives
+\[
+ f(t+x)+f(t-x)=2L_t\quad\text{for almost every }x.
+\]
+Indeed the difference from $2L_t$, divided by $2\sqrt u$ and evaluated
+at $x=\sqrt u$, integrates to zero against every $\exp(-su)$, $s>0$.
+Finite Gaussian moments ensure absolute integrability with each weight.
+Reflecting around zero and $a_p$ shows $f(x+2a_p)=f(x)+2D_p$.
+Thus $f(x)=wx+h(x)$ with $w=D_1/a_1$ and $h$ odd and $2a_1$-periodic.
+Integrate the translation equation for any other $a_p$ over one period.
+It forces $D_p=w a_p$, and $2a_p$ is also a period of $h$.
+An irrational ratio of two amplitudes forces $h=0$ almost everywhere,
+by the Fourier coefficients of the periodic function. Conversely these
+odd periodic remainders preserve the required expectations at all sums.
+
+\subhead{The peak fixes the best linear design}
+Let $E=\max_p e_p$, with maximum pilot energy $H=E/256$.
+At the top level $w\ge w_*=(E-H)/\sqrt H$. Equality is feasible at
+all levels since both the positive root and $D_p=w a_p$ increase in $e_p$.
+Increasing $w$ decreases every $a_p$ and increases every $D_p$.
+The conditional risk increases strictly for a linear readout. If
+every data chip has the same ceiling, the top packet must also be flat.
+For the 049 energies $E=1.38$ and $E/2=0.69$, the ratio of weak to
+strong amplitudes at $w_*$ satisfies
+$x^2+255x-128=0$. Its discriminant $65537$ is not a square. The linear
+readout is therefore the only universally unbiased one at this design.
+
+\subhead{Why one site cannot give both totals}
+The same translation argument with target one per packet forces all
+$a_p$ equal for a universally unbiased scalar count readout. The energy
+identity would then force all $e_p$ equal. For one nonzero pilot entry
+per packet and linear readouts, two packets sharing a site must likewise
+have equal energy. One site per distinct energy is necessary and sufficient
+to obtain both unbiased totals within this last class.
+
+\clearpage
+\section*{Ruling out a nonlinear improvement at a lower peak}
+\lead{Claim.} Under the preceding single-site assumptions and 049
+energies, $w_*$ and $f(u)=w_*u$ uniquely minimize the conditional
+variance for every tuple at every $v\ge H/1000$, up to null sets.
+The statistic must be universally unbiased across noise levels.
+The claim does not cover a biased estimator or a joint decoder.
+
+\subhead{How large could a periodic correction be?}
+Only a rational weak-to-strong amplitude ratio $x=p/q$ in lowest terms
+needs checking. Let $A$ be the strong amplitude and $z=w/A$. Then
+$z\ge255$ and $x^2+zx=(1+z)/2$. Thus
+\[
+ 0<x-\tfrac12=\frac{1}{4(z+x+1/2)}<1/1024,\qquad q>512.
+\]
+Since $x^2+255x-128$ is a nonzero rational with denominator dividing $q^2$,
+\[
+ z-255\ge\frac{1}{q^2(x-1/2)}>1024/q^2,\qquad
+ \frac{w^2}{w_*^2}=\frac{z^2/(1+z)}{255^2/256}>1+4/q^2 .
+\]
+Bézout's identity gives the remainder $h$ period $L=2A/q$.
+At any fixed sum of pilots the most any periodic correction can
+subtract from the linear noise variance $w^2v$ is
+$w^2\operatorname{Var}(\mathbb E[Z\mid Z\bmod L])$ by orthogonal projection.
+
+\subhead{A direct bound from the wrapped Gaussian}
+For $s=2\pi^2v/L^2$, the density of $Z\bmod L$ is
+$g(t)=L^{-1}(1+2\sum_{j\ge1}e^{-s j^2}\cos(2\pi jt/L))$ by the Gaussian
+characteristic function. Differentiation of the periodized Gaussian
+gives $\mathbb E[Z\mid Z\bmod L=t]=-v g'(t)/g(t)$. Orthogonality then yields
+\[
+ \frac{\operatorname{Var}(\mathbb E[Z\mid Z\bmod L])}{v}
+ =v\int_0^L\frac{(g')^2}{g}\,dt
+ \le \frac{4s\sum_{j\ge1}j^2 e^{-2s j^2}}{1-2\sum_{j\ge1}e^{-s j^2}}
+ <16s e^{-2s}<1/q^2.
+\]
+Indeed $s\ge\pi^2q^2/2000>q^2/250>1000$. Replacing $j^2$ in the
+exponents by $j$ bounds the denominator below by $1/2$ and the
+numerator sum by $2e^{-2s}$. Finally $4000s^2e^{-2s}<1$.
+Thus even with the best periodic correction the pilot term exceeds
+$w_*^2v$, since $(1+4/q^2)(1-1/q^2)>1$. The independent data variance
+cannot decrease either. This proves the claim.
+
+\subhead{Checks and context}
+An independent tensor Gaussian quadrature sums dependent sign triples
+and repeated supports. It verifies both moments without assuming
+independent chips. The Gaussian transform, periodic projection and
+analog summation are established tools. The contribution here is the
+restriction imposed by packet energy and unknown scale in this
+calibration problem. Priority has not been established.
+
+\clearpage
+\section*{The benchmark for leaving a quiet region}
+For linear noise-only observations $u^\top y$, demand that no
+transmission from any terminal can change the result. Conditional on
+one prefix, the variance of $u^\top X$ over the uniform suffix is
+$\sum_{j>0}a_{pj}^2u_{s_{pj}}^2$, where $s_{pj}$ is chip $j$'s site.
+Distinct nonconstant characters make the cross terms vanish. Each
+term is nonnegative, so $u$ must vanish at every variable site.
+The remaining constant chip then forces it to vanish there too.
+Conversely every unused coordinate supplies such a contrast. The
+dimension is exactly the number of sites the whole bank leaves blank.
+This argument excludes a hidden linear noise-only channel in a fully
+covered real bank. It leaves nonlinear inference open.
+
+For $g$ orthonormal noise-only contrasts, the average of their
+squares has mean $v$ and variance $2v^2/g$. It attains the unbiased
+information bound based only on those observations, since the score
+is $(\sum Z_i^2-gv)/(2v^2)$ and its variance is $g/(2v^2)$.
+At 250 users and 2.10 dB, matching a one-site relative standard
+deviation of 3.22\% would require about 1,928 such samples. A 512-site
+guard gives 6.25\%. A separate, noise-only quadrature of length 30,000
+gives 0.82\% under circular noise and exact phase alignment.
+The latter changes the observation available to the receiver.
+
+\section*{Why split the stronger packets?}
+Keep the weakest 10,924 prefixes of 049 at 0.69. Use six nearly
+equal groups for the rest. In strongest-first order write $p_i$ for
+the fraction of all prefixes in group $i$, $e_i$ for its energy and
+$R_i$ for normalized noise plus all energy remaining just before
+stage $i$. Set $R_1=1+\lambda$ and fix the terminal $R_7$ by the
+protected weak group. Requiring $e_i/R_i\ge t$ implies
+\[
+ \frac{R_7}{R_1}=\prod_{i=1}^6(1-p_i e_i/R_i)
+       \le \prod_{i=1}^6(1-p_i t).
+\]
+The positive root of equality before the first zero gives the
+unique best minimum in this ideal stage model when the energies
+are feasible. Set $e_i=tR_i$ and $R_{i+1}=R_i-p_i e_i$.
+At $\lambda=0.28$ this gives $t=1.2797$, above the original first
+ratio 1.0781. The peak becomes 1.638. Under the old cap the first
+ratio cannot exceed $1.44003/1.28=1.1250$. Saturating the first two
+groups and equalizing the remaining four attains it.
+These fixed normalized targets concern ideal cancellation. Actual
+operating thresholds require complete receiver trials.
+
+\clearpage
+\section*{How large can a received sample be?}
+For the public bank 5201900, find an amplitude $t$ such that
+$\Pr(\max_s|y_s|>t)\le 0.001$ per frame, uniformly from silence
+through the stated load and for $0<v\le 0.005$ (at least 0 dB).
+This is a design example. The decoder never receives the actual
+variance. The endpoints bracket the smallest sufficient amplitude
+under this criterion. For 049 we only need an upper bound.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Layout & Up to 250 users & Up to 320 users\\
+\midrule
+049, ordinary & $\le 1.409$ & $\le 1.615$\\
+14 bits, three levels, nine sites & $[3.466,3.467]$ & $[4.215,4.216]$\\
+15 bits, capped, nine sites & $[3.426,3.427]$ & $[4.168,4.170]$\\
+15 bits, seven levels, nine sites & $[3.565,3.566]$ & $[4.345,4.347]$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\subhead{A tight bound for the nine measurements}
+For site $j$ let $p_j$ be the share of prefixes using it.
+The marginal count $H_j$ is binomial with parameters $K,p_j$.
+Conditional on $H_j=h$, the magnitude exceeds $t$ with probability
+\[
+ F_j(h)=\Phi((ha_j-t)/\sqrt v)+\Phi((-ha_j-t)/\sqrt v).
+\]
+This increases with $h$ because the Gaussian density decreases
+with absolute distance from zero. Thus the upper load is worst for
+these samples. Let $S=\sum_j\mathbb E F_j(H_j)$ and let $L$ count
+the overloaded sites. Given $H_i=h$, another site's count has
+$K-h$ trials at probability $p_j/(1-p_i)$. Its expected exceedance
+decreases with $h$. Independence of the noises gives nonpositive
+pairwise covariance of the exceedance indicators. Therefore
+$\mathbb E L^2\le S+S^2$. Cauchy--Schwarz and the union bound give
+\[
+     S/(1+S)\ \le\ \Pr(L>0)\ \le\ S .
+\]
+Use 64 equal intervals of standard deviation. For an upper bound
+maximize each Gaussian tail at one of the two endpoints in its
+interval. For the lower bound evaluate the whole sum at each
+positive endpoint. As an independent check, conditioning independent
+Poisson counts of means $Kp_j$ on their sum $K$ gives the exact
+multinomial law. Convolving their probabilities weighted by
+$1-F_j$ gives a pilot-only threshold of 4.34590 at 320 and 0 dB
+for the seven levels.
+
+\subhead{Bounding every other sample}
+Let $q$ be the greatest probability that a packet touches any
+particular remaining sample and $a$ the largest chip amplitude.
+For either sign, the moment generating function of a packet at
+argument 30 is at most $1+q(\cosh(30a)-1)$ by sign symmetry.
+For ordinary 049 replace $\cosh$ with $\exp$ to cover fixed signs.
+Multiply its $K$th power by $2d\exp(450\cdot0.005-30t)$ to bound
+the event across $d$ such samples, and add to the pilot upper bound.
+
+\lead{Practical consequence.} A fixed gain of 0.37 on the nine known
+samples after channel noise yields an upper bound of 1.609 at 320.
+Dividing out the gain preserves ideal samples. Earlier saturation,
+gain switching and amplified quantization errors require a hardware
+study. All decoding results used unquantized samples and unity gain.
+
+\clearpage
+\section*{Using count confidence without forcing a length}
+Suppose the $r$ pilot positions separate powers, so a known vector
+$\ell$ satisfies $\ell^\top A_p=1$ for every packet. Set
+$\widehat K=\ell^\top U$ before rounding. For a count action $C$
+let $L(C)$ denote its size, $R(C)$ the residual on the $d$ physical
+data coordinates and $X(C)$ the sum of full waveforms, with multiplicities.
+Two checks protect a correct first answer while allowing a new search.
+
+\subhead{Should we search again?}
+For the true action $C_*$, the centered count error
+$\widehat K-L(C_*)$ is Gaussian with variance $v\|\ell\|^2$.
+The independent data residual has squared norm distributed as
+$v\chi^2_d$. Therefore
+\[
+ T(C)=\frac{\widehat K-L(C)}
+ {\|\ell\|\,\|R(C)\|/\sqrt d}
+ \quad\text{satisfies}\quad T(C_*)\sim t_d .
+\]
+If $T(C)$ exceeds the 99.9th percentile, retry the full 049 search
+with the same projected data and compare full physical residual norms,
+including the pilot samples. Retain the smaller. If an arbitrary
+initial decoder is exactly correct and this test triggers, then
+$T(C_*)$ necessarily exceeds its threshold. Hence that joint event
+has probability at most 0.001. Conditioning on success of the initial
+decoder would invalidate this argument. The test need not identify
+errors with the correct list size.
+
+\subhead{Can an earlier word be challenged safely without a scale?}
+The 051 check sums $(x_j-1)_+$ over a word's 255 variable positions,
+where $x_j$ is the sign-reversed, standardized residual. For an entirely
+correct action, write the data noise as $\sqrt{v}\,R\,V$,
+with $R\sim\chi_d$ independent of a uniform sphere direction $V$.
+Normalize by at least $\|R(C_*)\|/\sqrt{d-1}$. Each positive-part
+term is nondecreasing along a ray. For $t>0$, the exponential of
+$t$ times the sum is convex in its vector input. Since
+$\mathbb E R\ge\sqrt{d-1}$ by
+$\mathbb E[1/R]=\mathbb E[R]/(d-1)$ and Cauchy--Schwarz, the
+exponential moment is bounded by that for $RV$, a standard Gaussian.
+The existing 051 Gaussian threshold and union bound over at most 320
+transmissions thus control the probability of a correct action being
+flagged at 0.001 without knowing $v$.
+
+\subhead{Scope of the protection}
+Together the two checks have probability at most 0.002 of disturbing
+a fully correct initial action. This statement concerns the review only.
+The final separate 051 multiset-angle test bounds nonempty returns
+under silence at 0.0002. No guarantee here bounds losses on a partly
+correct action, nor is an adaptive residual generally pure Gaussian
+noise.
+
+\clearpage
+\section*{Can the receiver put a lower bound on its errors?}
+\lead{A confidence statement for imperfect outputs.}
+The previous test protects a decoder that already has every report.
+For an arbitrary output we can still give a lower confidence bound on
+both kinds of error. Use the original data $Y$ before cancellation.
+For confidence $1-\delta$ form
+\[
+ h=t_d^{-1}(1-\delta/2)\,\|\ell\|\,\frac{\|Y\|}{\sqrt d},
+ \qquad K_-=\lceil\widehat K-h\rceil,\qquad K_+=\lfloor\widehat K+h\rfloor .
+\]
+Clip each endpoint to $[0,320]$. Under the model the probability that the interval
+misses $K$ is at most $\delta$, for every transmitted multiset,
+including repeated words and silence, and every $v>0$.
+
+\subhead{Why use the original energy?}
+Condition on all transmitted words. Then
+$(\widehat K-K)/(\sqrt v\|\ell\|)$ is standard normal, independent
+of $Y$. The squared norm $\|Y\|^2/v$ has a noncentral chi-square
+distribution. Its lower tail is no larger than the lower tail of
+$\chi^2_d$. Indeed rotate the signal onto the first coordinate.
+Conditional on the other noise coordinates, any centered ball tests
+whether the first coordinate is in a symmetric interval. Shifting
+the Gaussian away from zero can only decrease this probability.
+Replacing the denominator by the central norm thus gives the
+two-sided Student upper bound. No correction for how many decodes
+were tried on that frame is needed.
+
+\subhead{Simultaneous lower bounds}
+Suppose an output contains $L$ copies. Write $M$ for missed copies
+and $F$ for extra copies. Since $M-F=K-L$, on the coverage event
+every possible output on this frame satisfies
+\[
+   M\ge(K_--L)_+,\qquad F\ge(L-K_+)_+,\qquad
+   \frac{M}{\max(1,K)}\ge
+   \frac{(K_--L)_+}{\max(1,K_-)}.
+\]
+The last inequality follows by monotonicity in $K$. We can flag a
+miss rate above 5\% or a false fraction above 2\% when these bounds
+alone exceed the references. The probability of a flag on any
+passing output is at most $\delta$ per frame. This does not control
+the conditional error rate among flagged frames. Two equal-size
+multisets can be disjoint, so an unflagged answer can still be wrong.
+
+\subhead{Replay on the unmodified outputs}
+At $\delta=0.001$ the interval covered the true count on all 896
+blind decisions. The check flagged 108 of 188 individual decisions
+that exceeded either reference, and none of 708 passing decisions.
+These are descriptive counts. Several energies reuse each frame.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Panel & Decisions & Flagged / failing & Severe flagged / severe\\
+\midrule
+Fresh 250 &224&41 / 64&13 / 13\\
+Shared 250 &384&57 / 102&21 / 21\\
+Transfer &96&10 / 17&8 / 8\\
+Idle through 200 &192&0 / 5&0 / 3\\
+\bottomrule
+\end{tabular*}
+\end{center}
+At 320 users the check isolated all five severe failures. The
+framewise lower bounds summed to 1,027 of the 1,256 actual misses.
+All three missed severe cases involved just one or two senders.
+No estimates from this replay guided the searches reported here.
+
+\clearpage
+\section*{When spare search slots favor a false copy}
+\lead{A mechanism specific to the inherited count score.}
+In the projected domain let $h$ be the search allowance left after
+a proposed action. The count fit treats these slots as unrepresented
+packets. Its model for an outside packet has mean $\mu$ and
+isotropic variance $\kappa$. Let $D$ be the number of words outside
+the candidate bank. The fit uses residual $r$ after subtracting the
+action and $h\mu$. The modeled variance is $t=u+h\kappa$, where $u$
+is the noise variance in projected units. Set $t'=t-\kappa$ and
+$b=x-\mu$ for an existing candidate waveform $x$.
+
+\subhead{A one-copy test}
+For $h\ge1$, adding a copy to the $m$ already returned gives the exact
+change in the code's Gaussian approximation
+\[
+ G=\frac n2\log\frac{t}{t'}-\frac{\kappa\|r\|^2}{2tt'}
+     +\frac{r^\top b-\|b\|^2/2}{t'}
+     +\log\frac{h}{(m+1)D}.
+\]
+This follows by differencing the variance term, squared residual
+and multinomial weights. The first term rewards reducing the
+artificial unresolved variance. That reward can exceed the cost
+of a wrong copy, even starting from the true count action.
+
+\subhead{A sharp sign change in the centered approximation}
+Fix the true action and a candidate independently of noise. Use
+$\mu=0$, $\kappa=1/n$, $D=2^{100}$, $m=1$, the actual $d=n-9$
+noisy data sites and supplied variance $u=v/(255/256)$.
+Let $A=nu+h$. Then $\mathbb E G>0$ exactly when
+\[
+ \|x\|^2 <
+ (A-1)\log\frac A{A-1}-\frac dn\,\frac{A-h}A
+          +\frac{2(A-1)}n\log\frac{h}{2D}.
+\]
+For six spare slots the right side increases strictly with SNR.
+Its derivative in $A$ is less than
+$1/(A(A-1))-(d/n)h/A^2<0$ for $A\ge6$.
+It crosses the weak energy 0.69 at 19.719 dB. The thresholds at
+10 and 20 dB are 0.170 and 0.700. This concerns an expected score
+on a fixed duplicate. Selection among many candidates affects the
+first actual error.
+
+\subhead{Test against the actual objective}
+An oracle diagnostic initialized the bank at exactly the 250 true
+messages on each of 32 frames, supplied the variance, and allowed
+256 slots. The best duplicate had positive gain on 0/32 frames at
+10 dB and 32/32 at 20 dB. Median maximum gains were $-321$ and $+90$
+in natural log units. Direct objective differences agreed within
+$10^{-7}$. This calculation uses the actual outside mean. The true
+support serves only to diagnose the score. At 320 users the public
+ceiling itself prevents this particular move from the true action.
