@@ -1,6 +1,6 @@
 # Experiment bank
 
-Updated **14 December 2026**. This document maps research questions and algebra to executable scripts,
+Updated **16 December 2026**. This document maps research questions and algebra to executable scripts,
 fixture contracts and retained results. [CURRENT_STATE.md](CURRENT_STATE.md) owns priorities;
 Reports 7–10 own the exact foundations, encoder, lettered algebra and complete decoder catalogue.
 Report 9 Entries A–AL include the tractability operations previously documented in Report 11. The
@@ -13,7 +13,7 @@ does not establish live scheduler status.
 Dated sections preserve what was known and proposed at the time; their "next task" statements are
 historical unless the current handover repeats them. Preserved historical notes do not make all catalogue entries active priorities.
 
-## Unknown active count, Jobs 046–051
+## Unknown active count and noise, Jobs 046–053
 
 | Job | Main question | Evidence |
 |---|---|---|
@@ -23,6 +23,8 @@ historical unless the current handover repeats them. Preserved historical notes 
 | [049](../jobs/049_joint_design/README.md) | Which parts of the code and search matter? | Matched changes to the encoder, wider searches and limits on quadratic count estimation |
 | [050](../jobs/050_robust_power/README.md) | Can one power allocation serve different loads? | Fixed and informed designs, an exact finite optimum for an ideal objective, transfer across receivers |
 | [051](../jobs/051_stalls/README.md) | Can we identify and recover from stalls? | Finite interference criteria, same-placement correction, parity-aware interleaving, paired blind receivers and [contribution map](../jobs/051_stalls/contributions.tex) |
+| [052](../jobs/052_blind_noise/stability.md) | Can the gateway also lack the noise variance? | Fixed four-level design, eight measurement sites, conditional retry and a separate high-SNR collision test. |
+| [053](../jobs/053_joint/README.md) | Can uncertain payloads on different placements help one another? | Simultaneous signed inference, recovery controls, a fixed-bank check and an [11-load PBS comparison](../jobs/053_joint/README.md#running-job-053-on-pbs) with archive reuse. |
 
 Each linked ledger contains its own commands. See [current assumptions](CURRENT_STATE.md#operating-assumptions) before comparing papers or crossing estimates.
 

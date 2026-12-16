@@ -1,0 +1,287 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\ReportShortTitle}{Joint recovery on overlapping placements}
+\input{docs/reports/report_style.tex}
+\usepackage{tikz}
+\definecolor{rust}{HTML}{B0502D}
+\definecolor{teal}{HTML}{05796C}
+\newcommand{\lead}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\subhead}[1]{\par\medskip\lead{#1}\par}
+\newcommand{\headline}[1]{{\LARGE\bfseries #1}\par{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\setlength{\parskip}{.5em}
+\begin{document}
+\headline{Recovering messages after cancellation stalls}
+\lead{A few failed frames can dominate the average.}
+In 96 new frames with fresh placements and 96 paired replays on four
+reused placement banks, the previous blind receiver lost at least half
+the messages five times. Joint recovery removed all five severe failures.
+The main rule changed just six answers. It shares tentative payloads
+between overlapping placements before cancelling any more messages.
+
+\subhead{How much energy for 250 active devices?}
+The target is at most 5\% mean missed copies and 2\% mean false among
+returns. Each point interpolates the last crossing on 48 shared frames.
+A smaller $E_b/N_0$ means less average packet energy at a fixed noise level.
+
+\begin{center}
+\begin{tikzpicture}[x=7cm,y=.57cm,font=\small]
+\foreach \x in {2.0,2.5,3.0,3.5}{
+  \draw[pale,line width=.8pt] (\x,.44)--(\x,-5.55);
+  \node[text=muted] at (\x,-6.1){\x};}
+\foreach \i/\name/\db/\shade in
+ {0/Local paper receiver/3.334/muted,1/DEC-38 +24/2.653/muted,
+  2/Previous blind/2.193/rust,3/{Joint at 25\%}/2.135/teal,4/Earlier design 049/2.114/muted,
+  5/{Joint at 5\%}/2.043/teal}{
+  \node[anchor=east] at (1.96,-\i){\name};
+  \draw[draw=\shade,line width=1.6pt] (2,-\i)--(\db,-\i);
+  \fill[\shade] (\db,-\i) circle[radius=2.6pt];
+  \node[anchor=west,text=\shade,font=\bfseries\small] at ({\db+.018},-\i){\db};}
+\node[anchor=east,text=muted] at (1.96,-6.1){Required dB};
+\end{tikzpicture}
+\end{center}
+
+The main rule intervenes when the estimated shortage exceeds 25\%.
+It saved \lead{0.518 dB over DEC-38 +24} and
+\lead{0.058 dB over the previous blind receiver}. The latter comparison
+holds the encoder and initial search fixed. An exploratory 5\% trigger
+raised that saving to \lead{0.150 dB}, about 3.4\% less energy. Its paired
+interval including grid uncertainty spans 0.00 to 0.30 dB. The magnitude
+remains uncertain. Page 4 checks the earlier trigger on new observations.
+
+The blind designs estimate activity and noise from eight measurement
+sites and the remaining data, with four energies and 100 bits per report.
+DEC-38 +24 and 049 know the variance. Our local paper reconstruction
+knows both quantities. Separately, we read about 2.70 dB from
+\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=4}{Ozates, Kazemi and Duman, Fig.\ 3}.
+That reference uses 5\% membership misses and a different list rule.
+
+\subhead{Does recovery survive a change of placement bank?}
+Each row uses 32 frames with the 25\% rule. Paired reports and noise are identical.
+The reused banks serve eight frames per load each. All experiments use
+30,000 synchronized real samples, one antenna, unit gains and mean packet
+energy one. The public maximum is 320 devices.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Users and dB & Previous miss / false & Joint miss / false & Severe frames\\
+\midrule
+250 at 2.25, fresh & 1.78 / 0.18\% & 1.78 / 0.18\% & $0\to0$\\
+250 at 2.25, reused & 2.93 / 0.39\% & 2.93 / 0.39\% & $0\to0$\\
+275 at 2.50, fresh & 3.16 / 0.60\% & 1.80 / 0.29\% & $0\to0$\\
+275 at 2.50, reused & 5.47 / 1.27\% & 3.65 / 0.89\% & $1\to0$\\
+320 at 3.50, fresh & 5.55 / 1.00\% & 1.03 / 0.05\% & $2\to0$\\
+320 at 3.50, reused & 5.59 / 1.26\% & 0.85 / 0.01\% & $2\to0$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+Across these paired decisions the new pass added 0.42 seconds on average
+to 14.40 seconds including bank setup. Its benefit over either simpler
+restart depends heavily on one difficult observation in each comparison.
+\newpage
+\headline{Why two weak guesses can help each other}
+\lead{The problem is often the payload.}
+The first 15 bits choose a placement and one of four packet energies.
+The other 85 bits determine the signs of a polar word with CRC16.
+On seven stalled development frames, 100 of 101 wrong returns
+occupied a placement that really was active. Subtracting a wrong
+payload leaves a structured error on up to 255 data samples.
+
+\begin{center}
+\begin{tikzpicture}[x=.92cm,y=.79cm,font=\small]
+\foreach \x/\name in {0/Placement A,5.4/Shared sample,10.8/Placement B}{
+  \node[font=\small\bfseries,text=accent] at (\x,1.15) {\name};}
+\foreach \x in {0,10.8}{
+  \draw[fill=pale,draw=pale,rounded corners=4pt] (\x-2,-.8) rectangle (\x+2,.8);
+  \node at (\x,.36){suggested payloads};
+  \node at (\x,-.33){+ remaining mass};}
+\node[fill=accent,text=white,rounded corners=5pt,minimum width=2.55cm,minimum height=1.15cm] at (5.4,0){$y=a s+b t+z$};
+\foreach \x/\xx in {2.07/3.91,8.73/6.89}{
+  \draw[teal,very thick,->] (\x,.35) -- (\xx,.35);
+  \draw[rust,very thick,->] (\xx,-.35) -- (\x,-.35);}
+\node[text=teal] at (5.4,-1.37){Send sign probabilities from the other samples};
+\node[text=rust] at (5.4,-1.96){Return likelihoods with the recipient's own evidence removed};
+\end{tikzpicture}
+\end{center}
+
+\subhead{What a shared sample tells each placement}
+At a data sample each possible sender contributes a negative chip, zero
+or a positive chip. Let $q_i(s)$ be its current probabilities for
+$s\in\{-1,0,1\}$. With two placements, the message to A is
+\[
+ L_A(s)=\sum_{t=-1}^{1} q_B(t)
+ \exp\!\left[-\frac{(y-a s-b t)^2}{2v}\right].
+\]
+If $y$ is near zero and B is probably positive, A becomes more likely
+to be negative. A can use that evidence even if neither payload has
+passed a hard decision. Omitting A's own probabilities prevents direct
+reuse of its evidence at this sample.
+
+\subhead{How to include every shortlisted neighbor at once}
+Within energy class $g$, multiply the polynomials
+$\prod_{i\in g}[q_i(-1)+q_i(0)z+q_i(1)z^2]$.
+Coefficient $j$ gives the probability of signed count $j-d_g$ for $d_g$
+neighbors. Combine the four class sums with the Gaussian density to
+obtain a scalar likelihood $Z$. It is linear in each vector of weights.
+Treating the three weights as separate variables gives
+\[
+ L_i(s)=\frac{\partial Z}{\partial q_i(s)}.
+\]
+A reverse pass through these products supplies all the outgoing messages,
+even at zero weights. For degree $d=12$ split evenly across four levels,
+there are $7^4=2{,}401$ possible count tuples versus $3^{12}=531{,}441$
+individual assignments. The local calculation is exact given independent
+incoming beliefs and a Gaussian background. The full graph has loops,
+the shortlist omits placements and the payload model is approximate.
+
+\subhead{Would scoring pairs of complete words suffice?}
+For a fixed residual $r$, let $D(x)=2r^\top x-\|x\|^2$ be the energy
+removed by subtracting a full candidate. Then
+\[
+ D(x+w)=D(x)+D(w)-2x^\top w .
+\]
+Supply the true missing words on the seven development failures.
+Of 84,232 pairs of additions that failed both individual tests, only
+one improved the complete score together. Allowing a wrong payload
+to be replaced on its own placement gave five more such wins in
+10,112 tests. This measures a single move from a fixed output.
+Exchanging evidence during the search changes which words appear.
+
+\newpage
+\headline{How the joint pass changes the answer}
+\lead{When to intervene.}
+The eight known-sign samples give a lower confidence limit $K_-$ on the
+number of reports. Let $L$ be the returned length. If $L<0.75K_-$,
+the receiver reopens the decision. When $K_-\le K$, the number of misses
+is at least $K-L$, which then exceeds $K/4$. False returns only increase
+that shortage. Under unit gains, the chance of reopening an answer
+missing at most a quarter is at most 0.0005 per frame. This says nothing
+about success after reopening.
+
+\subhead{How much to trust a proposed payload}
+Keep high-confidence cancellations. For the remaining placements collect
+suggestions from the previous searches, polar lists and a search over
+likely bit errors. For each chip $j$, omit that chip and compare a
+suggested whole payload $w$ with an unresolved active placement.
+Writing $D_{-j}$ for all its other observations, the approximate odds are
+\[
+ R_{w\to j}=
+ \frac{2^{-85}\,P(D_{-j}\mid w)}
+ {(1-|C|2^{-85})\,P_{\rm aux}(D_{-j})}.
+\]
+Here $C$ contains distinct proposals at that placement. The auxiliary
+polar model retains the exact law of the products of corresponding signs
+in the two halves and relaxes the other constraints. Normalize the masses
+with the absent state. Each candidate now influences every neighbor
+through its predicted sign, even if a different candidate currently leads.
+After 16 simultaneous updates, resume serial cancellation and review.
+Accept a longer output only if it also improves the complete waveform
+score and passes the silence check.
+
+\subhead{Which step actually helped?}
+These are the seven flagged frames among 256 earlier trials. They contain
+2,035 reports. Each row starts from the same decisions and uses the same
+final acceptance rule. A shorter bar means fewer missed copies.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.71cm,font=\small]
+\node[anchor=west,font=\small\bfseries,text=muted] at (0,.9) {Recovery rule};
+\node[anchor=west,font=\small\bfseries,text=muted] at (6.55,.9) {Missed};
+\node[anchor=east,font=\small\bfseries,text=muted] at (15.6,.9) {False};
+\foreach \row/\what/\nmiss/\nfalse/\shade in {
+0/Original receiver/1282/101/muted,
+1/Reopen uncertain words/886/51/muted,
+2/Exchange signs only/608/45/rust,
+3/Exchange signs and payloads/317/27/teal,
+4/Also use group counts/310/26/teal!50}{
+  \node[anchor=west] at (0,-\row) {\what};
+  \fill[\shade] (6.65,-\row-.26) rectangle ({6.65+.0052*\nmiss},-\row+.26);
+  \node[anchor=west] at ({6.65+.0052*\nmiss},-\row) {\nmiss};
+  \node[anchor=east] at (15.6,-\row) {\nfalse};
+}
+\end{tikzpicture}
+\end{center}
+
+The two middle exchange rules issue the same number of polar and
+independent-basis queries inside the joint pass. Before serial cancellation
+resumes, including payloads reduces misses from 1,370 to 825 with 19
+false returns in each arm. Later work differs. The eight group counts saved
+seven more reports at the end, with mixed changes across frames. We kept
+the simpler payload rule for validation.
+
+\subhead{What might be worth sharing}
+Iteration with soft polar outputs has precedent in
+\href{https://arxiv.org/abs/2608.28085}{Li et al.'s MIMO ODMA receiver}.
+The specific idea here is to combine a short list of full payloads with
+an unresolved polar distribution and pass that uncertainty through the
+sparse four-level sum. The gain attributable to this combination needs
+separate evidence from the gain due to restarting.
+
+\newpage
+\headline{When should the receiver try again?}
+\lead{The trigger can follow the error target.}
+For a tolerated miss fraction $\tau$, reopen if $L<(1-\tau)K_-$.
+The same argument on page 3 protects answers already meeting that target.
+The original rule used $\tau=25\%$. With $\tau=5\%$ the decoder can
+intervene sooner without forcing a particular number of returns.
+Both variants keep the 052 conditional second search intact.
+
+On the four reused banks this caught four further frames, reducing 289
+misses to 13. The mean at 275 users fell from 3.65\% to 1.81\%.
+This extension was motivated by those cases. An independent test follows.
+
+\subhead{A harder test on 64 new frames}
+Use 16 different frames at each of four lower energies. Each row includes
+every attempt and all failures. Percentages give mean missed copies and
+mean false among returns. The last two columns differ only in when to act.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Users and dB & Previous blind & Joint, 25\% trigger & Joint, 5\% trigger\\
+\midrule
+250 at 2.15 & 6.75 / 1.23\% & 4.03 / 0.81\% & 2.60 / 0.34\%\\
+275 at 2.45 & 11.55 / 2.11\% & 5.20 / 1.06\% & 5.20 / 1.06\%\\
+300 at 2.80 & 12.65 / 2.87\% & 1.15 / 0.17\% & 1.15 / 0.17\%\\
+320 at 3.35 & 7.91 / 1.61\% & 0.78 / 0.04\% & 0.78 / 0.04\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\subhead{How much comes from exchanging whole payloads?}
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+All 64 frames & Miss / false & Severe & Mean seconds & 95th percentile\\
+\midrule
+Previous blind & 9.71 / 1.95\% & 5 & 22.25 & 74.02\\
+Reopen alone & 4.91 / 0.67\% & 3 & 23.49 & 78.61\\
+Exchange signs only & 4.17 / 0.65\% & 2 & 25.15 & 90.39\\
+Include payloads & 2.43 / 0.41\% & 0 & 24.29 & 85.75\\
+Two thresholds & 2.44 / 0.41\% & 0 & 24.23 & 85.75\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+All recovery methods used the 5\% trigger on the same ten frames.
+Sharing payloads recovered 1,363 true reports, of which 1,325 were
+absent from all earlier outputs. One previously correct report was lost.
+The last row uses simple reopening until the shortage exceeds 25\%,
+then joint recovery. Times combine initial and replayed work on one laptop.
+
+\subhead{A fresh check at 250 users and 2.10 dB}
+With the earlier trigger the miss rate fell from 11.48\% to 4.58\% on
+the 48 frames in the chart. On \lead{48 new frames} it fell from
+\lead{8.67\% to 3.88\%} and false returns fell from 1.43\% to 0.58\%.
+Reopening alone missed 5.30\% and exchanging signs missed 5.44\%.
+Two frames account for 166 of the 171 extra copies recovered over
+reopening alone. Reserving the joint pass for those large shortages
+gave 3.92\% misses retrospectively. A full independent curve is still due.
+
+\subhead{What still goes wrong}
+One 275-user frame improved from 169 misses to 132 but rose from 10
+false returns to 16. It narrowly escaped the severe category. On a
+separate 32-frame check at 2.75 dB, two persistent failures dropped
+from 142 and 173 misses to 3 and 7. The next comparison should keep
+this unit-gain reference fixed when introducing amplitude uncertainty.
+\end{document}
