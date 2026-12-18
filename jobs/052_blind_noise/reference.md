@@ -1,10 +1,17 @@
 # What the supplied MATLAB code can establish
 
-**The 250-user Gaussian discrepancy remains open.** [Figure 3 of the single-antenna paper](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=4) reads about 2.70 dB. The [048 partial return](../049_joint_design/README.md#partial-cx3-return-from-job-048) gives 3.236 dB for 5% membership misses with true K, or 3.275 dB with the additional false-output constraint. The supplied script runs a different channel and has no Gaussian power-level branch.
+**Ask for the Gaussian driver behind [Figure 3](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=4).** At 250 users the figure reads about 2.70 dB for 5% membership misses. Our local reconstruction on the 32 Job 051 frames reaches this target at 3.247 dB, or 3.300 dB when we also require at most 2% false returns. The [earlier 048 panel](../049_joint_design/README.md#partial-cx3-return-from-job-048) gave 3.236 and 3.275 dB respectively.
 
 This read-only audit covers two local files in `docs/archive/odma-polar-reference`. SHA-256 prefixes are `a3e8dbae70a98f62` for `odma_mimo.m` and `f60aa163566238b2` for `polar_sequence.mat`. No run manifest or version identifies a published experiment. The 2018 timestamp belongs to the lookup table. Line numbers below refer to the script. No MATLAB code was executed.
 
 ## Which system is this?
+
+Setting `M = 1` and `H = ones(Ka,1)` makes line 139 add unit-gain waveforms. The script uses flat block fading, with one coefficient per user and antenna and no delayed taps. A zero gain would erase the signal. This change leaves the rest of the simulation intact.
+
+* **Power allocation.** Lines 28–47 and 117 give every report the same pilot and data powers. [Section IV and Table I](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=3) assign power by pattern index for the Gaussian experiment. At 250 users there are three groups with relative powers 0.64, 0.92 and 1.44.
+* **Removing pilots breaks detection.** With zero pilot power, the pilot matrix is zero. The correlations at line 161 and the fitted channels at line 194 are then zero. All decoder inputs at lines 209–214 vanish even if the physical channel is perfect. The [Gaussian detector in Eq. (5)](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2) ranks patterns by the sum of sample magnitudes on their data sites. Eq. (7) subtracts the reconstructed waveforms directly.
+
+The useful request is the 250-user Gaussian script or its exact shortlist slack, interference variance used for each bit, pattern ordering, polar information-bit assignment, cancellation schedule and output-list stopping rule. A single trace at 2.70 dB with the number of correct detections and decoded messages per iteration would help locate the first divergence.
 
 The configuration closely resembles [Özates, Kazemi and Duman's multiple-antenna study, Section IV](https://arxiv.org/pdf/2406.06284#page=4). At 400 users and 50 antennas that study specifies 600 active pilot symbols within 1,000 reserved uses. The script fills 1,200 reserved uses. Its single operating point also differs from the reported two-dimensional power search.
 
@@ -37,3 +44,16 @@ The cheapest useful comparison crosses the two assignments with the two SCL rule
 | Reliability order, min-sum | 4,183 | 365 | 14 |
 
 The final row recovered 0.92 fewer reports per frame than the first, paired 95% interval −2.92 to +1.13. This shows no clear first-round benefit and cannot predict later cancellation or a dB difference. No change to the frozen paper control follows from this test.
+
+## Full cancellation at the published operating point
+
+On 16 December we tested both conventions together on all 32 Job 051 frames at 250 users and 2.70 dB, including repeated pattern detection, re-encoding and cancellation. The code uses the local Gaussian simulator and preserves its interference weights, true K, known variance, shortlist and stopping rule. The assignment changes at both ends. The archived reliability sequence, filtered to length 256, matches our table. We checked the transferred CRC and polar transform on all 86 payload basis vectors. The unmodified receiver reproduced the first archived output exactly.
+
+| Local Gaussian implementation | Full messages missed out of 8,000 | Membership PUPE |
+|---|---:|---:|
+| Sorted information bits and exact log updates | 3,720 | 46.50% |
+| Reliability order and min-sum | 4,026 | 50.33% |
+
+These conventions together do not recover the published point. The paired change is +3.83 percentage points with a 95% interval from −5.93 to +13.89. This is one operating point and leaves the sign of the difference unresolved. We did not run the MATLAB driver or reproduce its tie-breaking. The experiment does not alter Job 053.
+
+Reproduce with the 046 native kernel and the 048 controls for the Job 051 seeds using `uv run python jobs/052_blind_noise/ordering.py --sic --workers 4`. [Per-frame results](../../results/dec52_blind_noise/stability/ordering-sic.txt)

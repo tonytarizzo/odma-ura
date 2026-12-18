@@ -1,6 +1,6 @@
 # Can a single blind receiver avoid catastrophic stalls?
 
-[PDF report with derivations](../../results/dec52_blind_noise/stability/stability.pdf) · [Research map](#coverage-by-research-direction) · [Run locally](#reproduce-the-measurements) · [Pending Job 051](../051_stalls/README.md#running-job-051-on-pbs)
+[PDF report with derivations](../../results/dec52_blind_noise/stability/stability.pdf) · [Research map](#coverage-by-research-direction) · [Run locally](#reproduce-the-measurements) · [Job 051 results](../051_stalls/README.md#job-051-results-on-pbs)
 
 **Use the four-level 15-bit design with the conditional retry and strict pair check as the working AWGN reference. Keep testing the tail at 275 and 320.** Eight reserved samples and the remaining data energy let the receiver estimate activity and noise. The receiver still needs a public maximum of 320, synchronized unit gains and a fixed public encoder. Neither devices nor gateway tune to the actual load. Use one expected unit of packet energy under the uniform source. Across trials the public placement bank usually changes, with a single-bank control reported separately. No frame-level power normalization, side channel, learned history, imaginary noise samples or fading model.
 

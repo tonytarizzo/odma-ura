@@ -1,0 +1,54 @@
+# Published comparisons for Job 054
+
+The closest published point for one antenna is **about 9.9 dB at 300 users for 10% membership misses**. The multi-antenna benchmarks use only 3,200 complex uses. Compare within a row. Values below are visual readings of the authors' plotted markers, with no uncertainty estimates. [Reconstructed trials and remaining gaps](transition.md) are reported separately.
+
+## Özates, Kazemi and Duman
+
+Both studies send 100 bits through one quasi-static Rayleigh block. In their respective Eq. (2), the numerator of $E_b/N_0$ is total **transmit** energy including pilots. Divide by $100N_0$, with $N_0$ the complex noise variance per antenna. A unit-mean-energy packet at $b$ dB therefore takes $N_0=10^{-b/10}/100$. Each additional independent unit-variance antenna also collects another packet's worth of energy on average. Comparing at $b+10\log_{10}M$ held fixed helps separate that effect from diversity and spatial separation.
+
+| Source | Antennas, uses | Target | Approximate required dB by active load |
+|---|---|---|---|
+| [Wireless Communications Letters 2024, Fig. 2](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=3) | 1, 30,000 | 10% membership miss | 200 → 9.7, 300 → 9.9, 400 → 10.1. No 250 marker |
+| [GLOBECOM 2024, Fig. 5](https://arxiv.org/pdf/2406.06284#page=5) | 8, 3,200 | 10% miss + false | 200 → −4.6, 250 → −4.0, 300 → −3.0 |
+| [GLOBECOM 2024, Fig. 4](https://arxiv.org/pdf/2406.06284#page=5) | 50, 3,200 | 5% miss + false | 200 → −12.4, 400 → −12.0, 600 → −11.5 |
+
+* [Single antenna, Eqs. (3)–(8) and §IV](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2). For the loads shown, 14 bits select a 4,000-symbol pilot and data mask. The remaining 86 bits plus CRC16 give 512 BPSK chips. Eight rounds of generalized orthogonal matching pursuit (gOMP) use a load-dependent batch size. The receiver fits channels with $N_0$, treats interference as noise, decodes by SCL128, refits using the decoded data and pilots, and cancels even within iterations. The magnitude-only detector and three power classes at 250 belong to the separate Gaussian experiment.
+* [Multiple antennas, Eqs. (3)–(4), Algorithm 1 and §IV](https://arxiv.org/pdf/2406.06284#page=2). At the tabulated loads, 15 bits select a subsampled Fourier pilot and mask. Polar length 1,024 gives 512 QPSK symbols. Four gOMP rounds use $\lceil(K+\Delta)/4\rceil$ picks each. The receiver uses $N_0$ in channel fitting, maximum-ratio combining, SCL128 with CRC16 and cancellation. The study searches pilot and data powers and compares two cancellation rules. At eight antennas it sends 800 pilots in 1,200 reserved uses. At 50 antennas in the table it sends 600 in 1,000. False alarms are divided by returned list size. The sum target differs from 054's separate 5% missed-copy and 2% false-copy limits.
+
+**Supplied MATLAB.** [The script](../../docs/archive/odma-polar-reference/odma_mimo.m#L5) uses 400 users, 50 antennas and 1,200 fully occupied pilot positions. Its −12 dB data setting plus $1200\times10^{-26.95/10}$ pilot energy gives **−10.589 dB** total, 27.74% spent on pilots. This is an input setting. [Lines 258–322](../../docs/archive/odma-polar-reference/odma_mimo.m#L258) use suffix truth matches to gate cancellation and stopping, and divide false hits by sent count. A practical port must use observable decisions and score complete reports externally. This read-only check agrees with [the earlier audit](../052_blind_noise/reference.md). No MATLAB simulation or attribution of these script choices to the papers.
+
+## What is already known?
+
+| Component | Prior evidence and scope |
+|---|---|
+| Real-stacked BPSK channel direction | [Abdallah and Psaromiligkos, §III](https://arxiv.org/pdf/1106.2994#page=4) derive the dominant real covariance eigenvector up to sign for a single transmitter. Searching thousands of overlapping masks with residual interference raises additional selection errors. |
+| One list for both signs | [Yuan, Coşkun and Kramer, Theorem 1 and Algorithm 1](https://arxiv.org/pdf/2102.10719#page=3) use the last polar input to reverse the transmitted signs and check both orientations with one list and an outer code in QPSK. Check the last-bit assignment for the actual BPSK generator before using its CRC syndrome. |
+| Pilot-free ODMA | [Z. Zhang, Dang and Z. Zhang, §IV](https://arxiv.org/pdf/2505.02382#page=3) use a power count with known noise, alternating low-rank factorization and joint pattern/data detection. [Yan et al.](https://doi.org/10.1109/TWC.2026.3722625) also use polarity scrambling as an auxiliary signature in pilot-free ODMA (abstract only). |
+| Unknown load | [Gao et al., Eqs. (13)–(14)](https://arxiv.org/pdf/2503.17088#page=12) study energy estimation with normalized noise. Their error bound can plateau with power at fixed antenna count. [Li et al., §§II–IV](https://arxiv.org/pdf/2608.28085#page=3) already estimate active rows from a separate segment using multiple-measurement-vector AMP in ODMA with soft-output polar decoding. |
+| Power and noise uncertainty | [Fengler et al., §§II–III](https://arxiv.org/pdf/2109.10108#page=4) study imperfect power control and estimate large-scale gains using pilot-based AMP. [H. Zhang et al.](https://arxiv.org/abs/2401.16775) infer activity with unknown noise and fading in a cell-free device-detection problem. Full unsourced payload recovery adds another requirement. |
+| False accepts | [Koning](https://arxiv.org/abs/2310.01153) gives the general group-invariance framework for evidence with null expectation at most one, including sign symmetry. Any claim for adaptive cancellation must specify which signs remain independent after search and what type of error is controlled. |
+
+## How much of the tag argument is new?
+
+[Chen et al., Algorithm 1 and Proposition 1](https://doi.org/10.1109/ACCESS.2019.2892969) use a hash as the outer polar check and discuss pairwise collisions. [Amalladinne, Chamberland and Narayanan, Lemma 11](https://arxiv.org/pdf/1809.04745#page=24) calculate the probability that a fixed erroneous fragment passes random binary parity in unsourced access. The three-wise independence of $Ax+b$ over binary vectors is standard ([Delannoy and Meel, Proposition 4](https://www.cs.toronto.edu/~meel/Papers/lics22.pdf)). Conditioning on a transmitted hash before bounding errors on a list also has precedent in [Bhattacharya, Budkuley and Jaggi, pp. 4–5](https://sagnikb.github.io/assets/pdfs/Shared_randomness.pdf#page=4), in a different setting with shared secret randomness.
+
+The narrower question here is how to charge a **whole adaptive cancellation trajectory**. Given the true tags, a hypothetical receiver that suppresses every wrong acceptance generates the same queries through the first wrong match, provided unused tag values cannot otherwise affect search. With at most two distinct true suffixes per prefix, each wrong tag on that hypothetical path remains marginally uniform. Both orientations and all attempts cost budget. The argument averages over independent public tag tables and assumes traffic and channel draws independent of their unused entries. It gives no per-table guarantee.
+
+The defensible research question is whether one fixed, affordable receiver can combine these ingredients under collisions, variable gains and unknown load and noise. Report matched end-to-end gains and limits of any error guarantee separately. This targeted review cannot establish priority.
+
+**Two further precedents.** [Gao et al., Theorem 6 and Appendix F](https://arxiv.org/pdf/2503.17088#page=58) give a single-user converse under random activity. The [calculation here](theory.md#how-expensive-is-one-weak-report) uses a hard output cap at a fixed load and separately asks what a false-fraction constraint at the adjacent load implies. [Javanmard and Montanari, LOND, Eq. (7)](https://arxiv.org/pdf/1502.06197#page=7) already use one plus the number of earlier discoveries in controlling the false discovery rate. Here the check length fixes the error allowance per query. We instead limit the number of adaptive queries and prove the conditional bound despite repeated uses of one public table. Neither the general discovery accounting nor the single-user testing idea is a priority claim.
+
+## What is worth claiming for the final receiver?
+
+**Reading the comparison.** [Özates, Kazemi and Duman, `IV and Figs. 4–5](https://arxiv.org/pdf/2406.06284#page=4) fix 100 bits, 3,200 complex uses and independent Rayleigh coefficients. They search pilot and data power. In the massive-array comparison they also take the better of two cancellation options. We freeze one local pilot/data split and one refit rule per antenna count. Our [paired measurements](closure.md) evaluate that specified implementation. Published markers are approximate external reference points and have no paired samples.
+
+**Related methods.** [Zhang, Dang and Zhang, Sec. V and Table I](https://arxiv.org/pdf/2505.02382#page=6) give an additional pilot-free benchmark at 50 antennas, 3,200 uses, 300 users and 5% combined error. Their AMP row is −11.05 dB with 16 chunks and a different polar construction. [Li et al., Sections IV–V](https://arxiv.org/pdf/2608.28085) already feed soft polar outputs back into ODMA pattern inference and iterative decoding. Their 50-antenna comparison at $10^{-3}$ is much stricter than our 5%. [Lázaro](https://elib.dlr.de/111824/1/SSA_SIC.pdf) derives a power distribution for decentralised access with cancellation under a different spreading and decoding model. [Gao et al., Theorems 5–6](https://arxiv.org/pdf/2503.17088#page=25) already use single-user reductions for converses with activity uncertainty.
+
+Do not claim priority for pilot-free operation, polar sign ambiguity resolution, soft feedback, cancellation, power shaping, or testing a single user. Three narrower contributions merit a technical review.
+
+1. How a pilot-free line estimate, reversible interference subtraction and a bounded retry work together while both load and noise are unknown. Separate wider search from the value of changing the channel estimate.
+2. Adaptive public-table accounting for a second suffix, the resulting low-load false-count bound and its use at the adjacent load. The guarantee averages over installations and relies on tag-blind proposals.
+3. A finite-pass stall calculation and a tractable optimisation of power masses under projected cancellation. Its engineering value depends on measuring the opening yield again when geometry changes. Its conclusions are exact only in the stated surrogate.
+
+These are scoped contributions to evaluate. The literature check establishes relevant precedents and leaves priority open.
+

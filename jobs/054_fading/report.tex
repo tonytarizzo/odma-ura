@@ -1,0 +1,285 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\ReportShortTitle}{Unknown gains and receive diversity}
+\input{docs/reports/report_style.tex}
+\usepackage{tikz}
+\definecolor{rust}{HTML}{B0502D}
+\definecolor{teal}{HTML}{05796C}
+\newcommand{\lead}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\subhead}[1]{\par\medskip\lead{#1}\par}
+\newcommand{\headline}[1]{{\LARGE\bfseries #1}\par{\color{accent}\rule{\linewidth}{.55pt}}\par}
+\newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\okd}{\href{https://arxiv.org/pdf/2406.06284\#page=5}{\"Ozates, Kazemi and Duman, Fig.~5}}
+\setlength{\parskip}{.48em}
+\renewcommand{\arraystretch}{1.13}
+\begin{document}
+\headline{What do extra antennas buy under fading?}
+
+\lead{A larger array makes a very weak packet less likely.}
+With one antenna, one unlucky fade can hide an entire report. With eight
+independent antennas, all eight links would have to be weak together.
+At 250 users, we measure a drop of about \textbf{18.75 dB} in required
+transmit energy. About 9.03 dB comes from collecting more energy on
+average. A further \textbf{9.72 dB} remains after that adjustment.
+
+\subhead{Energy for 250 users in 30,000 complex channel uses}
+Each device sends 100 bits with unit energy in one Rayleigh fading block.
+The receiver has no pilots, channel coefficients, activity count or
+noise variance as inputs. The targets are at most 5\% missed copies and
+2\% false among returns, averaged over frames.
+
+\begin{center}
+\begin{tikzpicture}[x=.465cm,y=.76cm,font=\small]
+\foreach \x in {-6,-3,0,3,6,9,12,15}{
+ \draw[pale,line width=1pt] (\x,.40)--(\x,-3.38);
+ \node[text=muted] at (\x,-3.85) {\x};}
+\foreach \row/\m/\a/\b/\l/\r/\bound in
+{0/1/13.54/13.54/12/14.5/10.93,1/2/4.91/7.92/4/5.5/2.78,2/4/-0.89/5.13/-1.5/-.75/-2.70,3/8/-5.22/3.81/-5.75/-5/-6.84}{
+ \node[anchor=east] at (-7.55,-\row) {$M=\m$};
+ \draw[line width=1pt,muted!60,dashed] (\a,-\row)--(\b,-\row);
+ \draw[line width=2pt,teal!55] (\l,-\row)--(\r,-\row);
+ \node[fill=rust,inner sep=1.9pt] at (\bound,-\row) {};
+ \draw[accent,line width=1.2pt,fill=white] (\b,-\row) circle[radius=3.7pt];
+ \fill[teal] (\a,-\row) circle[radius=2.4pt];}
+\node[anchor=east,text=muted] at (-7.55,-3.85){dB};
+\node[anchor=west,teal] at (-10.6,-4.58){$\bullet$ Transmit $E_b/N_0$};
+\node[anchor=west,accent] at (-2.55,-4.58){$\circ$ After adding $10\log_{10}M$};
+\node[anchor=west,rust] at (8.3,-4.58){$\blacksquare$ Lower bound};
+\end{tikzpicture}
+
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Receive antennas $M$ & 1 & 2 & 4 & 8\\
+\midrule
+No pilot, dB & 13.54 & 4.91 & $-0.89$ & $-5.22$\\
+Pilot with data refinement, dB & 14.30 & 5.48 & $-0.36$ & $-4.75$\\
+No pilot, adjusted for collected energy & 13.54 & 7.92 & 5.13 & 3.81\\
+Single-report lower bound, dB & 10.93 & 2.78 & $-2.70$ & $-6.84$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\note{Local estimates, 24 new paired frames per energy. The green bars include grid spacing and whole-frame 95\% bootstrap uncertainty. The pilot control pays 4,000 uses and 15\% of packet energy, then estimates channels again using the data. The pilot differences are sensitive to grid spacing.}
+
+\subhead{What limits the receiver?}
+Even if we remove every other packet, a correct report must stand out
+among $2^{100}$ possible messages. With at most 320 outputs, an absent
+uniform message can be listed with probability at most $320/2^{100}$.
+Testing for its known waveform against noise gives the lower bound
+above. At eight antennas the gap is about 1.63 dB. This bound assumes
+equal powers and independent Rayleigh channels.
+
+At one antenna and 13.25 dB, the weakest tenth accounted for 293 of 316
+misses. At 300 users the 10\% membership threshold was 10.14 dB
+[9.5, 11.0], close to the roughly 9.9 dB read from
+\href{https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content\#page=3}{the single-antenna study, Fig.~2}.
+The authors use pilots and a different receiver.
+
+\subhead{What if the antennas fade together?}
+On one fixed codebook over 16 more frames, four independent antennas
+at 0 dB missed 2.68\%. Giving all four the same fade raised misses
+to 24.98\%. One antenna at 6.02 dB, the same mean collected energy,
+missed 21.70\%. Four copies of the same fade still leave weak devices
+exposed.
+
+\newpage
+\headline{Reading a packet without a channel pilot}
+
+Fifteen bits select 256 positions. A length-256 polar code carries the
+remaining 85 bits and 18 checks. Each coded sign is multiplied by a public
+quarter-turn and sent at its position. A device needs just its own message
+and the public design. The channel stays constant over the packet.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\draw[->,muted!60] (-3.18,0)--(3.16,0) node[right] {I};
+\draw[->,muted!60] (0,-1.42)--(0,1.55) node[above] {Q};
+\draw[teal,thick,dashed] (-2.85,-1.25)--(2.85,1.25);
+\foreach \x/\y in {-0.3/0.13,-.18/-.20,-.12/.10,.08/-.18,.17/.20,.25/.04,.02/.00,.34/-.11,-.29/-.11,.03/.27}{
+  \fill[teal] ({2+\x},{.88+\y}) circle[radius=1.7pt];
+  \fill[rust] ({-2+\y},{-.88+\x}) circle[radius=1.7pt];}
+\node[teal] at (1.48,1.44){$+g$};
+\node[rust] at (-1.47,-1.45){$-g$};
+\node[anchor=west,text width=6.25cm] at (4.1,0)
+{Undo the public rotations on a proposed placement. The two signs now point along the same line. The receiver estimates the line before knowing a single bit.\\[5pt]\textcolor{muted}{Schematic for one antenna. With $M$ antennas the line lies in $2M$ real dimensions.}};
+\end{tikzpicture}
+\end{center}
+
+\lead{Why this works.} If a chip is $z_j=s_j g+w_j$ with $s_j=\pm1$,
+the sign disappears in $z_jz_j^\top$ apart from noise cross terms.
+With unit white noise the mean outer product is $I+gg^\top$.
+Take the leading direction, project the samples onto it and decode.
+Reversing the line flips only the last polar input, a check bit.
+One list therefore tests both directions. Fit all accepted channel
+vectors together against the original observation, subtract their
+waveforms and repeat.
+
+\subhead{Unknown phase is easier than unknown strength}
+Public rotations can put overlapping transmissions in different
+quadratures. At one antenna we estimate the interference along the
+desired direction separately at each chip. With unit channels at 2.5 dB
+this changed misses from 94.4\% to 0.4\% in the 24-bit control.
+With 25\% amplitude variation at 4.5 dB, fitting gains instead of
+subtracting a unit waveform reduced misses from 6.17\% to 4.53\%.
+Supplying the gains for demodulation gave 4.40\% on the same 12 frames.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+250 users at 3 dB, amplitude CV & Unit & 10\% & 25\%\\
+\midrule
+Previous real receiver, 052 & 0.95\% & 2.65\% & 29.55\%\\
+New equal-power receiver, 18 checks & 0.85\% & 1.10\% & 15.50\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{Misses on eight paired frames per column. CV is standard deviation divided by mean amplitude. Messages, gains and real noise draws match. The new transmitter uses both quadratures and changes the placements, code and power.}
+
+\subhead{Why we do not force a count}
+Reserve 1,024 quiet uses out of 30,000 to measure noise. Subtracting
+the noise floor estimates received energy. Even without noise, the
+Rayleigh count meter has standard deviation at least $\sqrt{K/M}$.
+At 250 users and four antennas near threshold, mean absolute errors
+were 7.65 users and 1.43\% in noise power. The accepted list determines
+the output. Exact duplicates remain ambiguous because the gains add.
+
+This receiver emits at most one report per placement. Two independent
+reports sharing the same first 15 bits therefore cost at least one miss.
+At 320 users that restriction alone costs about 0.49\% of reports on
+average. Independent uniform 100-bit messages almost never coincide
+in full. A source with frequent repetitions needs a different rule.
+
+
+\newpage
+\headline{How many checks does a packet need?}
+
+\lead{The error objective changes what we can afford to transmit.}
+Every extra check bit competes for space inside the same 256 chips.
+In a crowded frame it can prevent the first few packets from decoding.
+Without those cancellations the next round sees nearly the same
+interference.
+
+\subhead{300 users, eight antennas, 3,200 uses and $-3$ dB}
+The following comparison uses 16 matched Rayleigh frames, equal
+transmit energy and list size 32. A severe frame loses at least half of
+its reports. The checks, acceptance rules and pass limits vary as shown.
+
+\begin{center}
+\begin{tikzpicture}[x=.104cm,y=.72cm,font=\small]
+\foreach \x in {0,20,40,60,80}{
+ \draw[pale,line width=1pt] (\x,.42)--(\x,-3.4);
+ \node[text=muted] at (\x,-3.85) {\x};}
+\foreach \row/\labeltext/\val/\shade/\sev in
+{0/{24 bits, 12 passes}/73.50/rust/16,1/{24 bits, 20 passes}/39.58/rust/7,
+2/{18 bits, 20 passes}/1.13/teal/0,3/{CRC16, 20 passes}/0.69/muted/0}{
+ \node[anchor=east] at (-2,-\row){\labeltext};
+ \fill[\shade] (0,{-\row-.15}) rectangle (\val,{-\row+.15});
+ \node[anchor=west,text=\shade] at (\val,-\row){\val};
+ \node at (94,-\row){\sev/16};}
+\node[muted] at (94,.78){Severe};
+\node[anchor=east,text=muted] at (-2,-3.85){Missed (\%)};
+\end{tikzpicture}
+\end{center}
+
+Both 24-bit versions returned zero false reports. The 18-bit rule
+returned 0.021\% false and CRC16 returned 0.334\%. The distinction is
+clearer with \lead{only five users}. On 64 new frames at $+3$ dB both
+recovered every message. CRC16 added 17 false reports across 15 frames.
+The 18-bit rule added one report in one frame. Mean false fractions
+were \textbf{4.28\% and 0.26\%} respectively.
+
+\subhead{A way to budget for repeated searches}
+Each placement has its own public random binary check matrix. Apply it
+to the suffix, a constant and 16 products of disjoint bit pairs. The
+products reduce the chance that three real messages on a placement
+determine the check of a fourth. With uniform 100-bit traffic and up
+to 320 users, the exceptional configurations cost less than 0.0015\%
+in probability.
+
+For 18 bits the sign ambiguity leaves 17 check bits. Stop searching
+a placement at its first match. With $\ell$ reports already accepted, a
+false match could contribute at most $1/(\ell+1)$ to the final false
+fraction. Charge that amount for \emph{each} attempted check. The same
+search budget can then support more attempts later in a busy frame.
+Accounting for up to $20\times32$ earlier exclusions per placement gives
+\[
+ \mathbb E\!\left[\frac{\text{false copies}}{\max(1,\text{returned copies})}\right]
+ \le 0.000015+\frac{2560}{2^{17}-640}<1.965\%.
+\]
+This bounds the mean fraction over ideal random tables and traffic.
+It does not certify one installed table. The 24-bit variant instead
+bounds the chance of \emph{any} false return below 0.956\% using
+80,000 attempts. Both keep a separate fixed-bank test for silence.
+
+\note{The line estimate, polar sign reversal, hashing and discovery accounting all have precedents. The research question is how to protect an adaptive cancellation search when real messages share a placement. The full argument and its conditions are in the accompanying mathematical notes.}
+
+\newpage
+\headline{A small power spread can prevent stalls}
+
+\lead{At high load, the receiver needs a few strong packets to start.}
+With 320 users occupying 256 of 3,091 data positions each, a position
+carries 26.5 signals on average. The other 109 uses measure noise.
+Eight independent antennas make packet strengths more similar.
+Deliberately varying transmit energy can restart cancellation, while
+weakening some messages at lighter loads.
+
+\subhead{Three public rules on the same short frames}
+The four levels from 052 span 0.695 to 1.44 times mean packet energy.
+An intermediate choice replaces each level $e$ by $(1+e)/2$, spanning
+0.8475 to 1.22. Each device chooses by its own message prefix. All three
+profiles have mean one. Each row uses 16 fresh paired frames with the
+same 18-bit receiver and eight independent antennas.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Missed copies & Equal & Intermediate & Full spread\\
+\midrule
+200 users at $-4.6$ dB & 4.28\% & 5.88\% & 10.25\%\\
+250 users at $-4.0$ dB & 2.28\% & 3.05\% & 6.53\%\\
+320 users at $-3.0$ dB & 30.80\% & \textbf{1.62\%} & 2.99\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+At 320 users, five equal-power frames failed severely. Neither other
+profile had a severe failure. At 200 users the intermediate profile
+cost 1.59 percentage points [0.91, 2.31]. At 320 it saved 29.18 points
+[12.50, 46.31]. The difference comes largely from a few frames.
+
+\subhead{Freeze the intermediate design and vary only the load}
+One fixed public bank, $-3$ dB and 24 new frames at each load.
+The receiver has no information from earlier frames.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Users & 5 & 100 & 200 & 250 & 300 & 320\\
+\midrule
+Missed (\%) & 0 & 1.00 & 1.35 & 1.50 & 1.26 & 2.24\\
+False (\%) & 0 & 0.083 & 0.042 & 0.017 & 0.056 & 0.092\\
+Mean seconds & 0.86 & 1.30 & 1.87 & 2.37 & 3.52 & 4.97\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+No severe frame was observed. All 24 idle frames returned nothing.
+Times include building the public bank on a local Mac. For 250 users
+\okd\ shows roughly $-4$ dB for 10\% combined error.
+At that energy the intermediate rule in the first table gave 3.15\%
+combined error. The authors use pilots and QPSK. Their plotted
+thresholds are external references.
+
+\subhead{The remaining limitation is receive diversity}
+At 250 users on this same bank, correlation $0.7^{|i-j|}$ between
+antennas raised misses from 1.50\% to \textbf{62.42\%}. Independent
+fades with common 25\% amplitude variation per device gave 8.35\%.
+On 16 further paired frames with new banks, moving from $-3$ to
+$-2$ dB cut misses from 46.35\% to 2.70\% with correlation and from
+8.55\% to 3.95\% with common amplitude variation.
+
+\lead{Job 054 is ready for PBS.} It compares the energy cost of the
+three fixed profiles across four loads with independent fading.
+
+\note{16 December 2026 \enspace$\cdot$\enspace One synchronous flat fading block. No retransmissions or feedback.}
+\end{document}

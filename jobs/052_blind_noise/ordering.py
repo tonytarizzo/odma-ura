@@ -1,11 +1,14 @@
-"""Transfer two coding conventions to the first Gaussian shortlist, without using the archived implementation."""
+"""Test two coding conventions in the Gaussian receiver, on the first shortlist or through cancellation."""
+from argparse import ArgumentParser
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 from blind import geometry, radio, scl
@@ -90,7 +93,7 @@ def trial(seed, kernels):
     return result
 
 
-if __name__ == "__main__":
+def shortlist():
     with rules() as kernels:
         x = np.array([trial(seed,kernels) for seed in range(5218101,5218125)])
     print("24 first shortlists, K250 2.70 dB. In shortlist / recovered / false copies")
@@ -99,3 +102,65 @@ if __name__ == "__main__":
     for name, row in zip(names, x.transpose(1,0,2)):
         delta = row[:,1]-x[:,0,1]
         print(name, row.sum(0), "change in recovered per frame", delta.mean(), np.quantile(w@delta,[.025,.975]))
+
+
+def cancellation(seeds):
+    """Use the same polar assignment when transmitting, checking CRC and subtracting accepted packets."""
+    import tin_control
+
+    rows = []
+    scl.install()
+    with rules() as (_, kernel):
+        for seed in seeds:
+            m = radio.geometry(seed, 0)
+            code = m.code
+            order = _RELIABILITY[_RELIABILITY < code.n][-code.k:]
+            np.testing.assert_array_equal(np.sort(order), code.information)
+            code.information = order.copy()
+            obs, labels = radio.transmit(m, 0, seed, 250, 2.70)
+            imag = np.random.default_rng([390274, seed, 0]).standard_normal(m.n)*np.sqrt(obs.noise_var)
+            if scl._kernel() is not kernel:
+                raise RuntimeError("Expected the min-sum kernel")
+            # The original receiver constructs a new sorted decoder. Reuse this frame's code instead.
+            with patch.object(tin_control, "RepetitionPolarCode", lambda *args: code):
+                out, meta = tin_control.shortlist_native(radio.project(obs,250), imag)
+            stats = radio.score(labels,out)
+            rows.append((seed,stats["membership"],stats["false"],stats["length"],meta["calls"]))
+    return rows
+
+
+def full_test(workers):
+    import pbs
+    from evidence import paired_ci
+
+    seeds = [s for s,(k,_,_) in pbs.schedule().items() if k==250]
+    if not 1 <= workers <= len(seeds):
+        raise ValueError("Expected one to 32 local workers")
+    ref = {r["seed"]:r for r in pbs.prior(seeds) if r["arm"]=="oz" and r["db"]==270}
+    if ref.keys()!=set(seeds):
+        raise ValueError("Expected all paired K250 paper controls from 048")
+    scl.install()
+    check = pbs.curves.evaluate(pbs.curves.make_bank(seeds[0]),seeds[0],250,270,"oz")
+    if dict(check["action"])!=dict(ref[seeds[0]]["action"]):
+        raise ValueError("Unmodified Gaussian receiver disagrees with the archive")
+    with ProcessPoolExecutor(workers) as pool:
+        chunks = pool.map(cancellation, [seeds[i::workers] for i in range(workers)])
+        tested = {s:row for chunk in chunks for s,*row in chunk}
+    print("seed, archived miss and false, transferred miss, false, length and calls")
+    for s in seeds:
+        print(s,ref[s]["final"]["membership"],ref[s]["final"]["false"],*tested[s])
+    old = np.array([ref[s]["final"]["membership"] for s in seeds])/250
+    new = np.array([tested[s][0] for s in seeds])/250
+    print("K250 at 2.70 dB. Membership miss % before / after",100*old.mean(),100*new.mean())
+    print("Paired change in percentage points, 95% interval",100*(new-old).mean(),paired_ci(100*(new-old)))
+
+
+if __name__ == "__main__":
+    cli = ArgumentParser()
+    cli.add_argument("--sic", action="store_true", help="Full Gaussian cancellation on the Job 051 panel at 2.70 dB")
+    cli.add_argument("--workers", type=int, default=1)
+    args = cli.parse_args()
+    if args.sic:
+        full_test(args.workers)
+    else:
+        shortlist()

@@ -37,9 +37,43 @@ Follow-up after the bounded study. Compare the one-rival 051 receiver on the sam
 
 With 045 powers the 14 minus 15 bit miss differences have paired 95% intervals of [−11.07, 1.97] and [−1.16, 2.81] percentage points. Neither establishes a prefix preference. At 300 the median miss rate actually falls from 1.0% to 0.5% with 15 bits. A few severe stalls reverse the means. At 320 the change from 050 back to 045 powers with 15 bits saves 5.83 points [0.08, 13.16]. This comparison was selected after observing the failures. Confirm on fresh frames. Severe means at least half the frame missed.
 
+## Job 051 results on PBS
+
+**16 December 2026. Keep the fixed 052 receiver with the conditional retry as the blind reference for 053.** Job 051 is the array number. It evaluates the four-level design from 052 with no load or noise input. No collision check or 053 joint recovery was run. [Comparison](../../results/dec51_stalls/cluster/91f247cd4f8280370302014341fd1cbbd718745e7993fb3b9da3a8f54fc8e3ed/comparison.png) · [All measured curves](../../results/dec51_stalls/cluster/91f247cd4f8280370302014341fd1cbbd718745e7993fb3b9da3a8f54fc8e3ed/curves.png) · [Paired statistics](../../results/dec51_stalls/cluster/91f247cd4f8280370302014341fd1cbbd718745e7993fb3b9da3a8f54fc8e3ed/summary.txt)
+
+All 96 indices returned both files, for 960 primary calls. We checked seeds, placement banks, release, grids and full-message scores, including the 480 original actions before any retry. All 5,216 paired 048 decisions at 250 were available. The local merge reproduced the HPC summary and all 208 rows of the node table. All 3,648 archived decisions used by 053 passed validation.
+
+### How much energy is needed?
+
+Each estimate interpolates the last failing-to-passing transition for at most 5% missed copies and 2% false among returns on 32 paired frames per energy. Lower is better. The last columns are measurements at the first passing node for the blind design with retry. Count error is the mean absolute error after rounding and clipping to 0–320. Variance error is the mean absolute relative error before decoding.
+
+| Users | Supplied variance, dB | Blind primary, dB | Blind + retry, dB | Measured dB | Miss / false | Count error | Variance error | Mean / p95 seconds |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 250 | 2.146 | 2.136 | **2.135** | 2.15 | 3.41% / 0.43% | 2.22 | 3.79% | 29.8 / 52.5 |
+| 300 | 2.948 | 2.976 | **2.946** | 3.00 | 0.92% / 0.03% | 2.34 | 5.23% | 36.3 / 75.4 |
+| 320 | 3.499 | 3.457 | **3.421** | 3.50 | 2.96% / 0.46% | 1.03 | 3.23% | 39.1 / 58.6 |
+
+Only the 250-user control isolates the variance input. Blind primary minus supplied was −0.009 dB, with a paired 95% range of −0.30 to +0.20 including grid uncertainty. At 2.07 dB misses rose from 9.28% to 12.59% without that input. At 2.15 dB they fell from 4.75% to 3.41%. At 300 and 320 the supplied reference uses the original 14-bit 051 design. The count ceiling helps at 320, where the raw count error at 3.50 dB was 1.74.
+
+At 250 the 052 retry receiver saves **0.545 dB** against DEC-38 +24 (2.681 dB), with a paired 95% interval including grid uncertainty of 0.37–0.65. Savings against 048 (2.420 dB) were 0.285 dB and against 049 (2.098 dB) were −0.037 dB. The 049 difference is unresolved. The local paper reconstruction required 3.300 dB under both constraints and 3.247 dB under membership alone. See the [Figure 3 audit](../052_blind_noise/reference.md).
+
+### Why are the dB gains from retries small?
+
+At 300 users the retry saved 207 reports in one frame at 3.00 dB. Misses fell from 3.07% to 0.92%. Both pass. At 2.80 dB both fail with 19.10% and 16.03% missed. The [two steep segments](../../results/dec51_stalls/cluster/91f247cd4f8280370302014341fd1cbbd718745e7993fb3b9da3a8f54fc8e3ed/crossing.png) cross 5% only 0.030 dB apart. This is smaller than the measurement spacing. The grid alone puts both thresholds between 2.80 and 3.00 dB.
+
+Across all energies the conditional path ran 68 times in 480 trials and changed 35 outputs. It reduced misses on 33 and increased them on two. It added 30% to total blind runtime on this deliberately difficult grid and 4–9% to mean time at the three passing nodes. At 320 and 3.50 dB it changed no output here. Combining these 32 frames with the 128 disjoint [earlier retry trials](../052_blind_noise/stability.md) gives 5.38% → 2.94% missed and 10 → 4 frames losing at least half the reports.
+
+At 320 and 3.50 dB, seed 5150058 caused **214 of 303 misses**. Its raw count was 320.38 and its initial variance estimate was within 0.14% of the truth. The search returned just 121 messages, including 15 false ones. This is a useful case for 053 to revisit. Its contribution to the mean is large enough that another 32-frame panel could look quite different.
+
+### What did the earlier array add?
+
+The separate known-variance release `2a6ceaeef7782a87` matches commit `fc77cb2`. Task 192 lacked the `base.budget` and `base.rescue` files for seed 5150128. We ran just those 14 calls locally from that snapshot, kept them under `local-fill/` apart from the returned files and rescored all 10,624 decisions. The [64-frame thresholds](../../results/dec51_stalls/cluster/2a6ceaeef7782a87521901889755a5aa2cb075e4df6c4d57126362d123eaf3ca/thresholds.txt) show no consistent 14-bit advantage. With the original powers, the one-rival 14 / 15-bit estimates were 2.294 / 2.207 dB at 250, 2.896 / 2.898 at 300 and 3.589 / 3.546 at 320.
+
+For a direct comparison we used **only the 32 common seeds** at each high load. This excludes the local fill. The repeated 14-bit control returned identical messages at every shared energy. At 300 users and 3.00 dB, 049, 050 fixed, 051 14-bit and 052 blind with retry missed 43.36%, 8.52%, 2.26% and 0.92%. At 320 and 3.50 dB the same methods missed 70.89%, 24.39%, 4.92% and 2.96%. These are complete designs with different encoders and decoders.
+
 ## Running Job 051 on PBS
 
-**One pending array covers the new [blind receiver](../052_blind_noise/stability.md) and its controls.** This replaces the unrun 051 and 052 plans. The calibration study and all research below retain their original local commands. No separate 050 or 052 submission is needed.
+**The array is complete.** These commands document the [blind receiver](../052_blind_noise/stability.md) and its controls for reproduction. No separate 050 or 052 submission is needed.
 
 After syncing the checkout, use the wrapper from the repository root. Only `submit` contacts PBS.
 

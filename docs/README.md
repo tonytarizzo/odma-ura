@@ -10,6 +10,14 @@
 
 Use the current state for decisions. Keep setup, results and execution commands with the numbered job. Older entries reflect their original assumptions, including when the true load was available.
 
+## Open research questions
+
+The [nine-question research map](../jobs/054_fading/array.md#research-map) and [three follow-up studies](../jobs/054_fading/closure.md) cover independent Rayleigh arrays. Keep antenna correlation and large-scale fading outside this comparison.
+
+- Confirm the required energy and the value of the refitted retry on independent Job 054 installations.
+- Check whether first-pass calibration reliably screens a new design before claiming transfer to other geometries.
+- Audit the adaptive tag and adjacent-load bounds, and separate these contributions from established methods in the write-up.
+
 ## Mathematical references
 
 | Report | What to use it for |
