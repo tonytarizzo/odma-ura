@@ -34,6 +34,7 @@ jobs/*/results_*/
 # Curated research documentation is versioned; generated artifacts remain local.
 docs/*
 !docs/README.md
+!docs/TODO.md
 !docs/CURRENT_STATE.md
 !docs/EXPERIMENT_BANK.md
 !docs/logs/

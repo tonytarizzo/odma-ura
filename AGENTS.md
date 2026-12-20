@@ -24,6 +24,7 @@ This repository is a research testbed for ODMA-aware unsourced random access dec
 - Prioritize exactness of the ODMA+URA scenario, decoder target, oracle assumptions, and metrics.
 - Label oracle-aided baselines clearly.
 - Keep generated plots/results out of git unless explicitly requested.
+- After a research pass, follow [the research guide](docs/README.md#keeping-the-record-current) to update and prune the handover, experiment bank and task list.
 - Avoid turning the repo into production software infrastructure; this is a research framework.
 
 ## Environment And Commands

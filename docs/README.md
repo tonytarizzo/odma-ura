@@ -3,20 +3,18 @@
 | Looking for | Start here |
 |---|---|
 | Current assumptions, conclusions and gaps | [Current state](CURRENT_STATE.md) |
-| Findings, possible contributions and limits by direction | [Research map](../results/dec51_stalls/research-map.pdf) and [source](../jobs/051_stalls/contributions.tex) |
+| Current tasks and deferred ideas | [Research tasks](TODO.md) |
+| Findings and limits by direction | [Rayleigh arrays](../jobs/054_fading/array.md#research-map) · [Unit gains](../jobs/051_stalls/contributions.tex) |
 | The original list of open questions | [Unknown-load study design](explorations/unknown_load/README.md#what-to-fix-and-what-to-open) |
 | Experiments, configurations and reproduction | [Experiment bank](EXPERIMENT_BANK.md) and the README beside each job |
 | Detailed history and corrections | [Tractability log](logs/POLAR_TRACTABILITY_LOG.md) |
 
-Use the current state for decisions. Keep setup, results and execution commands with the numbered job. Older entries reflect their original assumptions, including when the true load was available.
+## Keeping the record current
 
-## Open research questions
+At the end of each research pass, update the handover, experiment bank and task list together. Replace stale conclusions, cut repetition and keep the existing format.
 
-The [nine-question research map](../jobs/054_fading/array.md#research-map) and [three follow-up studies](../jobs/054_fading/closure.md) cover independent Rayleigh arrays. Keep antenna correlation and large-scale fading outside this comparison.
-
-- Confirm the required energy and the value of the refitted retry on independent Job 054 installations.
-- Check whether first-pass calibration reliably screens a new design before claiming transfer to other geometries.
-- Audit the adaptive tag and adjacent-load bounds, and separate these contributions from established methods in the write-up.
+- Keep decisions and assumptions in the handover. Put results and commands beside the job and link them once from the bank.
+- In [TODO.md](TODO.md), use only **To do** and **Later**. Write one short action per bullet on one source line. Move or remove it when priorities change or the work is complete.
 
 ## Mathematical references
 

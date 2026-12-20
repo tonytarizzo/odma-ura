@@ -1,8 +1,54 @@
 # Independent Rayleigh arrays · final candidate and evidence
 
-**17 December 2026.** [Research map](array.md#research-map) · [Service design](design.md) · [New PBS plan](README.md#running-job-054-on-pbs) · [Prior art](literature.md)
+**19 December 2026.** [Research map](array.md#research-map) · [Service design](design.md) · [PBS reproduction](README.md#running-job-054-on-pbs) · [Prior art](literature.md)
 
-## What the complete system buys
+## Independent Job 054 confirmation
+
+**Keep the four-level design for eight antennas when traffic can reach 320 devices.** At 300 devices it needed **−4.84 dB**, within 0.01 dB of the earlier −4.83 dB. That saves **41%** of transmit energy against the fixed-split pilot reconstruction and roughly **35%** against the published curve. The clearest gains are at high loads.
+
+[Energy plot](../../results/dec54_fading/cluster/34f49d22d02057d4b67b1c5bd98784a75b2d5986c68ff6276c71d931be756631/energy.png) · [Paired frame outcomes](../../results/dec54_fading/outcomes.png) · [Thresholds](../../results/dec54_fading/cluster/34f49d22d02057d4b67b1c5bd98784a75b2d5986c68ff6276c71d931be756631/thresholds.csv) · [Measured points](../../results/dec54_fading/cluster/34f49d22d02057d4b67b1c5bd98784a75b2d5986c68ff6276c71d931be756631/nodes.csv)
+
+100 bits, 3,200 complex uses, eight independent Rayleigh antennas. Values are required transmit $E_b/N_0$ in dB at 10% mean combined error, lower is better. Add the fraction of messages missed and the fraction of returned messages that are false, then average across frames. The false fraction is zero for an empty list. Interpolate the last crossing. Savings use unrounded values. The ranges include both paired resampling and energy grid spacing.
+
+| Devices | Frames per point | [Published Fig. 5](https://arxiv.org/pdf/2406.06284#page=5) ≈ | Pilot reconstruction | Fixed design | Saving vs reconstruction, dB |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 12 | — | — | −6.10 | — |
+| 50 | 12 | — | — | −5.59 | — |
+| 100 | 16 | −5.3 | −5.37 | −5.65 | 0.28 [−0.30, 0.90] |
+| 150 | 16 | −5.0 | −5.07 | −5.44 | 0.37 [−0.25, 1.05] |
+| 200 | 16 | −4.6 | −4.66 | −5.33 | **0.68** [0.15, 1.40] |
+| 250 | 20 | −4.0 | −4.10 | −5.11 | **1.00** [0.60, 1.70] |
+| 300 | 24 | −3.0 | −2.55 | −4.84 | **2.29** [1.90, 2.60] |
+| 320 | 32 | — | — | −4.67 | — |
+
+The published points are approximate readings. The [reconstruction](transition.md) knows load and noise, fixes 25% of energy in pilots and uses a different waveform, code and cancellation rule. The paper searches power splits. Our receiver estimates load, noise and channel vectors from the frame, with 109 quiet uses inside the same 3,200. This comparison measures whole systems. At 300 devices the gap grew from 2.08 to 2.29 dB mainly because the reconstruction moved from −2.75 to −2.55 dB. Across the five common loads the new fixed-design thresholds are within 0.14 dB of the earlier ones.
+
+**Energy accounting.** Mean packet energy over the public table is exactly one. Across the five comparison loads the realised sample means were within 0.03 dB of that budget. At 300 devices the realised mean was 0.996. The pilot control spends one unit per packet including pilots.
+
+**At the same nominal energy.** At 300 devices and −3 dB, combined error averaged 31.37% for the reconstruction and 0.79% for our system. The reconstruction missed at least half the messages in 7 of 24 frames, compared with none of ours. Its pilot search missed only 0.625 of 300 devices per frame on average. The main loss came after pilot detection. Our first pass recovered 48.8 correct packets on average versus 24.3, giving cancellation a stronger start. This describes the reconstruction only.
+
+### Which changes mattered?
+
+At 320 devices, keep the public four-level transmitter and the observations fixed. A severe frame misses at least half the messages. The review runs last, so removing just its appended reports cleanly isolates tentative subtraction. The small increments below are estimates on this particular grid.
+
+| Eight-antenna receiver | 10% crossing | Mean error at −4.4 dB | Severe frames |
+|---|---:|---:|---:|
+| Baseline with verified cancellation | −4.068 dB | 32.29% | 11/32 |
+| Add tentative interference subtraction | −4.605 dB | 7.12% | 0/32 |
+| Also review shared placements | −4.616 dB | 6.77% | 0/32 |
+| Also retry once on a stalled pass | −4.671 dB | 5.72% | 0/32 |
+
+* **Subtraction** accounts for about 0.54 of the 0.60 dB difference in this order. Partially subtracting other tentative packets before checking each candidate increased correct first-pass reads from 26.1 to 33.0 at −4.4 dB.
+* **Retry** reduced combined error on 375 of 400 paired comparisons and tied on 25. These reuse 68 draws across energies. False reports rose from 133 to 151 in total. The estimated savings were 0.126 dB at 8 antennas / 250 users, 0.055 at 8 / 320 and 0.112 at 16 / 320. Decoder time rose 15–24%. The grid-aware ranges all include zero. At 8 / 320 and −4.9 dB severe frames fell from 13 to 7, still well above the target in mean error.
+* **Refitting versus widening the list.** With 320 devices and 16 antennas, the previous receiver, a single wider list and the two-list retry required −8.606, −8.693 and −8.718 dB. At four antennas both retries needed about +2.92 dB. A specific energy benefit from the refitted direction remains unresolved. The eight-antenna array did not include the width-only control.
+
+**Power trades ordinary misses for protection against stalls.** With the final receiver at 320 devices and −4.4 dB, equal energy won on 29 of 32 draws, averaging 3.02% against 5.75% on those 29. On the other three it averaged 78.41% against 5.43%. Across all 32 the means were **10.09% vs 5.72%**. One of the three exhausted its check budget. Removing that pair still gives 7.66% vs 5.78%. The equal-energy grid starts at −4.4 dB and 5,173 of 10,000 resampled crossings are unbracketed, so avoid quoting a precise energy saving. At −4.0 dB equal energy won on average (1.89% vs 3.59%). At 100 devices it needed about 0.41 dB less energy. A deployment with a lighter load ceiling could reasonably choose equal energy.
+
+**Other targets and costs.** At 50 antennas the 5% combined target gives −12.66 vs −12.40 dB at 200 devices and −12.40 vs −12.20 at 300, fixed design first. Both ranges for the difference include a tie. At 300 and −12.1 dB mean decoding took 40.3 s vs 8.1 s, excluding setup. At eight antennas and 300 devices the ordering reversed at −3 dB (6.0 s vs 40.9 s). Under the separate 5% missed and 2% false limits the eight-antenna fixed design required −4.38 dB at 300 and −4.30 at 320. These are different targets from the paper comparison.
+
+**Integrity.** The release and full manifest matched. Re-scoring the saved actions reproduced all 137 measured points, 150 paired comparisons and 168 threshold rows. The 212 tasks contain 2,564 receiver decisions and use 32 new public installations reused across loads. All 12 silent frames returned nothing. At 320 and −4.6 dB, the unclipped activity estimate was off by 7.1 devices on average and the mean absolute relative noise error was 2.84%. No final run exhausted its check budget. The 10-device estimate uses only 120 transmitted messages per energy. Run `uv run --no-sync python jobs/054_fading/outcomes.py` from the repo root for the [paired plot and review decomposition](outcomes.py).
+
+## Earlier local comparison · 17 December 2026
 
 **Keep the existing public four-level transmitter at eight antennas. Add one bounded polar retry to the joint receiver.** At 300 users the complete system needs about 38% less mean transmit energy than our fixed-split implementation of the pilot design. The advantage shrinks at lighter load. The latest retry alone contributes a small part of the difference.
 
@@ -20,10 +66,12 @@ At eight antennas, 100 bits and 3,200 complex uses, the target is 10% mean membe
 
 * The local pilot control has the true count and noise, 25% of nominal packet energy in pilots, QPSK and list 128. The published experiment searched power splits. The [reconstruction](transition.md) fixes its choices and charges total pilot plus data energy. Different encoding dimensions and side information make this a **system** comparison.
 * Our baseline has the same transmitter, covariance shortlist, gate and 32 ordinary passes as the final receiver. It omits tentative interference subtraction, shared-placement review and the new retry. At 300 users the three changes together account for about 0.29 dB of the 2.08 dB gap. At 100 users the gap is small enough that grid uncertainty includes a tie.
-* The 104 historical draws pair the source words, iid gains, noise samples and public seeds at each load. Each design uses its own waveform. We verified the original pilot and baseline actions before replaying the final design and paired entire draws in 10,000 bootstrap replicates. These observations informed earlier research. [Job 054](README.md#running-job-054-on-pbs) is the independent test. No published comparison is extrapolated to 320 users.
+* The 104 historical draws pair the source words, iid gains, noise samples and public seeds at each load. Each design uses its own waveform. We verified the original pilot and baseline actions before replaying the final design and paired entire draws in 10,000 bootstrap replicates. These observations informed earlier research. The [independent confirmation](#independent-job-054-confirmation) uses fresh observations and installations. No published comparison is extrapolated to 320 users.
 * At **50 antennas** use a different 5% target. On three range-finding draws at 300 users we measured 10.56%, 2.11% and 0.56% at −12.7, −12.1 and −11.5 dB. At 200 users the result at −12.4 dB was 2.17%. These locate the new energy grids only. See [comparison limits](literature.md#what-is-worth-claiming-for-the-final-receiver).
 
-## What to install
+## Frozen eight-antenna reference
+
+**19 December 2026.** Use the `anchor` service with the `final` receiver from commit `35b1d84a2095d1076da2fccf73bf057fa791a828` as the reference for subsequent comparisons. The completed Job 054 release is `34f49d22d02057d4b67b1c5bd98784a75b2d5986c68ff6276c71d931be756631`. The [regression test](test_design.py) fixes the parameters and the energy assigned to every prefix. The design is fixed across loads. Each installation draws a public table once, and the reported results cover multiple installations.
 
 For 100 uniform bits and 3,200 complex uses at eight independent antennas, install one public 15-bit placement map, 18 check bits inside a length-256 polar code, scrambled and quarter-turned BPSK, 109 quiet positions and four energy levels (0.771, 0.831, 0.966, 1.330, rounded). The placement fixes the level. Mean packet energy is one. Each terminal knows only its message and this public installation. The receiver starts cold with no user count, noise level or channel coefficients. Each device has one independent unit-variance complex Gaussian gain per antenna throughout a frame. No transmit inversion, path loss, correlation or synchronisation errors.
 

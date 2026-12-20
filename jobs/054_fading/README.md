@@ -1,6 +1,6 @@
 # 054 · Reading ODMA–polar packets through unknown gains
 
-**Start with [the final candidate and comparisons](closure.md).** On independent Rayleigh arrays the receiver estimates activity and noise from a cold start, subtracts tentative interference, refits channels after verified decodes and makes one wider attempt when cancellation stalls. [Current PBS plan](#running-job-054-on-pbs) · [Nine design questions](array.md#research-map) · [Design from service requirements](design.md) · [Original paper reconstruction](transition.md).
+**Start with [the independent results and comparisons](closure.md).** On independent Rayleigh arrays the receiver estimates activity and noise from a cold start, subtracts tentative interference, refits channels after verified decodes and makes one wider attempt when cancellation stalls. [PBS reproduction](#running-job-054-on-pbs) · [Nine design questions](array.md#research-map) · [Design from service requirements](design.md) · [Original paper reconstruction](transition.md).
 
 ## Earlier single-installation study
 
@@ -128,7 +128,9 @@ The supplied MATLAB uses pilots, true activity and noise inputs, and suffix trut
 
 ## Running Job 054 on PBS
 
-**Prepared, unsubmitted.** [The only active array](final54.py) uses the final receiver. The old grid in `pbs.py` exists only to recover the historical local comparison. No dependency on Job 053. The primary curves use 100 bits, 3,200 complex uses, unit mean packet energy including pilot power, independent Rayleigh fading and mean membership miss plus mean false fraction among returned reports. The blind receiver has no load, noise or gain inputs. The local pilot control is supplied load and noise. Its splits are fixed at 25% for eight antennas and 30% for 50. Published figure markers are separate.
+**Completed and verified on 19 December 2026.** All 212 tasks and the merge are present for release `34f49d22d020`. [Results and ablations](closure.md#independent-job-054-confirmation). No resubmission is needed. The commands below document reproduction.
+
+[The array](final54.py) uses the final receiver. The old grid in `pbs.py` exists only to recover the historical local comparison. No dependency on Job 053. The primary curves use 100 bits, 3,200 complex uses, unit mean packet energy including pilot power, independent Rayleigh fading and mean membership miss plus mean false fraction among returned reports. The blind receiver has no load, noise or gain inputs. The local pilot control is supplied load and noise. Its splits are fixed at 25% for eight antennas and 30% for 50. Published figure markers are separate.
 
 | Antennas | Active | What the comparison decides |
 |---:|---|---|
@@ -137,7 +139,7 @@ The supplied MATLAB uses pilots, true activity and noise inputs, and suffix trut
 | 16 | 320 | Isolate the effect of more paths from channel refinement near the 10% crossing. |
 | 50 | 200, 300 | Compare the blind and pilot receivers at the 5% target. |
 
-Each task shares the messages, channels, standardised noise and relevant public books across the energy sweep and all arms for its load. Use fresh observation seeds starting at 5970001. Use the same independent installations starting at 5980001 across loads, one per draw within each load. Intervals resample paired draws within a load. The 212 tasks contain 2,564 decisions plus one dependent merge. Budget roughly 6–8 summed worker-hours at local timings, dominated by 320-user and 50-antenna tests. This is a planning estimate. PBS walltime requests are 30 minutes per single-core task with 4 GB, and scheduling and billing are site-dependent.
+Each task shares the messages, channels, standardised noise and relevant public books across the energy sweep and all arms for its load. Observation seeds start at 5970001. Independent installations starting at 5980001 are reused across loads, one per draw within each load. Intervals resample paired draws within a load. The 212 tasks contain 2,564 decisions plus one dependent merge. Recorded setup and receiver time totalled about 10.1 worker-hours, counting each shared setup once. This excludes compilation, scheduling and merge time. PBS walltime requests are 30 minutes per single-core task with 4 GB.
 
 From the local checkout root, assuming the existing cluster checkout already has the 046 kernel source, framework, baselines and locked environment used by 053, copy this folder alone.
 

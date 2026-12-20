@@ -4,12 +4,11 @@ Research testbed for unsourced random access, with structured encoders and learn
 
 ## Current research
 
-[Start with the current state and assumptions](docs/CURRENT_STATE.md). Each active terminal sends 100 useful bits in a shared frame of 30,000 real channel uses. The receiver must recover messages and their multiplicities without knowing how many terminals transmitted. The latest study measures when successive cancellation stops early and which wrong messages can be corrected.
+[Current state and assumptions](docs/CURRENT_STATE.md) · [Research guide](docs/README.md) · [Research tasks](docs/TODO.md) · [Experiment bank](docs/EXPERIMENT_BANK.md)
 
-- [Research guide](docs/README.md) links the mathematical reports and older experiments.
-- [Experiment bank](docs/EXPERIMENT_BANK.md) locates the jobs, their comparisons and reproduction instructions.
-- [Receiver study](jobs/051_stalls/README.md) includes the research map, mathematical results and comparison against DEC-38. For Jobs 049–051 use the [single focused array](jobs/051_stalls/README.md#running-job-051-on-pbs).
-- [Count loss and the October metric correction](docs/reports/07_polar_decoding_from_posterior.tex) explain how to interpret historical IID results with repeated messages.
+The [frozen receiver](jobs/054_fading/closure.md) recovers 100-bit reports over 3,200 complex channel uses with eight independent Rayleigh antennas. It estimates activity, noise and channel gains from one frame. [Paper comparisons](jobs/055_comparisons/README.md) separate published settings from transfers. The [unit-gain reference](jobs/052_blind_noise/stability.md) uses 30,000 real channel uses.
+
+[Count loss and the October metric correction](docs/reports/07_polar_decoding_from_posterior.tex) explain how to interpret historical IID results with repeated messages.
 
 ## Repository Layout
 

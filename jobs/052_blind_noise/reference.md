@@ -1,6 +1,12 @@
 # What the supplied MATLAB code can establish
 
-**Ask for the Gaussian driver behind [Figure 3](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=4).** At 250 users the figure reads about 2.70 dB for 5% membership misses. Our local reconstruction on the 32 Job 051 frames reaches this target at 3.247 dB, or 3.300 dB when we also require at most 2% false returns. The [earlier 048 panel](../049_joint_design/README.md#partial-cx3-return-from-job-048) gave 3.236 and 3.275 dB respectively.
+**20 December 2026 · Gaussian update.** The later file `odma1.m` is a 100-user equal-power Gaussian example. We translated its receiver rules into Python/C++ and adapted them to three powers at 250 users, summing candidate powers on overlaps. Ranking real magnitudes, within-pass cancellation, shortlist schedule, information ordering and min-sum updates together change the 5% full-message miss crossing from 3.27 to 2.97 dB on 48 paired frames per energy. The fixed blind control needs 2.19 dB and never returns more than 250 messages on this grid. A 2% false-return check changes neither crossing. At 225 users the reconstruction moves from 2.77 to 2.53 dB. The remaining 0.27 dB at 250 is unresolved. The supplied driver does not specify unequal-power handling. No native MATLAB run or matching random stream is claimed.
+
+[Local readback instructions](../../results/dec52_blind_noise/gmac_check/reproduce.txt) · [250-user table](../../results/dec52_blind_noise/gmac_check/crossing-250.csv) · [Supervisor report](../../output/pdf/odma-polar-supervisor-update.pdf)
+
+## Earlier audit of the multi-antenna driver
+
+**Historical comparison with [Figure 3](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=4).** At 250 users the figure reads about 2.70 dB for 5% membership misses. Our local reconstruction on the 32 Job 051 frames reaches this target at 3.247 dB, or 3.300 dB when we also require at most 2% false returns. The [earlier 048 panel](../049_joint_design/README.md#partial-cx3-return-from-job-048) gave 3.236 and 3.275 dB respectively.
 
 This read-only audit covers two local files in `docs/archive/odma-polar-reference`. SHA-256 prefixes are `a3e8dbae70a98f62` for `odma_mimo.m` and `f60aa163566238b2` for `polar_sequence.mat`. No run manifest or version identifies a published experiment. The 2018 timestamp belongs to the lookup table. Line numbers below refer to the script. No MATLAB code was executed.
 

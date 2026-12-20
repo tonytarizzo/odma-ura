@@ -1,17 +1,21 @@
 # Experiment bank
 
-Updated **16 December 2026**. This document maps research questions and algebra to executable scripts,
-fixture contracts and retained results. [CURRENT_STATE.md](CURRENT_STATE.md) owns priorities;
-Reports 7–10 own the exact foundations, encoder, lettered algebra and complete decoder catalogue.
-Report 9 Entries A–AL include the tractability operations previously documented in Report 11. The
-[former Report 11](archive/polar_reference/11_tractable_polar_decoding_full_2026-11-03.tex) is preserved
-for historical derivations and experimental context. Job manifests and
-the commands below own HPC row definitions. Jobs035–037 have substantial returned results; the latest
-local audit distinguishes complete, partial, absent and source-guard-failed runs. Local availability
-does not establish live scheduler status.
+Updated **20 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
 
-Dated sections preserve what was known and proposed at the time; their "next task" statements are
-historical unless the current handover repeats them. Preserved historical notes do not make all catalogue entries active priorities.
+Use the job manifests and commands for exact run definitions. Dated plans are historical. Local results do not establish live scheduler status.
+
+## Fading and recent paper comparisons
+
+| Study | Question | Evidence and scope |
+|---|---|---|
+| [054 transition](../jobs/054_fading/transition.md) | Which GMAC results transfer to independent Rayleigh channels? | Normalization, pilot budget, polar block length and modulation. |
+| [054 design](../jobs/054_fading/design.md) | Which choices follow from the service requirements? | Selection rule, geometry changes and the limits of calibration. |
+| [054 arrays](../jobs/054_fading/array.md#research-map) | Which receiver changes help at a fixed transmitted energy? | Nine directions including spatial evidence, load, noise, repeated masks and power variation. |
+| [054 confirmation](../jobs/054_fading/closure.md) | Does the fixed array design work on new frames? | 212 tasks and 2,564 decisions. [PBS and readback](../jobs/054_fading/README.md#running-job-054-on-pbs). |
+| [054 bounds check](../jobs/055_comparisons/README.md#bounds-check) | Do existing sufficient-energy estimates explain the measured curve? | Numerical diagnostics only. The fixed-list theoretical and variable-list measured objectives differ. |
+| [055 reconstruction](../jobs/055_comparisons/README.md) | Can we reproduce Li and Yan, including false returns? | Local paper checks and implementation limits. |
+| [055 transfer](../jobs/055_comparisons/transfer.md) | How do fixed and calculated designs transfer? | Load, antenna, duration, payload and scalar tests at 10% and 2%. [PBS commands](../jobs/055_comparisons/transfer.md#running-the-array). |
+| [GMAC correction](../jobs/052_blind_noise/reference.md) | What changes after reading the authors' scalar example? | A three-power adaptation of the equal-power code closes 0.30 dB of the earlier gap at 250 users. |
 
 ## Unknown active count and noise, Jobs 046–053
 

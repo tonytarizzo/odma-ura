@@ -213,6 +213,17 @@ class FinalDesign(unittest.TestCase):
             one = v[:,(k-1)//2]-a[:,-1]
             self.assertAlmostEqual(stall.frontier(v,a,1),np.quantile(one.clip(min=0),.05,method="lower"),delta=.0001)
 
+    def test_frozen_eight_antenna_reference(self):
+        p = cluster.design("anchor","final")
+        reference = g.Design(g.Service(100,3200,8,.10,.02),15,18,256,109,.75,.6950399226852981,2560,
+                             score="scatter",limit=1024,width=32,passes=32)
+        self.assertAlmostEqual(p.cutoff,reference.cutoff,places=12)
+        self.assertEqual(replace(p,cutoff=reference.cutoff),reference)
+        self.assertEqual(cluster.receiver("final"),dict(combine="adaptive",review=True,resume=True))
+        self.assertEqual(radio.CAP,320)
+        np.testing.assert_allclose(radio.energy(p),np.repeat([.77125,.8313337758652264,.96625,1.33],
+                                                            [10924,5461,5461,10922]),rtol=1.e-12)
+
     def test_final_schedule(self):
         jobs = cluster.schedule()
         self.assertEqual(len(jobs),len({x[0] for x in jobs}))
