@@ -2,7 +2,11 @@
 
 [Research tasks](TODO.md) · [Experiment bank](EXPERIMENT_BANK.md) · [Supervisor briefing](../output/pdf/odma-polar-supervisor-update.pdf)
 
-**20 December 2026 · [Job 055 transfer](../jobs/055_comparisons/transfer.md).** The local 10- and 50-device curves and real-channel check are complete. At 50 devices, eight antennas, 054 and the local pilot were close. Savings over local Li were 1.26 dB at 10% combined error and 1.72 dB at 2%. The [314-task array](../jobs/055_comparisons/transfer.md#running-the-array) is prepared, awaiting submission. Merge on the laptop with the earlier decisions.
+**21 December 2026 · [Job 056 local results](../jobs/056_feedback/README.md).** Keep 054 frozen. At eight independent antennas and 320 users the new receiver saved about 0.12 dB at 10% combined error with the same transmitter. At 2%, narrower powers and a 19-bit check saved 0.54 dB, then 0.45 dB across eight reused installations. That same policy cost 0.10 dB at 10% and full load. A [power calculation and controlled split](../jobs/056_feedback/allocation.md) explain why moderate spread can help cancellation yet hurt the last weak packets.
+
+At 50 antennas and 300 users, screening every placement before shortlisting accounted for most of a 0.60 dB saving at 5%. Grouping four scrambling patterns retained about 0.56 dB and used about one quarter of 054's CPU time. These are local estimates. The [120-task confirmation array](../jobs/056_feedback/README.md#running-job-056) is ready and unsubmitted.
+
+**20 December 2026 · [Job 055 transfer](../jobs/055_comparisons/transfer.md).** The local 10- and 50-device curves and real-channel check are complete. At 50 devices, eight antennas, 054 and the local pilot were close. Savings over local Li were 1.26 dB at 10% combined error and 1.72 dB at 2%. The [314-task array](../jobs/055_comparisons/transfer.md#running-the-array) has been submitted. After retrieval, merge the results on the laptop with the earlier decisions.
 
 **[Paper checks](../jobs/055_comparisons/README.md).** At 100 users and 10% combined error, 054 saved 1.80 dB over local Li at 16 antennas and 2.30 dB at eight. Li’s signed shortlist and Yan’s scrambling tie need interpretation. The briefing uses Yan for misses only. The transfer study separately scores the parity-checked adaptation on combined error.
 
@@ -10,9 +14,7 @@
 
 All 212 Job 054 tasks and 2,564 decisions were verified. At 100, 150, 200, 250 and 300 users the required transmit energy for 10% combined error was −5.65, −5.44, −5.33, −5.11 and −4.84 dB. Savings against the fixed-split pilot reconstruction were clear at 200–300 users (0.68, 1.00 and 2.29 dB). The 300-user saving against the approximate published point is 1.84 dB. At 320 users tentative interference subtraction accounted for most of the 0.60 dB receiver gain over the simpler baseline. Four levels protected against occasional stalls, while equal energy worked better at 100 users. At 50 antennas both comparisons include a tie and our receiver was substantially slower.
 
-**16 December 2026 · Unknown device gains.** [Job 054](../jobs/054_fading/README.md) adds a separate pilot-free fading study. Estimate the channel direction from the coded signs, test both orientations in one polar list, and refit accepted channels jointly. Activity, noise and channel gains are unknown. At 250 users in 30,000 complex uses the equal-power 18-bit design needed about 13.54, 4.91, −0.89 and −5.22 dB at one, two, four and eight independent Rayleigh antennas in local tests. Keep the real unit-gain study below separate.
-
-**Earlier short-frame experiment.** With 3,200 uses, eight independent antennas, −3 dB and intermediate public powers, a fixed installation met the mean 5% missed / 2% false targets at every tested positive load from 5 through 320. At 320 it missed 2.24% with 0.092% false across 24 new frames. At 250, antenna correlation 0.7 raised misses from 1.50% to 62.42%. [Report](../output/pdf/odma-fading.pdf) · [Derivations and error guarantees](../jobs/054_fading/theory.md) · [Published comparisons](../jobs/054_fading/literature.md)
+**Scope.** Independent receive channels remain essential. In an earlier 250-user test, antenna correlation 0.7 raised misses from 1.50% to 62.42%. [Initial study](../jobs/054_fading/README.md) · [Report](../output/pdf/odma-fading.pdf) · [Derivations and error guarantees](../jobs/054_fading/theory.md) · [Published comparisons](../jobs/054_fading/literature.md)
 
 ## Unit-gain study
 

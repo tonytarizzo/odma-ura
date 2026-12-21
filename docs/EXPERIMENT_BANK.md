@@ -1,6 +1,6 @@
 # Experiment bank
 
-Updated **20 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
+Updated **21 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
 
 Use the job manifests and commands for exact run definitions. Dated plans are historical. Local results do not establish live scheduler status.
 
@@ -15,6 +15,8 @@ Use the job manifests and commands for exact run definitions. Dated plans are hi
 | [054 bounds check](../jobs/055_comparisons/README.md#bounds-check) | Do existing sufficient-energy estimates explain the measured curve? | Numerical diagnostics only. The fixed-list theoretical and variable-list measured objectives differ. |
 | [055 reconstruction](../jobs/055_comparisons/README.md) | Can we reproduce Li and Yan, including false returns? | Local paper checks and implementation limits. |
 | [055 transfer](../jobs/055_comparisons/transfer.md) | How do fixed and calculated designs transfer? | Load, antenna, duration, payload and scalar tests at 10% and 2%. [PBS commands](../jobs/055_comparisons/transfer.md#running-the-array). |
+| [056 feedback](../jobs/056_feedback/README.md) | Do uncertain packets help each other under independent Rayleigh fading? | Soft polar channel fits, screening, scrambling, matched load curves and stronger pilot controls. [PBS confirmation](../jobs/056_feedback/README.md#running-job-056). |
+| [056 power design](../jobs/056_feedback/allocation.md) | When does power variation help? | Load transition, power optimization and a finite-load miss bound. [Receiver tests at 10% and 2%](../jobs/056_feedback/README.md#power-and-reliability). |
 | [GMAC correction](../jobs/052_blind_noise/reference.md) | What changes after reading the authors' scalar example? | A three-power adaptation of the equal-power code closes 0.30 dB of the earlier gap at 250 users. |
 
 ## Unknown active count and noise, Jobs 046–053
