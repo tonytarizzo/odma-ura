@@ -2,6 +2,8 @@
 
 [Job grid](grid57.py) · [Calculator](finite57.py) · [Ablations](receiver57.py) · [GMAC](gmac57.py) · [Readback](report57.py) · [Earlier local studies](README.md#results)
 
+**[Verified results and follow-up checks](findings.md).** The 765-task run is complete. The instructions below reproduce the original campaign.
+
 ## Run on PBS
 
 Use the checkout that ran 056. From the **local repository root**, copy the new experiment and the updated scalar reference. No results or calibration files need uploading.

@@ -2,7 +2,7 @@
 
 [PBS instructions and ablations](campaign.md) · [Finite-pass calculator](finite57.py) · [Earlier power study](choose.py) · [Rayleigh receiver tests](study57.py) · [Repeated placements](repeat57.py) · [Results](#results)
 
-**Confirmation prepared.** The [campaign](campaign.md) tests the proposed powers against the incumbents at both targets, including a fresh peak-load check. Local development results below precede submission.
+**[057 results and deployment choices](findings.md).** All 765 tasks passed. Keep 056 wide at eight antennas for the 10% peak-load target and narrow at 2%. Specifying the service capacity resolves the main transfer losses. See the [campaign](campaign.md) for reproduction. The studies below preceded submission.
 
 **Local decision.** [Job 056](../056_feedback/README.md#confirmed-results) supports the eight-antenna reference powers at 10% and narrower powers at 2%. For four antennas at 100 bits and 3,200 uses, splitting placement labels equally between energies 0.45 and 1.55 saved 0.47 dB at 10% combined error and 0.43 dB at 2% on fresh peak-load draws. For one Rayleigh antenna at 300 users, joint recovery and one cleanup pass saved 2.65 dB at 2%. [Array curves](../../results/dec57_design/power.png) · [Scalar comparison](../../results/dec57_design/repeats.png)
 

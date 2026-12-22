@@ -2,19 +2,22 @@
 
 ## To do
 
-- Run and audit 057, then check open crossings and paired ablations.
-- Freeze deployment choices by array size, capacity and reliability target using the matched 057 curves.
-- Consolidate the matched pilot comparisons and service trade-offs in the write-up.
+- Run and verify 058 against the paired 057 archives.
+- Choose fixed GMAC transmitters by capacity after checking the crossover and false returns.
+- Compare the revised screen with fixed and retained designs at each capacity.
+- Decide eight-antenna equal power, the 128-bit split and the early scalar refit.
+- Check whether adaptive searches save energy and prevent collapses on new banks.
+- Recheck the capacity calculation if the new opening search changes the preferred power table.
+- Write up the capacity trade-offs, ablations and paper comparisons.
 
 ## Later
 
 - Check Li’s shortlist and output rule against author code if available.
 - Separate pilot detection instability from the antenna effect in Li’s transfer.
 - Reduce false returns from the original scalar search with one active device.
+- Test whether the 512-sign feedback search can open reliably at 250 devices.
 - Identify how Yan breaks the first scrambling tie if implementation details emerge.
 - Compare direct transfer with equal-budget retuning on unseen systems.
-- Calibrate the power model for the chosen receiver before generalizing its switching margin.
-- Test reliable stall interventions across fixed codebooks.
 - Tighten energy bounds for variable lists and unequal powers.
 - Extend fixed-point analysis to correlated cancellation errors.
 - Address high-load pilot discovery in the scalar transfer.

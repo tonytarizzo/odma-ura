@@ -116,13 +116,15 @@ def compare(p,arms):
     stages = LADDERS.get(p.name,LADDERS["scalar"] if lead=="pair" else ())
     pairs.update(zip(stages,stages[1:]))
     if "finite" in arms:
-        pairs.update((a,"finite") for a in ("new","limited","original","pilot","li","split","even") if a in arms)
+        pairs.update((a,"finite") for a in ("new","limited","original","pilot","li","split","even","fixed") if a in arms)
     if "limited" in arms:
         pairs.update((a,"limited") for a in ("pilot","fixed","limited_old") if a in arms)
     if "strict" in arms:
         pairs.update((a,"strict") for a in ("pilot","narrow","finite","li","strict_wide") if a in arms)
     if "strict_wide" in arms:
-        pairs.update([("new","strict_wide"),("narrow","strict"),("strict_wide","strict")])
+        pairs.update([("new","strict_wide"),("narrow","strict"),("strict_wide","strict"),("strict","flat"),("narrow","flat")])
+    if "limited_old" in arms:
+        pairs.add(("fixed","limited_old"))
     if "lp" in arms and "finite" in arms:
         pairs.add(("lp","finite"))
     return sorted((a,b) for a,b in pairs if a in arms and b in arms and a!=b)
