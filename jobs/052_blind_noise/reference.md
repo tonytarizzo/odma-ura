@@ -1,8 +1,45 @@
 # What the supplied MATLAB code can establish
 
-**20 December 2026 · Gaussian update.** The later file `odma1.m` is a 100-user equal-power Gaussian example. We translated its receiver rules into Python/C++ and adapted them to three powers at 250 users, summing candidate powers on overlaps. Ranking real magnitudes, within-pass cancellation, shortlist schedule, information ordering and min-sum updates together change the 5% full-message miss crossing from 3.27 to 2.97 dB on 48 paired frames per energy. The fixed blind control needs 2.19 dB and never returns more than 250 messages on this grid. A 2% false-return check changes neither crossing. At 225 users the reconstruction moves from 2.77 to 2.53 dB. The remaining 0.27 dB at 250 is unresolved. The supplied driver does not specify unequal-power handling. No native MATLAB run or matching random stream is claimed.
+## Unequal-power Gaussian readback
 
-[Local readback instructions](../../results/dec52_blind_noise/gmac_check/reproduce.txt) · [250-user table](../../results/dec52_blind_noise/gmac_check/crossing-250.csv) · [Supervisor report](../../output/pdf/odma-polar-supervisor-update.pdf)
+**22 December 2026.** The two privately supplied drivers belong to the Gaussian experiment. Neither is a saved run of the 250-user point. Keep the originals in the ignored `docs/archive/odma-polar-reference/` directory. The local [translation](groups.py) and [analysis](group_results.py) use the same public seeds, messages and standard noise as the previous 48-frame 250-user comparison. No native MATLAB run or identical random stream is claimed.
+
+| Driver | Users / dB | Prefix / polar length | Powers relative to mean | Frames | Misses on one reused local bank |
+|---|---:|---:|---|---:|---:|
+| `odma1_2group.m` | 150 / 1.10 | 14 / 512 | 0.87, 1.13 | 24 | 13.11% |
+| `odma1_3group.m` | 300 / 3.70 | 14 / 256 | 0.50, 0.92, 1.58 | 48 | 28.78% |
+
+[Section IV, Table I and Figure 3](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=3) specify **13** prefix bits at 150. Switching to 13 at 1.10 dB gave 2.56% misses on the same bank seed. With a fresh bank per frame the comparison was 8.81% vs 8.67% for 14 vs 13 bits. A few stalled frames can change the conclusion. Changing the prefix also changes the polar payload and mapping. Both sources specify 14 at 250 and 300.
+
+**250 users.** Set the three-group driver to the commented Table I levels 0.64, 0.92, 1.44. Known activity and noise, real Gaussian observations, reliability order, CRC16, min-sum SCL128, immediate subtraction and the sum of still-active candidate powers on each chip. The two-group driver omits the own-amplitude factor in the numerator. The resulting common positive multiplier preserves min-sum decisions in exact arithmetic. All three scalar scripts share the same 1,024-entry reliability sequence, polar transform and active CRC16 code. The local basis encodings and 128 retained paths were checked against a separate direct translation at all three code dimensions.
+
+| Shortlist, paired on 48 frames | Misses at 2.70 dB | At 2.90 | At 3.00 | 5% crossing |
+|---|---:|---:|---:|---:|
+| Earlier adaptation of `odma1.m`, 10 extra on pass one | 23.41% | 6.13% | 2.62% | 2.97 dB |
+| 20 extra on pass one | 20.58% | 7.77% | 4.41% | — |
+| 20 extra throughout | 35.83% | 16.13% | 10.31% | — |
+| 20 throughout, exact three-group boundaries and powers | 35.70% | 16.03% | 10.31% | **3.11 dB** |
+
+The middle rows preserve the earlier group boundaries and unit-mean normalization. They have identical first-pass counts on every draw. At 2.70 dB, retaining 20 extra candidates raised severe failures from 10 to 18 and false returns from 227 to 298. Extra candidates also contribute interference weights to other decodes. The schedule effect is measured, its precise pathway is unresolved. One reused bank under the three-group rules gave 31.13% misses at 2.70 dB.
+
+**Scoring.** The scripts count 86-bit suffix matches at the default settings, log false alarms separately and stop at exactly K acceptances at a pass boundary, no progress or 50 passes. A pass can overshoot K. On the 250-user grid all suffix and full-message miss counts agreed. Restricting to the first K returns moved the crossing from 3.1138 to 3.1143 dB. The penalty relative to the earlier adaptation is 0.14 dB (paired 95% resampling range 0.07–0.23 on the sampled grids). Last linear crossings retain the occasional nonmonotone point.
+
+**Conclusion.** The initial complex-magnitude reconstruction required 3.27 dB. The closest adaptation remains 2.97 dB. The three-group rules leave about 0.41 dB to the published estimate of 2.70 dB. The blind 052 control reached 2.19 dB with a variable list. Use the published point separately from both local implementations. To locate the residual, obtain a native 250-user trace at 2.70 dB with masks, messages, received vector, first shortlist, one LLR vector and per-pass acceptances.
+
+[Curves](../../results/dec52_blind_noise/group_check/comparison.png) · [All local checks](../../results/dec52_blind_noise/group_check/points.csv) · [Earlier adaptation](../../results/dec52_blind_noise/gmac_check/crossing-250.csv)
+
+```bash
+d=jobs/052_blind_noise
+uv run --no-sync python "$d/groups.py"
+uv run --no-sync python "$d/groups.py" --arms first20 keep20 --db 270 290 300
+uv run --no-sync python "$d/groups.py" --arms fixed --db 270
+uv run --no-sync python "$d/groups.py" --k 150 --arms fixed --db 110
+uv run --no-sync python "$d/groups.py" --k 150 --arms fixed13 groups groups13 --db 100 110
+uv run --no-sync python "$d/groups.py" --k 300 --arms fixed --db 370
+# Only needed if the earlier adaptation is absent
+uv run --no-sync python "$d/groups.py" --arms adapt --db 270 280 290 295 300 305 310 320 330 350
+uv run --no-sync python "$d/group_results.py"
+```
 
 ## Earlier audit of the multi-antenna driver
 
@@ -16,8 +53,6 @@ Setting `M = 1` and `H = ones(Ka,1)` makes line 139 add unit-gain waveforms. The
 
 * **Power allocation.** Lines 28–47 and 117 give every report the same pilot and data powers. [Section IV and Table I](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=3) assign power by pattern index for the Gaussian experiment. At 250 users there are three groups with relative powers 0.64, 0.92 and 1.44.
 * **Removing pilots breaks detection.** With zero pilot power, the pilot matrix is zero. The correlations at line 161 and the fitted channels at line 194 are then zero. All decoder inputs at lines 209–214 vanish even if the physical channel is perfect. The [Gaussian detector in Eq. (5)](https://repository.bilkent.edu.tr/server/api/core/bitstreams/8f945603-60c8-4ac2-bbf3-ce194fce9025/content#page=2) ranks patterns by the sum of sample magnitudes on their data sites. Eq. (7) subtracts the reconstructed waveforms directly.
-
-The useful request is the 250-user Gaussian script or its exact shortlist slack, interference variance used for each bit, pattern ordering, polar information-bit assignment, cancellation schedule and output-list stopping rule. A single trace at 2.70 dB with the number of correct detections and decoded messages per iteration would help locate the first divergence.
 
 The configuration closely resembles [Özates, Kazemi and Duman's multiple-antenna study, Section IV](https://arxiv.org/pdf/2406.06284#page=4). At 400 users and 50 antennas that study specifies 600 active pilot symbols within 1,000 reserved uses. The script fills 1,200 reserved uses. Its single operating point also differs from the reported two-dimensional power search.
 
@@ -36,7 +71,7 @@ The two archived 1,024-entry reliability sequences agree exactly and filtering t
 
 **Reproducible 256-bit diagnostic.** Filter `baselines.polar._RELIABILITY` to zero-based indices below 256. Take the last 102 in table order and separately sort the same set. Append the remainder of MSB-first division by \(x^{16}+x^{12}+x^5+1\) to each of the 86 identity rows, with zero initial state, 16 appended zeros and no final XOR (lines 518–523, 556–569). Put the resulting 102 bits in the selected positions, freeze all others to zero and apply the row-vector polar transform without bit reversal. Binary elimination gives ranks 86 for each generator and 101 stacked, so the intersection has dimension **71**. Both retain the constant first sign. This is a hypothetical transfer of the ordering rule to the Gaussian code length.
 
-The cheapest useful comparison crosses the two assignments with the two SCL rules on matched first-round draws. Regenerate transmitted codewords for each assignment and use the same assignment at extraction. Hold prefixes, suffixes, positions and noise fixed. A threshold claim still requires full cancellation curves. The original Gaussian driver or its run settings would resolve which variants belong to Figure 3.
+The cheapest useful comparison crosses the two assignments with the two SCL rules on matched first-round draws. Regenerate transmitted codewords for each assignment and use the same assignment at extraction. Hold prefixes, suffixes, positions and noise fixed. A threshold claim still requires full cancellation curves. The later Gaussian scripts confirm both coding conventions.
 
 ## What changed on the Gaussian shortlist?
 

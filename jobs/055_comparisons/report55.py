@@ -1,5 +1,5 @@
 """Merge complete paired actions only. Retain missing crossings and stage-specific failure rates."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import csv
 import json
 
@@ -169,6 +169,34 @@ def save(path,rows):
         writer.writerows(rows)
 
 
+def loss_groups(directory,panels,results):
+    # Group by our transmitted class or prefix, even for Yan, to compare the same messages.
+    groups = defaultdict(Counter)
+    for p in panels:
+        if p.name not in ("m4k200","b128","single300"):
+            continue
+        scalar = p.name=="single300"
+        db = {"m4k200":-1,"b128":-4,"single300":18}[p.name]
+        plan = st.design(p.key,"rule")
+        energy = s.energy(plan)
+        for i in range(p.frames):
+            words = s.words(p.seeds(i)[0],p.k,p.key[0])
+            counts = Counter(w>>plan.payload for w in words)
+            for arm in (("rule","yan") if scalar else ("rule","fixed")):
+                row, = [r for r in results[p.name,i] if r["arm"]==arm and r["db"]==db]
+                seen = set(row["action"])
+                for word in words:
+                    prefix = word>>plan.payload
+                    if scalar:
+                        group = "repeated" if counts[prefix]>1 else "unique"
+                    else:
+                        group = "weakest" if energy[prefix]==energy[0] else "higher"
+                    count = groups[p.name,db,arm,group]
+                    count["sent"] += 1
+                    count["missed"] += word not in seen
+    save(directory/"loss_groups.csv",[dict(panel=p,db=db,arm=a,group=g,**count) for (p,db,a,g),count in groups.items()])
+
+
 def preview(directory,panels,old,local):
     from graphs55 import preview,unit
     nodes,thresholds = [],[]
@@ -199,6 +227,7 @@ def merge(directory,panels,results):
     save(directory/"nodes.csv",nodes)
     save(directory/"thresholds.csv",thresholds)
     save(directory/"paired.csv",comparisons)
+    loss_groups(directory,panels,results)
     figures(directory,nodes,thresholds)
     print(directory,len(nodes),"energy points")
     for r in thresholds:

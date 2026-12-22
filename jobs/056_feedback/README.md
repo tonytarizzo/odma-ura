@@ -10,6 +10,31 @@ The control is the [frozen Job 054 receiver](../054_fading/closure.md). Our arra
 * **The transmitter.** A [linear program](allocation.md) chooses an eight-antenna table without observing actual traffic. The new three-level table helps at light and moderate loads. Keep the wider four levels when a full frame at 10% error is the priority. A 2% target favours narrower powers, with a different allowance for verifying tentative packets.
 * **The large array.** A regularized fit makes a small additional improvement. Sharing physical sites across four scrambling alternatives makes the receiver faster at similar accuracy. This changes the codebook and requires a joint treatment of the alternatives.
 
+## Confirmed results
+
+All 120 tasks and 1,896 decisions matched the submitted release. Recomputing membership misses and false returns from the saved lists reproduced every score. No vetoes or exhausted verification budgets occurred. Measured receiver CPU time totalled 13.02 hours. Both eight-antenna panels reused the same 12 public codebooks with four separate frame draws per codebook per target. The large array used eight codebooks with three frames each.
+
+Required transmit $E_b/N_0$ in dB at the indicated mean combined error. Positive savings favour 056. The last two columns show sensitivity to omitting each installation in turn and a more conservative 95% resampling range allowing any crossing inside the measured brackets.
+
+| Antennas / users | Target | 056 choice | 054 | 056 | Saved | Omit one | With grid uncertainty |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 8 / 320 | 10% | Same four powers, new receiver | −4.62 | −4.71 | **0.09** | 0.08 to 0.13 | −0.12 to 0.36 |
+| 8 / 320 | 10% | Three levels | −4.62 | −4.63 | 0.01 | 0.00 to 0.03 | −0.24 to 0.24 |
+| 8 / 320 | 10% | Half spread, 19-bit policy | −4.62 | −4.49 | −0.13 | −0.14 to −0.08 | −0.36 to 0.12 |
+| 8 / 320 | 2% | Half spread, 19-bit policy | −3.61 | −3.97 | **0.36** | 0.34 to 0.38 | 0.00 to 0.80 |
+| 50 / 300 | 5% | Regularized fit | −12.37 | −13.00 | **0.63** | 0.61 to 0.65 | 0.30 to 0.85 |
+| 50 / 300 | 5% | Fit with shared placements | −12.37 | −12.96 | **0.58** | 0.56 to 0.60 | 0.30 to 0.85 |
+
+* **Starting cancellation.** At −4.74 dB with the original four levels, first-pass acceptances rose from 30.7 to 38.4. Frames missing at least half fell from 5/48 to 1/48 and combined error from 17.92% to 10.75%. All 12 installations improved. CPU time rose from 19.8 to 26.8 seconds. The same 056 receiver with three levels lost nine frames severely. The energy grid is wider than the estimated saving for the four-level design.
+* **Finishing weak packets.** At −3.90 dB the narrower 19-bit policy started more slowly (33.0 vs 37.4) yet cut weakest-class misses from 5.48% to 2.83%. Total misses fell from 433 to 278 and false reports from 15 to two. Combined error fell from 2.92% to 1.82% across 48 frames, improving on all 12 installations. CPU time rose from 12.0 to 18.1 seconds. This compares complete policies, including check budgets. Only 054 and this policy ran on the 2% panel.
+* **Spatial screening.** At −12.9 dB the first pass accepted 110, 175 and 171 reports on average for 054, regularized and shared respectively. Error was 15.63%, 3.71% and 4.17% at 81.2, 48.7 and 24.2 CPU seconds. Both alternatives improved on all eight installations. Sharing is a different transmitter. The 0.05 dB spread between variants is smaller than the grid step. Removing just the final append-only pass costs 0.09 and 0.08 dB respectively, compared with 0.01 at eight antennas and 10%.
+
+**Choice before deployment.** Use the original four-level transmitter with the 056 receiver at eight antennas for the broad 10% service. Consider the narrower 19-bit configuration for a dedicated 2% service. Keep 054 as the historical reference. At 50 antennas prefer the shared option for a new deployment and the ungrouped fit for installed transmitters. The confirmation array has no pilot arm.
+
+Run `uv run --no-sync python jobs/056_feedback/analyse56.py` after merge for the [curves](../../results/dec56_feedback/cluster/f0603bac4ed700491ea1f52c8a64f7c9560379077db54493acd2cb7dfc88b534/comparison.png) and [diagnostics](../../results/dec56_feedback/cluster/f0603bac4ed700491ea1f52c8a64f7c9560379077db54493acd2cb7dfc88b534/diagnostics.csv).
+
+## Local evidence
+
 ### Same transmitter, fresh frames
 
 Required transmit $E_b/N_0$ in dB, lower is better. Mean combined error is the fraction of sent words missing by membership plus the fraction of returned words that are false, zero for an empty return in the latter term. Interpolate the last crossing without extrapolating. Within a comparison the messages, public seed, channel and standard noise draws are paired across all energies. Except where specified each frame uses a new installation. These are local estimates on finite grids.
@@ -34,15 +59,17 @@ The last four rows transfer the same receiver choice with the quiet fraction hel
 
 ### Replaying the earlier benchmark
 
-The following 10% crossings reuse the eight-antenna observations of 054. The new transmitter uses the same messages, fading and standard noise. The pilot consumes 25% of transmitted energy and has the activity and noise inputs. Blank entries have no paired pilot curve. This is a retrospective comparison. The panels above use separate draws.
+The following 10% crossings reuse the eight-antenna observations of 054. The new transmitter uses the same messages, fading and standard noise. The pilot consumes 25% of transmitted energy and has the activity and noise inputs. The 320-user pilot comes from 055. This is a retrospective comparison. The panels above use separate draws.
 
 | Devices | 10 | 50 | 100 | 150 | 200 | 250 | 300 | 320 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Frames per energy | 12 | 12 | 16 | 16 | 16 | 20 | 24 | 32 |
-| Local pilot | — | — | −5.37 | −5.07 | −4.66 | −4.10 | −2.55 | — |
+| Local pilot | — | — | −5.37 | −5.07 | −4.66 | −4.10 | −2.55 | −1.67 |
 | 054 | −6.10 | −5.59 | −5.65 | −5.44 | −5.33 | −5.11 | −4.84 | −4.67 |
 | 056 original powers | −6.10 | −5.60 | −5.69 | −5.46 | −5.40 | −5.16 | −4.92 | −4.74 |
 | 056 three levels | −6.43 | −5.91 | −5.92 | −5.73 | −5.58 | −5.41 | −4.92 | −4.62 |
+
+On the paired replays 056 with original powers saved 2.36 and 3.07 dB against the pilot at 300 and 320 users. At 50 antennas and 5% error, sharing saved 0.76 dB against the pilot at both 200 and 300 users. Add `--pilots` to `analyse56.py` to verify these comparisons against the archived 054 and 055 decisions.
 
 All three pilot-free versions returned empty lists on the 12 silence frames. The 10-device step is especially coarse. Nearly half of the three-level resamples lack an endpoint, and the observed energy per message differs from the public mean by 0.10 dB. At 300 devices the two 056 designs are effectively tied. At 320 the original powers win on both sets of draws. Each pilot-free row is fixed from silence through full load.
 
@@ -177,7 +204,7 @@ The local audit verified 9,820 decisions from 89 panels plus 2,152 new decisions
 
 ## Running Job 056
 
-Use the repository root and the usual synced HPC environment. The submitted Job 055 and the frozen Job 054 are independent. Only the third command below submits work.
+Use the repository root and the usual synced HPC environment. Jobs 054 to 056 are complete. Only the third command below submits work.
 
 ```bash
 bash jobs/056_feedback/curves.sh plan

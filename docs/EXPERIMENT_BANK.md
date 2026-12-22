@@ -1,6 +1,6 @@
 # Experiment bank
 
-Updated **21 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
+Updated **22 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
 
 Use the job manifests and commands for exact run definitions. Dated plans are historical. Local results do not establish live scheduler status.
 
@@ -14,10 +14,13 @@ Use the job manifests and commands for exact run definitions. Dated plans are hi
 | [054 confirmation](../jobs/054_fading/closure.md) | Does the fixed array design work on new frames? | 212 tasks and 2,564 decisions. [PBS and readback](../jobs/054_fading/README.md#running-job-054-on-pbs). |
 | [054 bounds check](../jobs/055_comparisons/README.md#bounds-check) | Do existing sufficient-energy estimates explain the measured curve? | Numerical diagnostics only. The fixed-list theoretical and variable-list measured objectives differ. |
 | [055 reconstruction](../jobs/055_comparisons/README.md) | Can we reproduce Li and Yan, including false returns? | Local paper checks and implementation limits. |
-| [055 transfer](../jobs/055_comparisons/transfer.md) | How do fixed and calculated designs transfer? | Load, antenna, duration, payload and scalar tests at 10% and 2%. [PBS commands](../jobs/055_comparisons/transfer.md#running-the-array). |
-| [056 feedback](../jobs/056_feedback/README.md) | Do uncertain packets help each other under independent Rayleigh fading? | Soft polar channel fits, screening, scrambling, matched load curves and stronger pilot controls. [PBS confirmation](../jobs/056_feedback/README.md#running-job-056). |
+| [055 transfer](../jobs/055_comparisons/transfer.md#results) | How do fixed and calculated designs transfer? | Load curves at 10% and 2%, weak packets at four antennas, repeated placements on one. [Missing Li decisions and bounds](../jobs/055_comparisons/transfer.md#data-check). |
+| [056 feedback](../jobs/056_feedback/README.md) | Do uncertain packets help each other under independent Rayleigh fading? | [1,896 decisions verified](../jobs/056_feedback/README.md#confirmed-results). Target-dependent gains at eight antennas and 0.58–0.63 dB at 50. |
 | [056 power design](../jobs/056_feedback/allocation.md) | When does power variation help? | Load transition, power optimization and a finite-load miss bound. [Receiver tests at 10% and 2%](../jobs/056_feedback/README.md#power-and-reliability). |
-| [GMAC correction](../jobs/052_blind_noise/reference.md) | What changes after reading the authors' scalar example? | A three-power adaptation of the equal-power code closes 0.30 dB of the earlier gap at 250 users. |
+| [057 confirmation](../jobs/057_design/campaign.md) | Does the finite-pass rule improve energy across loads, and which receiver stages matter? | Prepared 765 PBS tasks plus 9,564 verified prior decisions. Local checks only so far. |
+| [057 design](../jobs/057_design/README.md#results) | How should peak load affect public packet energies? | Finite-load model, capacity controls, repeated installations and checks on two new services. |
+| [057 repeated placements](../jobs/057_design/README.md#two-messages-on-the-same-placement) | Can two reports on the same mask be recovered? | Single-antenna review, joint pair estimates, matched cleanup and parity-checked Yan controls. |
+| [GMAC correction](../jobs/052_blind_noise/reference.md) | Do the unequal-power scripts explain Figure 3? | Keeping 20 extra patterns across passes raised the local 5% crossing from 2.97 to 3.11 dB at 250 users. |
 
 ## Unknown active count and noise, Jobs 046–053
 

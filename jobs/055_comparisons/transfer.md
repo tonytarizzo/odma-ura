@@ -25,20 +25,46 @@ Within each case use common messages, channel gains and standardised noise draws
 
 For real unit gains, the Li transfer uses real Gaussian pilots, a Bernoulli activity denoiser and variance $N_0/2$. The magnitude score for pilot $i$ and placement $j$ is $|w_i|\sum_{t\in S_j}|y_t|$. Every nonzero scalar filter therefore selects the same ten placements. Even with perfect pilot discovery, the eligible fraction cannot exceed the fraction of transmitted words on these placements. Measure it directly, including repeated placements. This limitation concerns this scalar transfer.
 
-## Local results
+## Results
 
-[Light traffic](../../results/dec55/local/574c435127b501152d3d1a1024e3a9137ef2274507a10e0091eb73f317ab75a8/light.png) · [Unit gains](../../results/dec55/local/574c435127b501152d3d1a1024e3a9137ef2274507a10e0091eb73f317ab75a8/unit.png)
+[Eight antennas](../../results/dec55/transfer/page7.png) · [Design savings](../../results/dec55/transfer/savings.png) · [Single antenna](../../results/dec55/transfer/single.png) · [Thresholds](../../results/dec55/transfer/thresholds.csv) · [Paired differences](../../results/dec55/transfer/paired.csv)
 
-Required transmit energy in dB, 12 paired frames per point. At 10 devices the Li 10% crossing spans a wide −7 to −5 dB bracket. The small differences between our receiver and the local pilot remain unresolved.
+**Eight antennas.** Required transmit $E_b/N_0$ in dB. Savings subtract 054 from the local fixed-split Özates reconstruction before rounding. Use the same decisions to score both targets. The published 10% point near −3 dB at 300 devices gives a separate approximate saving of 1.84 dB. There is no published 320-device point here.
 
-| Active | Combined target | Local Özates | Local Li | Ours |
-|---:|---:|---:|---:|---:|
-| 10 | 10% | −6.16 | −5.21 | −6.10 |
-| 10 | 2% | −3.75 | −3.47 | −3.70 |
-| 50 | 10% | −5.45 | −4.33 | −5.59 |
-| 50 | 2% | −4.03 | −2.36 | −4.08 |
+| Active | 054 at 10% | Pilot at 10% | Saved | 054 at 2% | Pilot at 2% | Saved |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | −6.10 | −6.16 | −0.06 | −3.70 | −3.75 | −0.05 |
+| 50 | −5.59 | −5.45 | 0.14 | −4.08 | −4.03 | 0.05 |
+| 100 | −5.65 | −5.37 | 0.28 | −4.10 | −3.61 | 0.49 |
+| 150 | −5.44 | −5.07 | 0.37 | −3.96 | −3.50 | 0.46 |
+| 200 | −5.33 | −4.66 | 0.68 | −3.99 | −2.85 | 1.14 |
+| 250 | −5.11 | −4.10 | 1.00 | −3.56 | −1.96 | 1.60 |
+| 300 | −4.84 | −2.55 | 2.29 | −3.71 | 0.34 | 4.04 |
+| 320 | −4.67 | −1.67 | 3.00 | −3.53 | 1.59 | 5.12 |
 
-At 3 dB on six real unit-gain frames per load the Li adaptation identified all ten pilots at K10 and retained all ten correct pairs. It selected and decoded one correctly per frame on average. At K100 and K300 pilot detection found no true pilots. Even perfect discovery would leave only 10 and 10.7 messages eligible on average. At K300 the paired GMAC receiver had 1.28% combined error. This is a channel transfer diagnostic, outside Li's original setting.
+At 320 devices and −3 dB the pilot found 317.5 correct prefixes on average, yet lost at least half the messages on 31 of 32 frames. Its combined error was 89.25% against 1.16% for 054. At 0 dB it missed only 1.61% but false returns added 0.93 percentage points. Both cancellation and final list quality matter. Small differences at light load are unresolved.
+
+**Local Li.** At 100 devices the calculated design saved 2.30 dB at eight antennas and 1.80 dB at 16 for 10% error. The eight-antenna Li curve moves above and below 2% between 1 and 10 dB. Its last interpolated crossing is fragile. At 150–320 users on eight antennas it never reached 10% through 12 dB. At 150 and 12 dB, it found almost all pilots but chose only 126 correct pairs. At 200 it found only 50 true pilots. The AMP update changes at 16 antennas, so differences across that boundary mix receiver and channel effects.
+
+**Changing the service.** Across eight changes at 100 and 200 devices, the calculated design led in 12 of 16 cases at each target. Median savings over fixed were 0.47 dB at 10% and 0.58 dB at 2%. It beat the local pilot in 14 of 16 at each target. The worst gap to the best measured design favored fixed (1.06 and 0.99 dB) over calculated (2.32 and 2.44 dB). Small rankings are sensitive to frame counts and grid spacing.
+
+At four antennas and 200 devices, −1 dB, widening the power spread raised correct first-pass decodes from 24 to 33 but raised final error from 9.07% to 37.75%. It missed 430 of 582 weakest packets against 85 with the fixed powers. At 128 bits, −4 dB, 38 of the 40 excess misses were in the weakest class. Both length and power change there. The calculator allows loads through 320, so check high-load behavior before replacing either choice.
+
+**Single antenna.** On Rayleigh at 300 devices the calculated design required 9.46 dB against 10.00 for the parity-checked Yan adaptation at 10%, then 19.70 against 17.49 at 2%. The stricter crossing uses a coarse grid. At 18 dB their errors were 2.31% and 1.76%. Of 7,200 reports, 66 came in 33 pairs sharing our placement. Our scalar receiver can return at most one per prefix. It missed 34 of those reports and Yan missed four. This accounts for 30 of the 39 extra misses. [Matched loss counts](../../results/dec55/transfer/loss_groups.csv)
+
+On the separate real unit-gain test at 300 users and 3 dB, the archived GMAC receiver reached 1.28% combined error. Li identified no true pilots. Even perfect discovery would leave only 10.7 messages eligible on average under its scalar shortlist.
+
+## Data check
+
+The download contained 308 of 314 files. Tasks 125–127, 129, 130 and 133 were absent, all at 50 antennas and 200 devices. All 7,104 received decisions passed validation. Local replay of the same release, seeds and public banks recovered 89 of the 96 absent decisions. The download stays untouched. The paired curves exclude both incomplete Li energies. They combine 7,176 complete-grid decisions, 588 local controls and 1,980 verified earlier decisions across 30 scenarios. Avoid runtime comparisons across machines.
+
+The seven outstanding Li decisions produced 3,393–7,502 pilot candidates locally. The large memory requirement is consistent with the missing tasks, though the PBS logs were unavailable. Even if all seven frames were perfect, mean error would be at least 57.7% at −14 dB and 34.3% at −12 dB. All twelve frames at −10 dB give 1.83% on average. Linear interpolation puts the 10% crossing between −10.503 and −10.332 dB and the 2% crossing near −10.01 dB. These ranges only measure sensitivity to missing data. The calculated design reached −12.97 and −12.25 dB, the local pilot −12.72 and −12.12. The plots mark Li as already meeting both targets at its lowest fully observed energy.
+
+```bash
+uv run --no-sync python jobs/055_comparisons/recover55.py
+```
+
+Add `--replay` to regenerate missing local supplements. The [audit](../../results/dec55/transfer/audit.json) bounds both Li crossings by assigning every missing frame combined error between 0 and 2. The strict array check still requires all original files. Use the normal merge below if the full download becomes available.
 
 ## Running the array
 

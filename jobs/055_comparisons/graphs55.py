@@ -103,8 +103,46 @@ def preview(dest,nodes):
     finish(fig,dest/"light.png","Dotted lines mark 2% and 10%. Lower and further left is better. Our fixed and rule-based settings agree here. The published point is from Özates et al.")
 
 
+def savings(dest,table):
+    cases = [("m4","4 antennas"),("m12","12 antennas"),("m16","16 antennas"),("m50","50 antennas"),
+             ("n4000","4,000 uses"),("n6400","6,400 uses"),("b64","64 bits"),("b128","128 bits")]
+    columns = [(.1,100),(.1,200),(.02,100),(.02,200)]
+    pairs = [("rule","fixed","Calculated vs fixed"),("rule","pilot","Calculated vs pilot"),("fixed","pilot","Fixed vs pilot")]
+    fig,axes = plt.subplots(1,3,figsize=(12.6,5.35))
+    fig.subplots_adjust(left=.13,right=.98,bottom=.125,top=.675,wspace=.12)
+    fig.text(.03,.922,"How much transmit energy does each design save?",weight="bold",size=16,color=INK)
+    fig.text(.03,.863,"Change one input from 8 antennas, 3,200 complex uses and 100 bits. Each column gives the combined error target and active load.",
+             color="#42596b",size=10)
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("gain",["#a83d24","#f5f6f7","#006c63"])
+    for ax,(arm,ref,heading) in zip(axes,pairs):
+        values = np.full((len(cases),len(columns)),np.nan)
+        for i,(name,_) in enumerate(cases):
+            for j,(target,k) in enumerate(columns):
+                panel = name+(f"k{k}" if k==100 or name.startswith("m") else "")
+                a,b = (table[panel,m,target]["db"] for m in (arm,ref))
+                if a is not None and b is not None:
+                    values[i,j] = b-a
+        ax.imshow(values,cmap=cmap,vmin=-1.2,vmax=1.2,aspect="auto")
+        ax.set_title(heading,weight="bold",color=INK,fontsize=12,pad=10)
+        ax.set_xticks(range(4),[f"{t:.0%}\n{k}" for t,k in columns])
+        ax.xaxis.tick_top()
+        ax.set_yticks(range(len(cases)),[name for _,name in cases] if ax==axes[0] else [])
+        ax.tick_params(length=0,pad=6,colors=INK,labelsize=10)
+        ax.spines[:].set_visible(False)
+        ax.axvline(1.5,color="white",lw=3)
+        for y in (3.5,5.5):
+            ax.axhline(y,color="white",lw=3)
+        for (i,j),v in np.ndenumerate(values):
+            label = f"{v:+.2f}".replace("-","−") if np.isfinite(v) else "—"
+            if abs(v)<.005:
+                label = "0.00"
+            ax.text(j,i,label,ha="center",va="center",size=10,color="white" if abs(v)>.76 else INK)
+    finish(fig,dest/"savings.png","Positive values favour the first design. All differences are in dB. Shading saturates at ±1.2 dB. The pilot is our local Özates reconstruction.")
+
+
 def figures(dest,nodes,thresholds):
     table = {(r["panel"],r["arm"],r["target"]):r for r in thresholds}
+    savings(dest,table)
     loads = [p.k for p in st.panels() if p.key==st.ANCHOR]
     names = [f"load{k}" for k in loads]
     arms = ["rule","pilot","li"]
@@ -119,7 +157,12 @@ def figures(dest,nodes,thresholds):
             ax.scatter(*zip(*MARKERS.items()),marker="x",s=42,color=PUB,zorder=7)
         ax.set_xlabel("Active devices")
     axes[0,0].set_ylabel("Required transmit $E_b/N_0$ (dB)")
-    finish(fig,dest/"page7.png",note+" Published points use 10% only.")
+    li = table["load100","li",.02]
+    if li["db"] is not None and any(r["panel"]=="load100" and r["arm"]=="li" and r["db"]<li["left"]
+                                   and r["combined"]<=.02 for r in nodes):
+        axes[0,1].annotate("Li at 100 devices crossed 2% more than once.\nThe marker shows the last crossing.",
+                           (100,li["db"]),xytext=(16,0),textcoords="offset points",va="center",fontsize=8.5,color=INK)
+    finish(fig,dest/"page7.png","Dark crosses show approximate published Özates values at 10%. Orange crosses flag loads where Li missed the target through +12 dB.")
 
     arms = ["fixed","rule","pilot","li"]
     for target,relative in [(.10,False),(.02,False),(.10,True),(.02,True)]:

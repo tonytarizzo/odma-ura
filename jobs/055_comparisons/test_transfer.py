@@ -41,6 +41,23 @@ class Transfer(unittest.TestCase):
         self.assertAlmostEqual(db,2.25)
         self.assertEqual((left,right),(2,3))
 
+    def test_incomplete_li_point(self):
+        import recover55
+        p = next(p for p in st.panels() if p.name=="m50k200")
+        rows = [dict(arm="li",db=db,combined=.4 if db<=-12 else .01)
+                for db in p.grid["li"] for _ in range({-14:6,-12:11}.get(db,12))]
+        bounds = recover55.crossing_limits(p,rows)
+        for target in report.TARGETS:
+            lo,hi = bounds["targets"][target]["interpolation"]
+            self.assertLess(lo,hi)
+            for missing in (0.,.6,2.):
+                rates = np.array([.2,(11*.4+missing)/12]+[.01]*5)
+                crossing = report.crossing(np.array(p.grid["li"]),rates,target)[1]
+                self.assertLessEqual(lo-1e-10,crossing)
+                self.assertLessEqual(crossing,hi+1e-10)
+        with self.assertRaises(ValueError):
+            recover55.crossing_limits(p,rows[:-1])
+
     def test_real_evidence(self):
         # Scalar likelihood uses variance N0/2. All nonzero real pilot filters give the same magnitude ordering.
         y = np.array([[.2],[-.6],[1.]])
@@ -102,7 +119,8 @@ class Transfer(unittest.TestCase):
             thresholds.extend(ts)
         with TemporaryDirectory() as tmp:
             graphs55.figures(Path(tmp),nodes,thresholds)
-            self.assertEqual(len(list(Path(tmp).glob("*.png"))),10)
+            self.assertTrue((Path(tmp)/"savings.png").is_file())
+            self.assertEqual(len(list(Path(tmp).glob("*.png"))),11)
 
 
 if __name__=="__main__":
