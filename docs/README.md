@@ -18,6 +18,8 @@ At the end of each research pass, update the handover, experiment bank and task 
 
 ## Mathematical references
 
+[Polar ODMA from first principles](../output/pdf/polar-odma-guide.pdf) ([LaTeX](../output/pdf/polar-odma-guide.tex)) explains the receivers through Job 058, their assumptions and derivations, and how to replay one complete frame.
+
 | Report | What to use it for |
 |---|---|
 | [7. Exact Bayesian decoding](reports/07_polar_decoding_from_posterior.pdf) ([source](reports/07_polar_decoding_from_posterior.tex)) | The physical model, exact posterior, multiplicity-aware loss, Bayes count decision and exact computational resources. |

@@ -1,0 +1,1217 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=25mm,top=24mm,bottom=25mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,upquote,microtype,amsmath,amssymb,mathtools,booktabs,array,tabularx}
+\usepackage[shortlabels]{enumitem}
+\usepackage{tikz,fancyhdr,xcolor}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{ink}{RGB}{24,58,86}
+\definecolor{pine}{RGB}{0,96,86}
+\definecolor{rust}{RGB}{157,66,25}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,pdftitle={Polar ODMA from first principles},pdfauthor={ODMA research notes}]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.54em plus .1em minus .1em}
+\setlist{nosep,leftmargin=1.7em,itemsep=.34em,topsep=.3em}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textsc{Polar ODMA from first principles}}
+\fancyhead[R]{\small\itshape\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\newcommand{\topic}[2]{\clearpage\section{#1}\label{#2}}
+\newcommand{\sub}[1]{\par\medskip\noindent{\large\bfseries #1}\par\nobreak}
+\newcommand{\lead}[1]{\textbf{#1}\enspace}
+\newcommand{\source}[1]{\par\medskip{\footnotesize\color{ink}\textit{Implementation.} #1\par}}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\CN}{\mathcal{CN}}
+\newcommand{\N}{\mathcal N}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\HH}{^{\mathsf H}}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Eb}{E_b/N_0}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left| #1\right|}
+\newcommand{\sref}[1]{\hyperref[#1]{\S\ref*{#1}}}
+\newcommand{\route}[2]{\hyperref[#1]{#2}\dotfill\ \pageref{#1}\par}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Polar ODMA from first principles\par}
+\vspace{4pt}
+{\large How to recover short messages from a collision\par}
+\smallskip
+{\small Mathematical guide to the receivers through Job 058 \quad$\cdot$\quad 23 December 2026}
+\end{center}
+
+Imagine listening to a crowded room through eight microphones. Nobody announces their name. Each speaker chooses a public rhythm using the first few bits of their message. Each also has a characteristic pattern of gains across the microphones. Even before understanding any words, we might ask whether the \emph{same} pattern keeps appearing at the times specified by one rhythm.
+
+The radio model is simpler than speech. Once we undo known rotations, a packet contributes either a vector or its negative at each of its chosen times. This gives us an order in which to attack an apparently simultaneous problem.
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small]
+\foreach \x/\a/\b in {0/Find a placement/repeated direction,4/Read the signs/polar list,8/Verify a word/public check,12/Refit and subtract/cleaner frame}{
+\node[align=center,draw=ink,rounded corners=1.5pt,minimum width=3.35cm,minimum height=1.12cm] at (\x,0) {\textbf{\a}\\\b};}
+\foreach \x in {0,4,8}{\draw[->,ink,thick] (\x+1.68,0)--(\x+2.32,0);}
+\draw[->,pine,thick] (12,-.56)--(12,-1.04)-|(0,-.56);
+\node[fill=white,text=pine] at (6,-1.04) {repeat while new words appear};
+\end{tikzpicture}
+\end{center}
+The central question is how to make the first few reliable decisions when no packet can yet be cleanly separated. Later, the question becomes how to recover the last weak packets without filling the list with guesses. Those two objectives can favour different transmitters.
+
+\sub{How to read this guide}
+The main example has 100 information bits, 3,200 complex uses and eight independent receive antennas. Follow the first three parts for that receiver. The later sections explain what changes when the gains are known, how we choose a design, and which refinements depend on the installation. Each page addresses one question.
+\begingroup\small\setlength{\parskip}{2pt}
+\route{model}{I.\quad The experiment, the encoder and a small polar code}
+\route{meter}{II.\quad Estimation, spatial evidence and interference removal}
+\route{decide}{III.\quad Acceptance, cancellation and an actual 320-device frame}
+\route{risk}{IV.\quad List length, public checks and the silence guarantees}
+\route{real}{V.\quad The single-antenna Gaussian receivers}
+\route{design}{VI.\quad Choosing a design before the load is known}
+\route{special}{VII.\quad One fading antenna, larger arrays and implementation details}
+\route{claims}{VIII.\quad What the experiments establish and how to reproduce the example}
+\endgroup
+
+\lead{Reading the maths.} An identity follows from the definitions. A model calculation is exact under the assumptions stated with it. A receiver rule specifies what we actually compute. Where these diverge, we give the reason. The experiments support particular choices among such rules. They cannot establish global optimality.
+
+\lead{Notation.} $\log$ is natural unless marked otherwise. Vectors are columns unless specified. $A\T$ transposes, $A\HH$ conjugates and transposes. The squared Frobenius norm $\norm A_F^2$ is the sum of squared entry magnitudes. Write $x_+=\max(x,0)$. All bit arithmetic is modulo two.
+
+\topic{What is the receiver trying to recover?}{model}
+In \emph{unsourced random access} (URA), all devices share an encoder. Any device sending word $w$ sends the same waveform $x(w)$. The receiver reports messages without assigning identities. In \emph{on--off division multiple access} (ODMA), most entries of $x$ are zero. The locations of the nonzero entries carry information too.
+
+\sub{A single observation}
+Let $K$ be the number of active devices, $B$ the number of information bits per message, $n$ the frame length and $M$ the number of receive antennas. Draw $w_k$ independently and uniformly from $\{0,1\}^B$. The $n\times M$ observation is
+\begin{equation}
+ Y=\sum_{k=1}^K x(w_k)h_k\T+W=XH+W. \label{eq:channel}
+\end{equation}
+Here $X$ has packet columns and row $k$ of $H$ is $h_k\T$. Each entry of $h_k$ is independent $\CN(0,1)$, constant over the frame. The entries of $W$ are independent $\CN(0,N_0)$, independent of the messages and gains. Each real component has variance $v=N_0/2$. All devices are synchronised. Every active device transmits, even in a deep fade. There is no channel inversion, timing error, feedback or history from previous frames.
+
+The receiver knows the public design and a cap of 320 reports. It observes only $Y$. The realised $K$, gains and noise scale are hidden. The encoder knows its own message and the installation. It cannot read the current congestion.
+
+\sub{Which energy is fixed?}
+We impose $\E_w\norm{x(w)}^2=1$. If $\gamma$ is the transmit $\Eb$ in linear units, then
+\begin{equation}
+ E_b=1/B,\qquad N_0=1/(B\gamma),\qquad \gamma=10^{(\Eb)_{\rm dB}/10}.
+\end{equation}
+This averages over messages. We never rescale a frame after drawing its active devices. For equal energy the average power per device over the frame is $1/n$, including off positions. More receive antennas do not increase transmitted energy.
+
+\sub{Two ways to be wrong}
+Let $c_w$ and $\hat c_w$ count sent and returned copies. Let $R=\sum_w\hat c_w$. For $K>0$, define
+\begin{align}
+ m&=\frac{\sum_w c_w\,{\bf1}\{\hat c_w=0\}}{K},&
+ m_{\rm copy}&=\frac{\sum_w(c_w-\hat c_w)_+}{K},&
+ f&=\frac{\sum_w(\hat c_w-c_w)_+}{\max(1,R)} .
+\end{align}
+The fading target uses $\E[m+f]$. If two devices send the same word and it appears once, membership counts both as found while one copy is missing. If 90 of 100 sent words return correctly plus five false words, the combined error is $10/100+5/95=15.26\%$. At $K=0$ we measure the probability of any return separately.
+
+\topic{How one message chooses its transmission}{encoder}
+Split $w=(p,u)$ into a $J$-bit placement label $p$ and a $b=B-J$ bit suffix $u$. Number bits and frame positions from zero. The example has $J=15$, $P=2^J=32{,}768$ placements and $b=85$. A public seed fixes all the following tables once.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,>=Stealth]
+\draw[fill=ink!9] (0,0) rectangle (2.55,.72);
+\draw[fill=pine!8] (2.55,0) rectangle (13.7,.72);
+\node at (1.27,.36){15-bit prefix};\node at (8.1,.36){85-bit suffix};
+\draw[->] (1.27,0)--(1.27,-.5);\draw[->] (8.1,0)--(8.1,-.5);
+\node[align=center,anchor=north] at (1.4,-.52){sites, phases,\\energy, tag table};
+\node[align=center,anchor=north] at (8.1,-.52){append 18 check bits, encode 103 bits\\as 256 polar signs};
+\draw[->] (2.95,-.8)--(4.28,-.8) node[midway,above,font=\scriptsize]{table};
+\draw[->] (1.4,-1.48)|-(4.25,-1.99);
+\node[anchor=west] at (4.3,-1.99){scatter 256 scaled, rotated signs into the frame};
+\draw[->] (8.1,-1.48)--(8.1,-1.76);
+\end{tikzpicture}
+\end{center}
+
+\lead{Locations.} Reserve $q=109$ quiet uses at the end. For each $p$, draw $L=256$ different sites uniformly from the first $n_d=n-q=3{,}091$, and sort them into $t_{p,0},\ldots,t_{p,L-1}$. Different placements may overlap. Draw public independent signs $\sigma_{pj}\in\{-1,1\}$ and quarter-turn selectors $d_{pj}\in\{0,1\}$. Write $\rho_{pj}=\sigma_{pj}\mathrm i^{d_{pj}}$.
+
+\lead{Energy.} The prefix indexes a contiguous block of the power table. Use equal energy or one of the following four levels. No random choice is made during transmission.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Prefix as an integer & Placements & Energy $e_p$ & Amplitude $\sqrt{e_p/256}$\\\midrule
+$0$--$10{,}923$ &10,924&0.77125&0.05489\\
+$10{,}924$--$16{,}384$&5,461&0.83133&0.05699\\
+$16{,}385$--$21{,}845$&5,461&0.96625&0.06144\\
+$21{,}846$--$32{,}767$&10,922&1.33000&0.07208\\\bottomrule
+\end{tabular}
+\end{center}
+The second level is set by $\sum_p e_p=P$ before rounding. A fraction $a$ of labels carries exactly a fraction $a$ of all $2^B$ messages. Its share in a finite frame fluctuates. The approximate $1/3,1/6,1/6,1/3$ split is a tested design choice.
+
+\lead{Signs.} If the code gives bits $c_j$, set $s_j=(-1)^{c_j}$. Transmit
+\begin{equation}
+ x_{t_{p,j}}=\sqrt{e_p/L}\,\rho_{pj}s_j,\qquad x_t=0\ \text{elsewhere}.\label{eq:wave}
+\end{equation}
+The energy sums to $e_p$. There is one coded sign per use. The public quarter-turn conveys no second information bit. Two users colliding at a site still interfere, whatever their energies. The receiver searches across all classes together.
+\source{054, \file{service54.py}, \file{geometry}, \file{waveform} and \file{transmit}.}
+
+\topic{Why a polar code can tolerate a sign ambiguity}{polar}
+The receiver will find a line through the origin. The two orientations of a line are indistinguishable without further information. We arrange the encoding so that either orientation reveals the same suffix.
+
+\sub{A public check on a proposed suffix}
+Over $\F$ form the feature vector
+\[
+ \phi(u)=(1,u_0,\ldots,u_{b-1},u_0u_1,u_2u_3,\ldots,u_{30}u_{31})\T .
+\]
+Each placement has a different public binary matrix $A_p$ with $r=18$ rows and $b+17$ columns. The tag is $a=A_p\phi(u)$, with arithmetic modulo two. The code stores 24-bit columns, reading their low $r$ bits in order. The products help when several messages use the same placement (\sref{bounds}). A device transmits the tag \emph{inside} its polar word. It is neither an extra pilot nor a secret.
+
+\sub{A four-bit example}
+For $L=2^m$, put $(u,a)$ in the chosen $b+r$ input positions of a length-$L$ vector $v_{\rm in}$ and freeze the rest to zero. With row-vector encoding,
+\[
+ F=\begin{pmatrix}1&0\\1&1\end{pmatrix},\qquad
+ c=v_{\rm in}F^{\otimes m}\pmod 2,\qquad
+ F^{\otimes2}=
+ \begin{pmatrix}1&0&0&0\\1&1&0&0\\1&0&1&0\\1&1&1&1\end{pmatrix}.
+\]
+For input $(0,a',b',d')$ the output is
+$(a'\oplus b'\oplus d',\,a'\oplus d',\,b'\oplus d',\,d')$.
+Changing $d'$ flips \emph{every} coded bit. This holds at any length because the last row of $F^{\otimes m}$ is all ones. The transform is its own inverse over $\F$.
+
+\sub{Use the last input to absorb the unknown orientation}
+The fading encoder selects the most reliable $b+r$ indices below $L$ from the repository reliability sequence, then orders those indices numerically. Index $L-1$ is included last. It carries $a_{r-1}$. Consequently a complete sign reversal changes only this tag bit in the input vector. In the channel,
+\[
+ xh\T=(-x)(-h)\T .
+\]
+The decoder can accept either orientation by comparing only the first $r-1=17$ tag bits. Once the suffix passes, regenerate the \emph{entire} physical word from $u$, including the correct final bit, before fitting the channel. A finite list can still lose a correct path. This identity resolves the ambiguity for paths that reach verification.
+
+\lead{Why not check all 18?} Fixing an arbitrary eigenvector sign would reject valid packets whose final bit appears complemented. Trying both orientations against all 18 bits gives the same acceptance condition as the 17-bit comparison.
+\source{054, \file{predict.py}, \file{code} and \file{paths}, and \file{service54.py}, \file{tag} and \file{verify}.}
+
+\topic{How soft observations become a list}{scl}
+Start with one sign $s\in\{-1,+1\}$ and a real measurement $y=as+z$, where $z\sim\N(0,v)$. A log-likelihood ratio (LLR) measures support for zero, which maps to the positive sign. Expanding two squared errors gives
+\begin{equation}
+ \ell=\log\frac{p(y\mid s=+1)}{p(y\mid s=-1)}
+ =\frac{(y+a)^2-(y-a)^2}{2v}=\frac{2ay}{v}.
+ \label{eq:llr}
+\end{equation}
+With equal prior probabilities, $P(s=+1\mid y)=1/(1+e^{-\ell})$ and $\E[s\mid y]=\tanh(\ell/2)$. A sign with LLR zero contributes zero to a predicted waveform. It still has variance one. We use both facts repeatedly.
+
+\sub{The two operations in successive cancellation}
+A polar kernel maps $(u,v')$ to $(u\oplus v',v')$. Suppose the two output LLRs are $a_1,a_2$ and the observations are conditionally independent. Marginalising the equally likely second input and then conditioning on a proposed first input gives
+\begin{align}
+ f(a_1,a_2)&=\log\frac{1+\exp(a_1+a_2)}{\exp(a_1)+\exp(a_2)},\\
+ g(a_1,a_2;u)&=a_2+(-1)^u a_1 .
+\end{align}
+For $f$, the numerator combines the two ways that the output bits can agree. For $g$, knowing $u$ tells us whether the two observations reinforce or oppose each other. Recursion applies these operations to blocks, passing encoded partial decisions to the right half.
+
+\sub{Why keep more than one possibility?}
+A hard decision at the first uncertain input affects every subsequent likelihood. Successive cancellation list decoding (SCL) branches at free inputs. For a candidate bit $\beta$ and current conditional LLR $\lambda$ add the negative log-probability
+\[
+ \Delta C(\beta)=\log(1+\exp[-(-1)^\beta\lambda]).
+\]
+A frozen input permits only zero, with its cost still included. Keep the lowest-cost paths at each pruning step. For example, $\lambda=2$ adds $0.127$ for zero or $2.127$ for one. A list can retain the initially less likely choice until later evidence is available.
+
+The main array search keeps 32 paths for ordinary verification. Its initial metric filter is $C\le L\log2-55b/85$. An uninformative vector has cost $L\log 2$. The subtraction demands evidence above that reference. The margin is empirical. The code uses a fast recursion for all-frozen and repetition subtrees. The list is a search approximation even when every local LLR is exact.
+
+\lead{Two meanings of cancellation.} Inside a polar decoder we condition on earlier bits of one message. Across devices we remove an accepted packet from the physical observation. The latter is usually called successive interference cancellation (SIC).
+\source{046, \file{fast_scl.cpp}. The compact Gaussian branch has a min-sum variant described in \sref{compact}.}
+
+
+\topic{Measuring noise and counting devices}{meter}
+Suppose we have just received a frame. How much energy would be there if nobody had sent anything? We can answer using the $q$ quiet positions. Let $Y_D$ and $Y_Q$ denote the data and quiet rows of $Y$. In complex units the two raw estimates are
+\begin{equation}
+ \widehat N_0=\frac{\norm{Y_Q}_F^2}{Mq},\qquad
+ T=\frac{\norm{Y_D}_F^2}{M}-n_d\widehat N_0 .\label{eq:meter}
+\end{equation}
+Indeed $|W_{tm}|^2$ is exponential with mean $N_0$. The relative standard deviation of $\widehat N_0$ is $1/\sqrt{Mq}$, or $3.39\%$ at $M=8,q=109$. The code stores $\hat v=\widehat N_0/2$. The quiet uses take frame space, even though they use no transmit energy.
+
+\sub{When is this a count?}
+Condition on the actual columns of $X_D$. Cross terms between independently faded devices vanish in expectation, even when two waveforms coincide. Thus
+\[
+ \E[T\mid X_D]=\sum_k\norm{x_k}^2,\qquad \E[T\mid K]=K.
+\]
+For a realised message mix the first quantity is transmitted \emph{energy}. Only its average over uniform messages equals $K$ in general. A strong frame may look busier. The receiver records $\operatorname{clip}(\operatorname{round}T,0,320)$, but uses $T$ directly to guide the search.
+
+\sub{What improves as antennas are added?}
+Put $e_2=\E\norm{x}^4$ and $A=\tr[(\E xx\HH)^2]$ for one data waveform. Conditional on $X_D$, each data column is circular Gaussian with covariance $C=X_D X_D\HH+N_0I$. Diagonalising $C$ writes its energy as a weighted sum of independent unit exponentials. Hence its variance is $\tr C^2$. The quiet term is independent. Expanding the trace gives
+\[
+ \tr C^2=\sum_k \norm{x_k}^4+\sum_{k\ne j}|x_k\HH x_j|^2
+       +2N_0\sum_k\norm{x_k}^2+n_dN_0^2 .
+\]
+Independence of the messages gives $\E|x_k\HH x_j|^2=A$ for $k\ne j$. Combining the mean conditional variance and the variance of the conditional mean gives the exact result
+\begin{equation}
+ \boxed{\var(T\mid K)=K(e_2-1)+
+ \frac{K e_2+K(K-1)A+2KN_0+(n_d+n_d^2/q)N_0^2}{M}.}\label{eq:countvar}
+\end{equation}
+The first term persists at infinitely many antennas because every antenna hears the same energy choices. Equal energy removes it. Raising $q$ reduces uncertainty in the subtracted noise but also compresses the placements into fewer sites. Our 109 uses preserve a tested quiet fraction of about 3.4\%. We have no optimality claim for this choice.
+\source{056, \file{feedback.py}, \file{run}. The analysis assumes independent Rayleigh gains and a fixed public bank.}
+
+\topic{Finding a placement without knowing its bits}{scatter}
+For a prefix $p$, gather the observed rows on its sites. Undo $\mathrm i^{d_{pj}}$ by multiplying by $(-\mathrm i)^{d_{pj}}$. Leave the known sign $\sigma_{pj}$ in place for the moment. Collect real and imaginary parts in a vector of dimension $D=2M$. All desired contributions now point along one real line, even though each sign is unknown.
+
+\sub{First put the antenna coordinates on a common scale}
+Write the data residual in real coordinates as $R_d$, with one observation per row. Let $J_c$ rotate every IQ pair by $90^\circ$. We use the symmetric whitening matrix
+\[
+ C_R=\frac{R_d\T R_d+J_c\T R_d\T R_d J_c}{2n_d},\qquad Z=R_d C_R^{-1/2}.
+\]
+Since $J_c^2=-I$, conjugating $C_R$ by $J_c$ leaves it unchanged. Its symmetric inverse square root also commutes with the rotation. We can therefore whiten once and undo different quarter-turns on different candidate sites. Recompute this covariance after each cancellation round.
+
+\sub{A statistic that removes the unknown signs}
+For analysis only, suppose the aligned whitened rows are independent
+$z_j=b_jg+\epsilon_j$, with $b_j=\sigma_{pj}s_j=\pm1$ and $\epsilon_j\sim\N(0,I_D)$. Condition on the signs and $g$. Then $A_j=z_jz_j\T-I_D$ satisfies $\E A_j=gg\T$. With two different sites,
+\[
+ \E\tr(A_iA_j)=\tr[(gg\T)^2]=\norm g^4 .
+\]
+That is the reason to compare \emph{different} sites. A single noise spike would contribute its own fourth power to a naive squared covariance. Instead rank all placements by
+\begin{equation}
+ U_p=\frac{\sum_{i\ne j}\tr(A_iA_j)}{L(L-1)}
+       +\frac{1}{4L}\sum_j\tr A_j . \label{eq:scatter}
+\end{equation}
+The second term rewards energy as well as alignment. Its coefficient $1/4$ is empirical. Under the illustrative model the mean is $\norm g^4+\norm g^2/4$. Under independent white noise it is zero.
+
+\sub{Why the computation is feasible}
+If $Z_p$ contains the aligned rows, then
+\[
+ \sum_{i\ne j}(z_i\T z_j)^2=\norm{Z_p\T Z_p}_F^2-\sum_i\norm{z_i}^4.
+\]
+Expand $\tr(A_iA_j)$ and the remaining terms need only sums of row energies. The code ranks 32,768 placements and keeps 1,024 for the next test. The independence argument explains the score. Whitening on the observed frame, shared interference and shortlist selection change its actual distribution.
+\source{054, \file{fading.py}, \file{scatter_score} and \file{screen}.}
+
+\topic{Reading a line and turning it into soft bits}{axis}
+For each shortlisted placement let $S=Z_p\T Z_p/L$. In the simplified model of \sref{scatter}, $\E S=I_D+gg\T$. All directions perpendicular to $g$ have expected power one. Along $g$ it is $1+\norm g^2$. A direction that collects the most sample energy therefore gives a natural channel estimate.
+\[
+ u=\arg\max_{\norm{v'}=1}(v')\T Sv',\qquad
+ s_{\rm pk}=\lambda_{\max}(S)-1,\qquad
+ \ell_j^{(0)}=2\sqrt{(s_{\rm pk})_+}\,\sigma_{pj}z_j\T u .
+\]
+The last expression is \eqref{eq:llr} with unit projected noise and a fitted amplitude. The sign of $u$ is arbitrary. The polar orientation argument in \sref{polar} is what lets us live with that choice.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,scale=.90]
+\draw[->,gray] (-3.1,0)--(3.25,0) node[below] {\small I};
+\draw[->,gray] (0,-1.55)--(0,1.72) node[left] {\small Q};
+\draw[ink,thick,<->](-2.65,-1.325)--(2.65,1.325);
+\foreach \x/\y in {1.24/.85,1.69/.86,1.86/1.28,2.12/.98,1.93/.61,1.4/.44,2.4/1.35}{
+\fill[pine] (\x,\y) circle (2pt);}
+\foreach \x/\y in {-1.3/-.83,-1.62/-.46,-1.9/-1.12,-2.22/-.89,-2.21/-1.39,-2.41/-1.07,-1.45/-.59}{
+\fill[rust] (\x,\y) circle (2pt);}
+\node[pine,above] at (2.27,1.38){$+g$};
+\node[rust,below] at (-2.21,-1.32){$-g$};
+\node[align=left,text width=7.1cm,anchor=west] at (4.15,0) {\small A two-coordinate illustration. The signs make two clouds. A straight line through both clouds is visible without knowing the sign at any sample. In our main example the same construction takes place in 16 real coordinates.};
+\end{tikzpicture}
+\end{center}
+\sub{Why the largest eigenvalue alone is optimistic}
+Maximising over directions also selects unusually large noise fluctuations. Put $c=D/L$ and $e=(1+\sqrt c)^2-1$. The gate used in this installation is
+\[
+ \tau=e+2.5\,\frac{(\sqrt L+\sqrt D)(1/\sqrt L+1/\sqrt D)^{1/3}}{L}.
+\]
+For $L=256,D=16$, $e=0.5625$ and $\tau=0.69504$. Keep $s_{\rm pk}\ge\tau$, in descending peak order, excluding already claimed placements. This finite-sample margin is a screening rule. It does not certify a false-alarm probability.
+
+For tentative interference fitting we use a more conservative amplitude. The rectangular rank-one approximation posits $s_{\rm pk}\simeq a+c+c/a$. Solving the quadratic above the edge gives
+\[
+ a=\tfrac12\left[s_{\rm pk}-c+\sqrt{(s_{\rm pk}-c)^2-4c}\right],\quad
+ g_0=\sqrt{\frac{(a^2-c)_+}{a+c}},\qquad \kappa=1+c/a .
+\]
+Here $g_0^2$ approximates the signal power captured by a noisy axis, and $\kappa$ compensates for using the same samples to fit and project. The inversion is algebraic. The premise and calibration are approximations. At the edge $a=\sqrt c$, so the tentative gain vanishes even though the raw peak is positive.
+\source{054, \file{predict.py}, \file{gate}, and \file{refine54.py}, \file{components}.}
+
+
+\topic{Can a packet help before we have decoded it?}{tentative}
+Imagine two possible sign words, $(+,+,-,+)$ and $(+,-,-,+)$, with weights $0.6$ and $0.4$. Their average is $(1,0.2,-1,1)$. Three chips are useful predictions even though we are barely able to choose a word. Subtracting a full hard decision would pretend to know the second chip. Ignoring both words would waste the other three.
+
+\sub{A soft prediction that admits missing paths}
+Let $r_{pj}$ be a current aligned row, initially $z_j$ of \sref{scatter}. For each eligible placement compute
+\[
+ t_{pj}=(g_{0p}/\kappa_p)\,r_{pj}\T u_p,\qquad
+ \ell_{pj}=2\sigma_{pj}t_{pj}.
+\]
+Run a \emph{tentative} SCL of width 16 with the frozen positions of the polar code. At this point the tag positions are free inputs. No tag value enters this fit. Each surviving path $a$ gives signs $s^{(a)}_j$ and cost $C_a$. Why not normalise $e^{-C_a}$ over this list?
+
+A list can be poor even if its best entry dominates the other fifteen. At branching step $i$ the implementation records the total probability $d_i$ of the paths pruned at that step. Each of the $f_i$ frozen bits still ahead must eventually take its prescribed value. Approximating these constraints as independent fair bits yields
+\begin{align}
+ Z_{\rm lost}&=\sum_i d_i\,2^{-f_i},&
+ w_a&=\frac{e^{-C_a}}{Z_{\rm lost}+\sum_{a'}e^{-C_{a'}}},&
+ q_p^\star&=\sum_a w_a .
+\end{align}
+This is an estimate of missing mass. Frozen bits can be dependent and strongly biased. The scalar $q_p^\star$ describes weight covered by this list and is not a calibrated probability that placement $p$ is occupied.
+
+\sub{What enters the joint fit}
+The predicted sign in quarter-turn-corrected coordinates is
+\begin{equation}
+ \mu_{pj}=\sigma_{pj}\sum_a w_a s_j^{(a)}
+                   +(1-q_p^\star)\tanh(t_{pj}). \label{eq:mu}
+\end{equation}
+The second term uses only the chip observation for the missing mass. If a list has little support the receiver can still make a weak prediction. If it has strong support the correlations imposed by the code dominate. A prediction near zero indicates uncertainty.
+
+The joint stage is enabled when $TL\ge n_d$ and there are at least two eligible placements. The left side estimates the total number of active chips. At much less than one chip per site on average, fitting many speculative interferers can create interference of its own. This gate is empirical. The fitted means enter a simultaneous channel estimate, described next.
+\source{056, \file{moment.py}, \file{paths}, \file{symbols} and \file{proposals}. The pruned-mass instrumentation is in 055, \file{soft.py}.}
+
+\topic{Subtracting the other packets without erasing this one}{cavity}
+We now have a soft sign sequence for each shortlisted placement. An ordinary fit of all these sequences to the data could explain away the signal we want to decode. For each target we would like to subtract only what the \emph{other} sequences could have explained without it.
+
+\sub{First solve a regularised fit}
+Form $A\in\C^{n_d\times m}$ with one column per eligible placement, where $m$ is the number retained. Column $p$ has entries $\mathrm i^{d_{pj}}\mu_{pj}$ on its sites and zero elsewhere. The sign $\sigma$ is already in $\mu$. We absorb chip amplitude into the channel coefficient. Write $Z_{\C}$ for the whitened residual in complex coordinates. Define
+\[
+ \Lambda_{pp}=L\kappa_p-\norm{A_{:p}}^2,\quad
+ G=A\HH A+\Lambda,\quad Q=G^{-1},\quad
+ \widehat H=Q A\HH Z_{\C}.
+\]
+These are the normal equations for minimising
+$\norm{Z_{\C}-AH}_F^2+\sum_p\Lambda_{pp}\norm{H_{p:}}^2$.
+The penalty is nonnegative since $|\mu_{pj}|\le1$ and $\kappa_p\ge1$.
+For random signs with means $\mu$, each missing diagonal term $1-\mu^2$ is its variance. Independent sign errors would replace the diagonal by $L$. The extra $L(\kappa_p-1)$ is a further stabiliser.
+
+\sub{One inverse gives every leave-one-placement-out fit}
+Let $\widehat H^{(-p)}$ be the same fit with row $p$ constrained to zero, keeping the other means and penalties fixed. If $e_p^{\rm unit}$ selects that row, constrained least squares gives
+\[
+ \widehat H^{(-p)}=\widehat H-Q_{:p}\widehat H_{p:}/Q_{pp}.
+\]
+To see this, multiply the correction by $G$. Only row $p$ of the normal equations changes, and the corrected row $p$ is zero. These two properties characterise the constrained solution. Thus the residual to read on the target sites is exactly
+\begin{equation}
+ \boxed{Z_{\C}-A\widehat H^{(-p)}
+ =Z_{\C}-A\widehat H+(AQ_{:p})\,\widehat H_{p:}/Q_{pp}.}\label{eq:loo}
+\end{equation}
+For example, two correlated columns can share the same fitted energy. Adding back only $A_{:p}\widehat H_{p:}$ would leave the other coefficient at its old value. The factor $AQ_{:p}/Q_{pp}$ accounts for its refit too.
+
+\lead{What is exact here?} Equation \eqref{eq:loo} is exact for the stated fit. The columns themselves came from $Y$. It does not make the cleaned samples statistically independent of the target. The main receiver gathers each corrected residual, undoes the quarter-turns and repeats \eqref{eq:mu} and this fit three times, always fitting to the same round's $Z_{\C}$.
+\source{056, \file{moment.py}, \file{fit(cavity=True)}. Row-oriented sparse arrays in the code correspond to $A\T$ here.}
+
+
+\topic{When should the receiver look in another direction?}{adapt}
+Removing tentative interferers changes the apparent antenna direction. The initial direction may still be a good guide, or it may have been dominated by the very interferer just removed. When progress is poor we can try both interpretations on a limited set of placements.
+
+\sub{First view. Correct the initial direction}
+For one placement let $r_j$ be its final cleaned rows, $u$ its initial unit direction, $x_j=r_j\T u$, and $\mu_j$ the last tentative votes. Remove the part of the votes already explained by the projection, then use the remaining votes to adjust the direction.
+\[
+ m=\mu-x\,\frac{x\T\mu}{x\T x},\qquad P_\perp=I-uu\T,\qquad
+ \tilde x_j=x_j+\frac{r_j\T P_\perp\sum_{i\ne j}m_i r_i}{L s_{\rm pk}}.
+\]
+An infinitesimal update of a unit vector can only move perpendicular to itself. The numerator projects such a vote onto row $j$, leaving out its direct self-vote. This yields $\ell^{(1)}_j=2\sqrt{s_{\rm pk}}\sigma_{pj}\tilde x_j$. The scale and removal of the linear component are receiver choices. The calculation still shares information through the fitted votes.
+
+\sub{Second view. Estimate a fresh line}
+Start with the principal eigenvector of the cleaned rows, oriented to have nonnegative inner product with $u$. With $a=\sqrt{s_{\rm pk}}$ fixed, an independent fair sign model gives a log likelihood proportional, up to an additive constant, to $\sum_j\log\cosh(a r_j\T v')$ on the unit sphere. For current direction $v'$, the conditional sign mean is $\tanh(a r_j\T v')$. Maximising the expected complete-data likelihood over the next unit direction gives
+\[
+ v_{\rm next}=\frac{\sum_j r_j\tanh(a r_j\T v')}{\norm{\sum_j r_j\tanh(a r_j\T v')}}.
+\]
+Use three iterations. The second LLR is $2a\sigma_{pj}r_j\T v_{\rm final}$. This is a conditional optimisation for an auxiliary sign model. The full polar receiver has no corresponding monotonicity guarantee.
+
+\sub{When to pay for both}
+Let $\ell_{\rm acc}$ be the number accepted so far, $\Delta$ the previous round's gain, and $b_{\rm left}=T-\ell_{\rm acc}$. Within the enabled joint stage, widen if
+\[
+ b_{\rm left}>40 \quad\text{and}\quad
+ (\ell_{\rm acc}=0\ \text{or}\ \Delta<0.12 b_{\rm left}).
+\]
+For at most the first 128 eligible placements, generate 64 paths on each view. Keep the best 32 distinct path inputs by the common score on the next page. Other eligible placements use 32 paths on the first view. The two constants are empirical. For example with $T=300$, 200 accepted and five just recovered, $5<12$ triggers the wider search.
+\source{056, \file{feedback.py}, \file{rotate}. 058, \file{adaptive58.py}, \file{directions}, \file{widen} and \file{shortlist}.}
+
+\topic{Which proposals should we believe?}{decide}
+A lower polar path cost means a better fit to a particular vector of soft inputs. Two channel directions give different soft inputs. How can we compare their candidates on common evidence?
+
+\sub{Eliminate the unknown channel}
+Let $Z_p^0$ be the placement rows from the whitened residual at the \emph{start of this round}, with both the public turn and sign removed. Tentative subtraction is excluded from this comparison. For a candidate code sign vector $s$, fit a free real channel vector $g$. Since $s\T s=L$,
+\begin{align}
+ \norm{Z_p^0-sg\T}_F^2
+ &=\norm{Z_p^0}_F^2-2s\T Z_p^0 g+L\norm{g}^2,\\
+ \widehat g&=(Z_p^0)\T s/L,\nonumber\\
+ \min_g \norm{Z_p^0-sg\T}_F^2
+ &=\norm{Z_p^0}_F^2-\frac{\norm{s\T Z_p^0}^2}{L}.\label{eq:profile}
+\end{align}
+Rank by the energy explained, $\norm{s\T Z_p^0}^2/L$. The sign ambiguity cancels automatically. The fit is exact least squares. It is a likelihood ranking under independent unit Gaussian errors and an unknown deterministic channel.
+
+\sub{How large is large enough?}
+The implementation also applies a strength test. In the white reference model, $z=(Z_p^0)\T s/\sqrt L$ has law $\N(0,I_D)$ for a fixed irrelevant sign vector in noise. Model the alternative by a variance inflation $\lambda I_D$, $\lambda\ge1$. The log likelihood ratio is
+\[
+ \tfrac12[(1-1/\lambda)\norm z^2-D\log\lambda].
+\]
+Differentiating gives $\hat\lambda=\max(1,\norm z^2/D)$. With $D=2M$ the maximised score is
+\begin{equation}
+ G=M(\hat\lambda-1-\log\hat\lambda).\label{eq:strength}
+\end{equation}
+In the main adaptive pass require $G\ge B\log2-\log320$ and the polar cost test from \sref{scl}. The energy ranking and the strength test are two uses of the same projection. The threshold is a search rule. Selected paths depend on the noise, so a single fixed-path tail probability would be misleading.
+
+\sub{Only now look at the tag}
+Order placement batches by the cost of their first proposed path before filtering. A widened list is energy-ordered, so this cost need not be the minimum. Within a batch visit survivors in list order, skipping previously failed checked inputs. Accept the first matching suffix, count the tests spent and retire this placement from ordinary passes. No further tag tests are needed once the list has 320 reports. Later review is deliberately restricted (\sref{rescue}).
+\source{058, \file{adaptive58.py}, and 056, \file{feedback.py}, \file{run(profile=True)}.}
+
+
+\topic{Closing the loop with successive cancellation}{sic}
+After accepting a set $\mathcal A$, we know the corresponding transmitted waveforms exactly \emph{if the decisions are correct}. The unknowns are the gains. Regenerate the physical packet matrix $X_{\mathcal A}$ including the full tags, phases, site choices and amplitudes. The least-squares normal equations give
+\begin{equation}
+ \widehat H_{\mathcal A}=(X_{\mathcal A}\HH X_{\mathcal A})^{-1}
+ X_{\mathcal A}\HH Y,\qquad R_Y=Y-X_{\mathcal A}\widehat H_{\mathcal A}.
+ \label{eq:sic}
+\end{equation}
+The implementation solves this system assuming independent columns. Two identical waveforms only reveal the sum of their gains. An unresolved exact duplicate cannot be assigned separate channels by this calculation.
+
+\sub{Why go back to the original observation?}
+Take two real unit vectors $x_1,x_2$ with $x_1\T x_2=\rho$. If $y=x_1h_1+x_2h_2$, fitting $x_1$ alone produces $h_1+\rho h_2$. Subtraction removes part of the second packet. Its remaining energy is $(1-\rho^2)h_2^2$. Once both packets are identified, the joint Gram matrix is
+\[
+ \begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}.
+\]
+Its inverse recovers both true gains in the noiseless example for $|\rho|<1$. Re-estimating all accepted channels from $Y$ repairs the old coefficient error. It cannot repair an incorrect waveform that the algorithm continues to trust.
+
+\sub{The complete main loop for four or eight antennas}
+\begin{enumerate}
+\item Estimate $\hat v$ and $T$ once from $Y$. Start with residual $Y$, an empty report list, empty failed-check cache and zero verification charge.
+\item Whiten the data residual. Score placements, shortlist, apply the spectral gate and skip claimed prefixes. Compute the initial sign LLRs.
+\item If $TL\ge n_d$ and at least two placements survive, do the three soft fits. Where progress warrants it use both directions. Otherwise use the first corrected direction. In a sparse frame use the original projection.
+\item Generate, filter and verify proposals with the remaining budget. Add distinct accepted messages. If a round stalls, the restricted retry on the next page may still add messages.
+\item Record the gain of the round. Stop on zero gain, exhausted budget, 320 returns or the 32-round limit. After progress, refit jointly and whiten the new residual for the next round.
+\item Apply the silence test, review eligible claimed placements, then check previously unclaimed ones. Return the final list even if $R\ne\operatorname{round}T$.
+\end{enumerate}
+Within a round the proposals share one residual. Across rounds, cancellation changes what can be detected. A receiver that forced exactly $T$ answers would convert count error directly into forced omissions or guesses.
+\source{056, \file{feedback.py}, \file{cancel}, \file{run} and \file{proposed}. Step 3 uses the 058 wrapper.}
+
+\topic{What happens when progress stops?}{rescue}
+There are three different reasons a packet may be missing. A candidate on the shortlist may have the wrong bit evidence. A second message may be hidden under an accepted prefix. Or the correct placement may never have reached the shortlist. The receiver addresses them at different points. Every check draws on the same allowance.
+
+\sub{1. Retry a stalled round once}
+If the interference fit is enabled, the round gained nothing, and $16\le R<320$, retry up to 128 of its open placements once per frame. Search a raw list of 128 paths and a second list of 128 with re-estimated LLRs. Rank and threshold them using \eqref{eq:strength}. This operation can restart ordinary cancellation. It is separate from widening \emph{during} an ordinary round.
+
+To see the refit, let $z_j$ include the public sign correction, let $x_j$ be the current half-LLR and $e_j$ the code-to-chip extrinsic LLR. Use
+\[
+ m_j=\tanh(x_j+e_j/2),\qquad h=\sum_i m_i z_i,\qquad
+ x_j\leftarrow\tfrac12 x_j+\tfrac12\sqrt{s_{\rm pk}}\,
+ \frac{z_j\T h-m_j\norm{z_j}^2}{\max(1,\norm h)} .
+\]
+Subtracting the last quadratic term removes the direct contribution from the sample being predicted. Start with $(g_0/\kappa)z_j\T u$. Each of three iterations obtains $e$ using four forward/backward polar message sweeps with frozen input LLR 60 and free input LLR zero. For each kernel, let $(U,V)$ come from the input side and $(A,B')$ from the output side. The reverse sweep sends $(f(A,B'+V),f(U,A)+B')$ to the input. The forward sweep sends $(f(U,B'+V),f(A,U)+V)$ to the output, with $f$ from \sref{scl}. Start internal messages at zero and return the last forward messages. Reuse of information across sweeps makes this approximate.
+
+\sub{2. Review a placement that already succeeded}
+After the main search, veto an implausible nonempty list using \sref{silence}. If there are at least 64 accepted messages and room remains, rescreen their placements on the residual in order of decreasing spectral strength. A second 32-path test above the ordinary gate can add a different suffix. This is the only opportunity in this array receiver to return a second message at the same placement.
+
+\sub{3. Try the unclaimed placements once more}
+With at least 16 accepted messages and room left, refit all of them. Lower the gate to $e+0.4(\tau-e)$ using the spectral edge from \sref{axis}. Apply the direct spectral screen of \sref{special} and inspect up to 512 unclaimed survivors. Perform two half-damped direction updates as above, using the 16-path soft sign average instead of polar message sweeps, starting from the raw projection. Search 32 paths, order and filter by \eqref{eq:strength}, then check. This last stage only appends.
+
+\lead{Why the distinction matters.} Broadening a polar list cannot recover a placement that was discarded before polar decoding. Only a new residual or a different placement screen can bring it back.
+\source{054, \file{refine54.py}, \file{reconnect} and \file{proposals}, \file{array54.py}, \file{revisit}. 056, \file{terminal.py}.}
+
+\topic{Following a packet through a real simulation}{trace}
+Take the first Job 058 deployment frame at 320 devices with eight antennas, wide powers and adaptive search, at $-4.90$ dB. This example was selected by frame index. It is a relatively poor frame. The average over 32 frames at this energy was $9.91\%$ combined error.
+
+\sub{What the device did}
+The first 100-bit message, in hexadecimal, was \file{b65a9545aef2a2dd0a4c4d789}. Its first 15 bits were \file{101101100101101}. This gives $p=23{,}341$, in the strongest class, so $e_p=1.33$ and the chip amplitude is $0.07208$. The public table gave tag \file{010100101010010111} in transmission order. The first six occupied sites were $10,22,29,35,40,47$. In units of that amplitude the first six transmitted symbols were
+\[
+ (-\mathrm i,\ +\mathrm i,\ -1,\ +\mathrm i,\ -\mathrm i,\ -1).
+\]
+Nothing in these steps depended on the actual number of other devices.
+
+\sub{What the receiver saw}
+The hidden real noise variance was $0.01545$. The quiet samples gave $0.01491$. The raw energy estimate $324.63$ clipped to 320. There were 319 distinct true placements. The first local screen passed 151 placements, 92 of them genuinely active. The receiver did not know which 92. Our example ranked 51st with peak 0.805, above the 0.695 gate. It survived screening but was absent from the first 42 accepted messages.
+
+After cancellation its peak increased to 0.989, its rank improved to sixth and it became the 44th returned message. Placement rank and acceptance order differ because path evidence determines verification order.
+\begin{center}
+\begin{tikzpicture}[x=.645cm,y=.058cm,font=\footnotesize]
+\foreach \y in {0,10,20,30,40}{
+ \draw[gray!35] (.45,\y)--(20.55,\y);
+ \node[left] at (.45,\y) {\y};}
+\foreach \v [count=\i] in {42,28,28,16,26,18,20,20,18,13,9,10,8,3,2,3,1,0,0,1}{
+ \def\shade{ink}\ifnum\i=16\def\shade{rust}\fi\ifnum\i=20\def\shade{pine}\fi
+ \fill[\shade] (\i-.33,0) rectangle (\i+.33,\v);
+ \node[above] at (\i,\v) {\v};}
+\foreach \i in {1,2,4,6,8,10,12,14,16,18}{\node[below] at (\i,0){\i};}
+\node[below] at (19,0){R};\node[below] at (20,0){F};
+\node[anchor=west] at (.4,52) {\small New reports per round in the local replay};
+\end{tikzpicture}
+
+{\small Round 16 includes the stall retry. R is claimed-placement review. F is the final unclaimed search.}
+\end{center}
+The receiver returned 266 correct words, so the error was $54/320=16.875\%$. It used only about 211 of the 2,560 weighted checks. The limiting factor here was finding more convincing candidates. Forcing an extra 54 outputs would not produce the missing information. The local and archived outputs agreed as multisets. Their internal ordering and exact verification charges differed.
+
+
+\topic{Why stop short of the estimated count?}{risk}
+The estimate says how many packets may exist. It says much less about which ones we can name. We can make that distinction precise by asking how an ideal observer would score a proposed list.
+
+\sub{What would all the evidence say?}
+Consider a busy frame, $K\ge1$. To define a reference calculation only, assign a proper prior to $(K,N_0)$ with $N_0>0$. For any count vector $c$ with $\sum_w c_w=K$, its probability given $K$ is
+\[
+ \Pr(c\mid K)=\frac{K!}{\prod_w c_w!}\,2^{-BK}.
+\]
+The factorials count ordered assignments of the messages to the devices. Integrating out the independent Gaussian gains in \eqref{eq:channel} gives $M$ independent complex columns with common covariance
+\[
+ C_c=N_0 I+\sum_w c_w x(w)x(w)\HH.
+\]
+Consequently the log likelihood, up to a term independent of $(c,N_0)$, is
+\[
+ -M\log\det C_c-\tr(Y\HH C_c^{-1}Y).
+\]
+A larger covariance along the observed data can improve the second term. The determinant charges for spreading probability over more observations. Weighting by the priors and summing or integrating gives a posterior. Even the single-user alphabet has $2^{100}$ words. Our decoder avoids building this distribution.
+
+\sub{The exact decision for a fixed number of distinct returns}
+Let $\mathcal A$ contain $R>0$ different reports. From \sref{model} the missed fraction is $1-\sum_{w\in\mathcal A}c_w/K$ and the false fraction is $1-\sum_{w\in\mathcal A}{\bf1}\{c_w>0\}/R$. Hence
+\begin{equation}
+ \E[m+f\mid Y,\mathcal A]
+ =2-\sum_{w\in\mathcal A}
+ \left(\E[c_w/K\mid Y]+\frac{\Pr(c_w>0\mid Y)}{R}\right).
+\end{equation}
+For a chosen $R$, take the $R$ largest bracketed weights. Then compare the best risk over permitted lengths with the empty-list risk of one. This calculation uses the busy-frame posterior and distinct returns. The silence test addresses $K=0$ separately.
+
+Suppose two distinct messages were sent and one is certain. The second is equally likely to be any of ten others. Returning just the certain word costs $1/2$. Adding a guess costs $0.9$ on average, because a wrong guess misses one of two and makes one of two reports false. Even knowing $K=2$ exactly would not justify returning two.
+
+\lead{Connection to the receiver.} The actual search uses activity to allocate effort and checks to decide which words to name. The identity explains this separation. It does not turn the path scores of \sref{decide} into posterior probabilities.
+
+\topic{Why checking more candidates can be safe}{bounds}
+Every new path is another opportunity to accept a wrong word. To see which searches we can afford, consider an ideal ensemble with independent fair binary matrices $A_p$ across placements. Their rows are independent of messages, channels, noise and the rest of the codebook. Simulation uses seeded pseudorandom tables. A receiver can compute a tag only when verifying a proposal or regenerating an accepted word. All ranking uses observations, public geometry, frozen positions and the outcomes of checks already paid for.
+
+\sub{Which wrong tags remain unpredictable?}
+Condition on the true messages and their full tags. This determines the transmitted waveforms, so additionally conditioning on the channel and noise reveals no new table entries. For any placement $p$, the restriction of each random row to the span of its true feature vectors is now fixed. For a proposed feature outside the span there is a linear functional zero on the span and one on the proposal. Adding it pairs the two possible row outputs. Thus the proposal's checked bits are uniform, with alphabet size $D_t=2^{r-1}$.
+
+The constant and linear coordinates of $\phi$ make any three distinct features independent. In particular, two true suffixes cannot generate the feature of a different wrong suffix. With three true suffixes $x,y,z$, the only possible different suffix in their span is $w=x\oplus y\oplus z$. The constant coordinate rules out sums of two features.
+
+\sub{What do the sixteen products buy?}
+For a pair of bit positions $i,j$, require the product coordinate of $w$ to equal the XOR of the other three product coordinates. Expanding over $\F$ reduces this to
+\[
+ (y_i+x_i)(z_j+x_j)+(y_j+x_j)(z_i+x_i)=0 .
+\]
+This is a zero determinant. Among 16 ordered pairs of vectors in $\F^2$, exactly $3\cdot2=6$ are independent. For independent uniform suffixes each test therefore passes with probability $10/16$. The 16 coordinate pairs are disjoint. We may include repeated suffixes in this unconditional upper bound.
+
+A union bound over four devices sharing a placement or a triple satisfying all product tests gives
+\begin{equation}
+ \delta_K=\binom K4 P^{-3}+\binom K3 P^{-2}(5/8)^{16}
+ \le 1.492\times10^{-5}\quad(K\le320,\ J=15).
+\end{equation}
+Outside this exceptional event every wrong suffix is outside the true span. A plain linear tag without the product coordinates would leave the triple-sum ambiguity. The extra products change the check computation, while the transmitted tag still uses 18 bits.
+
+\lead{Remaining difficulty.} Uniformity for a fixed proposal alone does not justify adaptively searching thousands of correlated paths. A failed check changes the conditional distribution of that placement's table. We account for this next.
+\source{054, \file{fading.py}, \file{features}, and \file{service54.py}, \file{tag}. The ensemble argument concerns this public check construction.}
+
+\topic{A budget for an adaptive list}{charge}
+Let $\ell$ be the number of reports already accepted. A new false acceptance can contribute at most $1/(1+\ell)$ to the eventual false fraction because the list can only grow or be vetoed as a whole. \emph{Charge that amount for every tested path}, including failures. A budget $W$ with $w$ spent allows at most $\lfloor(W-w)(1+\ell)\rfloor$ more checks until the next success. This makes an early speculative test more costly than a late one. It is not a CPU budget.
+
+\sub{Bound the chance of a wrong success}
+With $I=32$ ordinary rounds, a single stall retry of up to 256 proposals and one further list of width 32, each placement has at most
+\[
+ L_c=32I+256+32=1{,}312
+\]
+checks. Review applies to claimed placements and the final search to unclaimed ones. The two cannot both spend this last list at the same placement. Widening prunes to 32 \emph{before} consulting tags.
+
+Fix all other tables. Follow the branch on which wrong checks at this placement have so far failed. Each prior exclusion removes at most $1/D_t$ of the initial conditional table mass. By a union bound the remaining mass is at least $1-L_c/D_t$. A specific next wrong match has conditional probability at most $1/(D_t-L_c)$. This argument does not require independent tests.
+
+If at most one distinct true suffix was present, reveal even the full tag of a first wrong success. A different wrong suffix is still outside the span of those at most two features. Reapply the exclusion argument. At multiply occupied placements instead conservatively charge a possible second wrong report whenever a first occurs. The second can only enter in review with at least 64 already accepted. Its contribution is at most $1/65$. The expected number of such placements is at most $\binom K2/P$.
+
+\sub{Sum the charges}
+Let $V$ count excess copies. Bound the false fraction by one on the exceptional event. Elsewhere take conditional expectations of the charges above, allowing $L_c$ opportunities for a first wrong success on each multiply occupied placement. This gives
+\begin{equation}
+ \boxed{\E\frac{V}{\max(1,R)}
+ \le\delta_K+\frac{W+\binom K2 L_c/(65P)}{2^{r-1}-L_c}.}\label{eq:bound}
+\end{equation}
+For $K=320$, $r=18$ and $W=2{,}560$ the right side is $0.019986$. This explains the 18-bit choice. With 17 transmitted bits the same calculation gives about $4\%$. It does not prove that every 17-bit receiver fails.
+
+The bound is an ensemble mean for this append-only array search. It controls neither missed packets nor every installed codebook. The observed 2\% \emph{combined} performance is a separate experimental result. Resetting the allowance after a stall would break the accounting.
+\source{056, \file{reliability.py}, \file{constants} and \file{limits}.}
+
+\topic{What if nobody transmitted?}{silence}
+A decoder that always returns a few guesses may look plausible on busy frames. Silence exposes that behaviour. We want the probability of \emph{any} output under silence to be small even when the decoder selected its most convincing hypothesis after a long search.
+
+\sub{Complex array test}
+For a fixed nonzero packet $x$, write $\Pi_x=xx\HH/\norm x^2$. Under silence $Y=W$. Project each independent antenna column onto $x$ and its orthogonal complement. In units of $N_0$, their total energies are independent gamma variables of shapes $M$ and $M(n-1)$. The fraction in the first subspace is therefore
+\begin{equation}
+ U(x)=\frac{\norm{x\HH Y}^2}{\norm x^2\norm Y_F^2}
+       \sim\operatorname{Beta}(M,M(n-1)).
+\end{equation}
+The unknown noise scale cancels. Choose $u_0$ so the upper tail at $u_0$ is $10^{-3}2^{-B}$. If no accepted word reaches $u_0$ on the original frame, veto the entire list. A union bound over all $2^B$ possible words gives
+\[
+ \Pr(R>0\mid K=0)\le10^{-3}.
+\]
+The receiver only needs to test accepted words. The argument covers the larger set of all words, so it survives adaptive selection. In the array implementation it is applied before the append-only stages, which cannot start from an empty list. This is a fixed-bank Gaussian silence guarantee. It says nothing about weak users in a busy frame.
+
+\sub{Real Gaussian test}
+In the unit-gain channel of \sref{real}, a candidate multiset predicts a complete sum $x$. Use its cosine with $y$. For a fixed nonzero $x$ and spherical Gaussian noise, $c=x\T y/(\norm x\norm y)$ is a coordinate of a uniform unit vector. For $0<c_0<1$ and $\beta=(n-1)/2$,
+\[
+ \Pr(c\ge c_0)=\frac{\int_{c_0}^1 (1-t^2)^{\beta-1}\,dt}{\mathrm B(1/2,\beta)}
+ \le \frac{(1-c_0^2)^\beta}{2\beta c_0\,\mathrm B(1/2,\beta)} .
+\]
+Insert $t/c_0\ge1$ in the integral to get the bound. There are $\binom{2^B+r'-1}{r'}$ multisets of size $r'$. Bound its log by $r' B\log2-\log(r'!)+r'(r'-1)/2^{B+1}$ using $\log(1+t)\le t$. Require the cap bound times the multiset count to be below $0.0002/[r'(r'+1)]$. Summing this telescoping allocation over positive sizes controls the chance of any nonempty certified output at $0.0002$ under silence.
+
+\lead{Two protections.} The array tag argument concerns a fraction of false reports averaged over tables in traffic. The silence tests concern a nonempty list under a specified noise-only law. Neither can replace measuring both misses and false returns on real traffic.
+\source{056, \file{feedback.py}, silence veto. 051, \file{light.py}, \file{certificate} and \file{cap_log}.}
+
+
+\topic{One antenna with known unit gain}{real}
+Now switch experiments. There are $n=30{,}000$ \emph{real} channel uses, one antenna, no fading, and 100-bit messages. Each device contributes $x(w)$ with coefficient exactly one. Noise samples are independent $\N(0,v)$ with $v=1/(2B\gamma)$. Here we can add packet amplitudes coherently. This gives us a much cheaper way of measuring the number of devices.
+
+\sub{Find a sign that carries no uncertainty}
+Use CRC16 with polynomial $x^{16}+x^{12}+x^5+1$, zero initial register, MSB first and no final XOR. Append the remainder before polar encoding. The first column of $F^{\otimes m}$ is all ones, so the first output bit is the parity of the whole input. Every CRC-valid input has even parity because its polynomial is divisible by a generator with root one in $\F$. Therefore the first transmitted sign is always $+1$.
+
+For these two specific codes we also checked the payload generator matrix. Its first column is zero and every other column is nonzero. Each variable sign is a nontrivial binary character of a uniform suffix and hence has mean zero. No assumption of independent signs within one word is needed for the mean calculation.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+& Light service, 058 & Dense service, 053\\\midrule
+Prefix / suffix &13 / 87 bits&15 / 85 bits\\
+Polar length / data signs &512 / 511&256 / 255\\
+Placement energies &All one&$0.695,0.77511,0.955,1.44$\\
+Shared sites &One&$3,1,1,3$ by energy class\\
+Ordinary list width &128, min-sum&128, log-domain\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\sub{Two estimates from one frame}
+Move the fixed sign to a shared site. For several energies, reserve disjoint sets of sites by class, assigning prefix $p$ modulo the number of sites in its class. Relocate any variable chip that would overlap these sites. Let $U_j$ be shared sample $j$, with $k_j$ packets of common amplitude $a_j$, and let $y_D$ contain the other $d$ samples. Conditional on placements,
+\[
+ U_j=a_j k_j+z_j,\qquad
+ \E\norm{y_D}^2=dv+(L-1)\sum_j k_j a_j^2 .
+\]
+The data cross terms vanish by independence \emph{across messages}. It follows that
+\begin{equation}
+ \boxed{\widehat K=\sum_j U_j/a_j,\qquad
+ \widehat v=\frac{\norm{y_D}^2-(L-1)\sum_j a_jU_j}{d}.}\label{eq:realmeter}
+\end{equation}
+Both are unbiased, even fixing the placement mix. There are no extra transmitted signs. There is a cost in shared positions and in the coherent peaks they create. With unknown phases a shared sign measures a sum of complex gains, which cannot replace the energy calculation in \sref{meter}.
+
+\topic{How much can the fixed sign tell us?}{realrisk}
+Let $w_j=(L-1)a_j$ and $c_j=1/a_j$. Since the meter noises are independent, $\var(\widehat K\mid\text{placements})=v\norm c^2$. For example, in the 512-sign equal-energy design $\widehat K=\sqrt{512}\,U$ and at $0$ dB its standard deviation is $\sqrt{512/200}=1.60$ devices.
+
+\sub{Exact variance of the raw noise estimate}
+For fixed placements, write $X_i$ for the centred variable-sign data waveform of packet $i$, $C_i=\E X_i X_i\T$ and $D_i=\norm{X_i}^2$ (constant for that placement). Expanding $\norm{\sum_i X_i+z}^2$ gives
+\begin{equation}
+ d^2\var(\widehat v)=2dv^2+4v\sum_iD_i+
+             4\sum_{i<j}\tr(C_iC_j)+v\norm w^2 .
+\end{equation}
+These are respectively noise energy, signal--noise products, packet cross terms and measurement noise. Distinct cross terms sharing just one packet are uncorrelated by conditioning on that packet. The implementation floors small estimates before decoding, so the identities for the raw estimates do not apply after clipping.
+
+\sub{A conditional minimum-variance result}
+Consider all polynomials of degree at most two in the full observation, unbiased for $\alpha K+\beta v$ at every placement tuple and variance. Assume the data sign characters are distinct and nonzero. Let $P_0$ be the binary placement incidence matrix with all $n$ columns, including the fixed sites. \emph{If} $\operatorname{rank}_{\R} P_0=n-1$, then $\alpha\widehat K+\beta\widehat v$ has least variance in this class.
+
+\lead{Proof.} Write a competitor as $a+b\T y+y\T Qy$, $Q=Q\T$. Silence forces $a=0$ and $\tr Q=\beta$. Subtract the two single-packet mean equations from the two-packet equation and add the empty one. Only the product of the packet means survives, forcing the whole shared-site block of $Q$ to zero. For one packet with site $j$ and data support $S_p$, distinct binary characters are orthogonal, giving
+\[
+ a_j b_j+a_j^2\sum_{t\in S_p} Q_{tt}=\alpha .
+\]
+Thus $P_0$ annihilates the vector with shared entries $b_j/a_j-\alpha/a_j^2$ and data entries $Q_{tt}$. The vector $(-(L-1){\bf1},{\bf1})$ already spans the null space by hypothesis. The trace fixes the scale at $\beta/d$, recovering \eqref{eq:realmeter}. The remaining linear data, mixed and off-diagonal terms have zero conditional mean given $U$. They are orthogonal to data energy by constant packet norms, centred independent packets, diagonal covariances and Gaussian symmetry. Adding any such remainder can only add variance. \hfill$\square$
+
+This is a bank-dependent sufficient condition. It cannot hold for the 8,192-row compact bank with 30,000 columns. Its unbiased estimates remain valid.
+\source{052, \file{meter.tex}, \file{precision.py}, \file{stable.py}.}
+
+\topic{Why a positive sample can favour a negative sign}{rival}
+The array used spatial directions. The real channel offers one number per site. A collision can still be informative if we know something about a rival's amplitude. Suppose
+\[
+ y=aS+bT+z,\qquad S,T\in\{-1,+1\},\quad z\sim\N(0,v),
+\]
+with independent fair signs. If $a=1$ and $b=1.4$, the four noiseless outcomes are
+\begin{center}
+\begin{tikzpicture}[x=2.35cm,>=Stealth,font=\small]
+\draw[->] (-2.83,0)--(2.95,0) node[right] {$y$};
+\foreach \x/\a/\b/\col in {-2.4/-/-/rust,-0.4/+/-/pine,0.4/-/+/rust,2.4/+/+/pine}{
+\fill[\col] (\x,0) circle(2.4pt);
+\node[above,text=\col] at (\x,.1) {$(\a,\b)$};
+\node[below] at (\x,-.05) {$\x$};}
+\node[above] at (0,.85) {$(S,T)$};
+\end{tikzpicture}
+\end{center}
+At $y=+0.4$, the most plausible explanation at low noise is $S=-1$ and $T=+1$. Treating $bT$ as Gaussian noise would produce a positive LLR for every positive observation.
+
+\sub{Sum over the rival}
+Averaging its two possible signs gives the density of $bT+z$,
+\[
+ f(u)=\frac{e^{-(u^2+b^2)/(2v)}}{\sqrt{2\pi v}}\cosh(bu/v).
+\]
+Taking the ratio of the densities shifted by $\pm a$ gives the LLR and its local slope.
+\begin{align}
+ \ell(y)&=2ay/v+\log\cosh[b(y-a)/v]-\log\cosh[b(y+a)/v],\\
+ \ell'(0)&=\frac{2}{v}\big[a-b\tanh(ab/v)\big].
+\end{align}
+The LLR is odd. Its slope at zero is negative precisely when $b\tanh(ab/v)>a$, giving the reversal near zero. For large positive $y$ the linear term dominates again. The reversal follows from the discrete alphabet, even with perfectly Gaussian thermal noise.
+
+\sub{When the rival may be absent}
+Let $q$ be a rival occupancy probability and $\mu$ its mean sign if present, predicted without this site. Then the probabilities on $(-b,0,b)$ are $(q(1-\mu)/2,1-q,q(1+\mu)/2)$. Use their Gaussian mixture as $f$. This is exact given these weights and independent Gaussian background. The dense implementation takes one high-variance rival explicitly, moment-matching the remaining interference. The hard part is obtaining useful $q$ and $\mu$ cheaply. The next two pages explain the source of those predictions.
+\source{048, \file{feedback.py}, \file{llr}. The distinct sign reversal above is an illustrative two-packet calculation.}
+
+
+\topic{The information in a pair of polar signs}{pair}
+At length $L=2h$, split the polar input into two halves $(l,r)$ and write $G_h=F^{\otimes\log_2 h}$. The kernel recursion gives
+\[
+ (l,r)G_{2h}=\big(lG_h\oplus rG_h,\ rG_h\big).
+\]
+In signs this reads $(d\odot b',b')$, so $s_j s_{j+h}=d_j=(-1)^{(lG_h)_j}$. The entire right half cancels. If the first half contains only a few payload bits, the vector of pair products is much easier to predict than the word.
+
+\sub{Average over just the possible product masks}
+Let $x_j$ denote a half-LLR and $t_j=\tanh x_j$, with $t_0=1$ for the fixed sign. Retain the exact uniform prior on the allowed masks $d\in\mathcal D$. Relax the remaining signs to independent fair choices within pairs, subject to their product and the fixed sign. For a pair with product $d_j$, summing over its two sign assignments gives
+\[
+ \frac{\cosh(x_j+d_jx_{j+h})}{\cosh x_j\cosh x_{j+h}}
+ =1+d_jt_jt_{j+h}.
+\]
+The denominator is the evidence for two unrelated fair signs. The fixed-sign case follows by taking $x_0\to+\infty$. Set $u_j=t_jt_{j+h}$. Then
+\begin{equation}
+ Z_{\mathcal D}=\frac1{|\mathcal D|}\sum_{d\in\mathcal D}\prod_j(1+d_ju_j),
+ \qquad \Pr(d\mid x)\ \propto\ \prod_j(1+d_ju_j).\label{eq:product}
+\end{equation}
+The first quantity corrects a placement's log score by $\log Z_{\mathcal D}$. It rewards signs that agree with the code's pair structure.
+
+\sub{Avoid feeding a chip its own evidence}
+Let $m_j$ be the posterior mean of $d_j$ under \eqref{eq:product}. Divide the two posterior masses $(1\pm m_j)/2$ by $1\pm u_j$ and renormalise. The resulting mean with the pair's factor omitted is
+\[
+ m_{j\setminus}=\frac{m_j-u_j}{1-m_ju_j},\qquad
+ \E[s_j\mid x_{\setminus j}]=t_{j+h}m_{j\setminus}.
+\]
+The second formula puts the mate's observation back in. If the rest of the word says the signs should differ with probability 0.95 and the mate has mean $+0.8$, the prediction is $-0.72$. To omit that pair's evidence from the placement score as well, multiply $Z_{\mathcal D}$ by $(1-m_ju_j)/(1-u_j^2)$. These are exact marginalisations for the relaxed sign law. They do not integrate the complete CRC-constrained codebook.
+\source{049, \file{code_design.py}, \file{Tree.message}. 058, \file{pair58.py}, \file{feedback}.}
+
+\topic{Two ways to compute the mask average}{maskcost}
+A polar index $i$ contributes to output column $j$ exactly when every one bit of $j$ is also a one bit of $i$. This follows by multiplying the corresponding entries of the binary kernel across tensor factors. It gives both a shortcut for 058 and a decomposition for 053.
+
+\sub{Length 512. Eleven bits become 2,048 masks}
+For the compact code, take the last 103 entries of the reliability sequence restricted to indices below 512. Keep this reliability order when assigning the payload and CRC. The selected indices below 256, listed here numerically, are
+\[
+ 223,\ 239,\ 246,\ 247,\ 249,\ 250,\ 251,\ 252,\ 253,\ 254,\ 255 .
+\]
+All eleven carry independent payload bits. Each index has its two highest bits within this half set to one. Its row of $G_{256}$ therefore repeats a length-64 row four times. To sum \eqref{eq:product}, store the $2^{11}$ possible 64-sign rows. Since
+\[
+ \log(1+d_ju_j)=d_j\operatorname{atanh}u_j+\tfrac12\log(1-u_j^2),
+\]
+add the four fields with the same index modulo 64, multiply by the sign table, then normalise by log-sum-exp. The second term cancels in relative weights but is needed in $\log Z_{\mathcal D}$. The implementation clips products just inside $[-1,1]$ before taking logarithms.
+
+\sub{Length 256. Factor the 22-bit sum}
+The dense code orders its information positions numerically. Its 128-product mask has 22 free inputs. For row $i$ in this half define the seven-bit mask $m=127-i$. The row is the Boolean monomial $\prod_{k:m_k=1}(1-j_k)$ in the output-index bits. Group the 128 columns by $(j_0,j_1)$. Inspection of the 22 masks gives
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Base masks & Present for each base $m$ & Reparameterisation\\\midrule
+$10,12,18,20,24,34$ & $m$ & six shared coefficients\\
+$8,16,32,64$ & $m,m+1$ & four independent per $j_0$\\
+$0,4$ & $m,m+1,m+2,m+3$ & two independent per pair\\\bottomrule
+\end{tabular}
+\end{center}
+For example the coefficients of $1$ and $1-j_0$ can be replaced invertibly by their values at $j_0=0,1$. The analogous four-term transform works for a pair of bits. The count is $6+2(4)+4(2)=22$. For fixed shared coefficients first sum local weights within each quarter, multiply the two quarters for each half, sum that half's coefficients, then multiply the halves and sum the shared coefficients. A reverse pass gives the marginals. This is an exact rearrangement of the mask sum. The code reuses identical external masks across branches.
+\source{049, \file{code_design.py}, \file{partition} and \file{Tree.infer}. 058, \file{gm58.py} and \file{pair58.py}, \file{patterns}.}
+
+\topic{The compact Gaussian receiver in one pass}{compact}
+For equal-energy packets let $a=1/\sqrt{512}$. Remove the shared sample from the payload likelihood. Let $r$ here denote the estimated number still missing, clipped below at zero. Initially model other traffic as Gaussian with variance $z=\hat v+(r-1)_+/n$. The log likelihood of a sign at site $t$ relative to absence is
+\[
+ I_t=\log\cosh(ay_t/z)-a^2/(2z).
+\]
+This follows by averaging the two Gaussian densities at $\pm a$. Sum over each placement's data sites and fit a common intercept $b_0$ so the sigmoid probabilities $\pi_p=\operatorname{sigmoid}(\sum_{t\in p} I_t-b_0)$ sum to $r$. This sum decreases with $b_0$. Set all probabilities to zero if $r=0$. This is a soft mass constraint on an approximate occupancy model. Several messages can share a placement.
+
+\sub{Four rounds of interference prediction}
+Keep the best $2r+35$ placements. Fold the others into a per-site background variance. For each retained edge store a mean $\mu_{pt}$ and variance $V_{pt}$ of a variable in $\{-1,0,1\}$, initially $0$ and $\pi_p$. Form
+\begin{align}
+ y_{t\setminus p}&=y_t-a\sum_{q\ne p}\mu_{qt},&
+ z_{t\setminus p}&=\hat v+a^2\sum_{q\ne p}V_{qt},&
+ x_{pt}&=a y_{t\setminus p}/z_{t\setminus p}.
+\end{align}
+Off-list edges keep zero means and initial occupancies, dropping terms at or below $10^{-7}$ from the variance sum. Recompute $I_{pt}$ with this background. Set $S_p=\sum_t I_{pt}+\log Z_{\mathcal D}$, and refit the intercept to the remaining mass after off-list occupancies. For the pair containing $t$ use
+\[
+ q_{pt}=\operatorname{sigmoid}\left(S_p-b_0-I_{pt}+
+ \log\frac{1-m_j u_j}{1-u_j^2}\right),\qquad
+ \mu_{pt}=q_{pt}\E[s_t\mid x_{\setminus t}],\quad V_{pt}=q_{pt}-\mu_{pt}^2 .
+\]
+The subtractions prevent the target chip from justifying its own presence. After four iterations rank by $S_p$ and give $2x_{pt}$ to SCL, with a large positive LLR at the fixed sign.
+
+\sub{From a proposal to a cancellation}
+The compact list uses min-sum $f(a_1,a_2)\simeq\operatorname{sgn}(a_1a_2)\min(|a_1|,|a_2|)$ and max-log branch cost $\max(0,-(-1)^\beta\lambda)$. Check the CRC and consider the first valid path. A candidate with data signs $s_t$ must satisfy
+\[
+ \sum_t\big[x_{pt}s_t-\log\cosh x_{pt}\big]-87\log2-\log Z_{\mathcal D}\ \ge -2 .
+\]
+The sum compares that word with fair signs. The suffix-size penalty and product correction compare it with the structured alternatives. The margin is empirical. Accepted words are subtracted, and the next pass rebuilds the evidence.
+\source{058, \file{gm58.py}, \file{soft_load}, and \file{pair58.py}, \file{fit} and \file{decode}.}
+
+
+\topic{When to change a Gaussian decision}{realreview}
+An accurate count estimate does not specify which messages to return. We use it to set the amount of search, then use likelihoods to compare decisions.
+
+\sub{The compact search schedule}
+Round and clip the measured count to $k_0\in[0,320]$. With $R$ words recovered, inspect the highest-ranked $k_0-R+6$ placements, with ten extra on the first round. Stop if this width is nonpositive. Use width 128 polar lists. If no new word passes and at least 15 seem missing, try width 512 on up to 96 of these placements. After at most $\max(7,\lfloor r/6\rfloor)$ successes in a round, rebuild the evidence. Stop on no progress, 320 returns or 32 rounds.
+
+\sub{Swapping, adding and removing}
+Write $y_{\rm res}$ for the current residual. For two unit-energy candidates $x,x'$ on one placement, add back the original $x$ to obtain $z=y_{\rm res}+x$. Under Gaussian noise the change in log likelihood from swapping is
+\[
+ \frac{\norm{z-x}^2-\norm{z-x'}^2}{2v}
+ =\frac{(x'-x)\T z}{v}.
+\]
+Thus a swap can be judged by correlation. Adding a new unit packet has gain $(x\T y_{\rm res}-1/2)/v$. For distinct uniformly drawn reports the relative mass for adding one particular new word is $(R+1)/2^B$ under a flat count prior. This gives the penalty $B\log2-\log(R+1)$. Removal reverses the calculation, with $R$ before removal.
+
+For $R\ge0.70\max(1,\widehat K-3)$ the compact receiver does two review sweeps. It challenges words whose residual correlation is at most $-1.4$ residual standard deviations, redecodes their placements, then tests additions on 12--64 strong residual placements. It uses a residual variance floor for proposals and the original measured variance for the acceptance penalty. Recheck the silence certificate after changes.
+
+\sub{When the whole trajectory is suspect}
+If $\widehat K\ge40$ and $R<0.70\max(1,\widehat K-3)$, start a second search from the original frame. This time, after two soft iterations, rescore all placements on the predicted residual and augment the shortlist. When $r>120$, use list 256 on opening or after fewer than $\max(3,0.025r)$ successes. On every restart pass require the previous page's candidate score plus $S_p-\log(P/\max(1,r))$ to reach 0.4. Replace the first result only if the new one clears the shortage test.
+
+At 50 and 100 devices the retry never fired on the 058 sweeps. Most light-load improvement came from the ordinary receiver. At 150 and 0.65 dB it fired on three of 16 frames, moving misses from 12.04\% to 1.67\%. Forty other frames gave 5.52\% after retry. A few stalled frames can move the measured threshold substantially.
+\source{058, \file{pair58.py}, \file{decode}, \file{finish} and \file{resume}.}
+
+\topic{The dense Gaussian receiver}{dense}
+For a service that must handle 320 devices the tested choice is a 256-sign word and the four full powers from \sref{real}. This receiver has its own search and review rules. The product calculation of \sref{pair} and the physical residual test of \sref{realreview} are the common ideas.
+
+\sub{Separate estimation from decoding}
+After measuring $U$ set its entries in the working observation to zero. Scale the remaining samples and waveform amplitudes by $1/\sqrt{255/256}$ and the variance by $256/255$ to preserve the unit mean energy convention. Floor the raw variance at $\sqrt{2/n}\norm{y_D}^2/n$ before rescaling. The code first tests residual energy against a sparse-traffic threshold. The crowded branch below runs if the rescaled energy divided by the rescaled variance exceeds the upper $10^{-4}$ quantile of a noncentral $\chi^2_n$ with noncentrality equal to the reference peak energy divided by that variance. Otherwise the earlier sparse search handles light traffic. This is a routing heuristic with estimated noise.
+
+\sub{Construct the initial list}
+Let $r=(k_0-R)_+$ and $h=\min(r+6,320-R)$. A pass starts with residual energy above the estimated noise level, clipped to the allowed range. For each placement subtract its own energy from this proxy for other traffic, divide by $n$ and add the measured noise variance. Compute the chip log-cosh scores of \sref{compact} with class-specific amplitudes. Fit the common intercept so the sum of posterior placement probabilities \emph{weighted by packet energy} matches the proxy.
+
+Use a leave-one-chip score for each edge. On crowded passes ($h\ge82$) refine the strongest candidates with the updated interference moments. Keep the two strongest available rival entries by estimated local power so that if the target is first, the second can be used. For each target choose one explicit unresolved rival, obtain its sign prediction by \sref{pair}, and put the rest in the Gaussian background. This gives the three-state mixture of \sref{rival}. Rank placements for the pass and query up to $h+5$ of them.
+
+\sub{Test both presence and identity}
+For mixture densities $f_t$, residuals $y_t$ and local amplitude $a$, define
+\[
+ B_{\rm word}(s)=\sum_t\log\frac{f_t(y_t-as_t)}{f_t(y_t)},\qquad
+ B_{\rm mix}=\sum_t\log\frac{f_t(y_t-a)+f_t(y_t+a)}{2f_t(y_t)}
+                       +\log Z_{\mathcal D}.
+\]
+The first test requires $B_{\rm word}(s)\ge B\log2-\log\max(1,r_{\rm left})$. The second requires $B_{\rm word}(s)-B_{\rm mix}-b\log2\ge-1$ on the primary CRC-valid list. Here $r_{\rm left}$ counts the remaining predicted demand in this pass. One test asks whether a whole word explains the observations better than absence. The other asks whether this suffix stands out from alternatives on the same placement.
+
+Cancel accepted words immediately. If at most $r/10$ pass, take independent generator columns in order of reliability. Each assignment on this basis determines a full codeword. Search up to 100,000 error patterns, scoring disagreements by their absolute LLRs. Propose the best with a stricter margin of $0.5$. Limit these attempts to 100 placements in a pass and 640 in total. Repeat for up to 36 rounds per main peeling attempt.
+\source{052, \file{stable.py}, \file{project}, \file{Quick} and \file{peel}, with 048, \file{occupancy_model.py}.}
+
+\topic{Reopening several competing packets together}{joint}
+For unit gains the count error is $c\T z_Q$, where $c_j=1/a_j$ on the shared sites. Its standard deviation is $\sqrt v\norm c$. Under noise alone, dividing by $\norm c\,\norm{y_D}/\sqrt d$ gives a Student variable with $d$ degrees of freedom. Adding a fixed signal to $y_D$ increases its norm in stochastic order, independently of the shared-site noise. A conservative lower endpoint of a 99.9\% two-sided interval is therefore
+\[
+ K_-=\operatorname{clip}_{[0,320]}\left(\widehat K-t_{d,0.9995}\norm c\,\norm{y_D}/\sqrt d\right).
+\]
+This interval is formed once, so using it after observing a candidate list does not require a fresh confidence claim. If $R<0.95K_-$ then, on coverage, more than 5\% of the sent copies must be missing. A short list can also contain false returns, which only increases that deficit.
+
+\sub{The two recovery stages}
+The initial 052 search refines weak decisions and can retry if below $K_-$. It redecodes accepted words with the others removed and tests small changes to the list. A large unresolved deficit can trigger a wider residual pass. A further shortage $R<0.75K_-$ permits an alternative initial variance inflated by its estimated relative standard deviation. The 053 stage uses the earlier $0.95K_-$ trigger on the resulting list.
+
+Keep reliable words as anchors and reopen uncertain placements, including candidates from the earlier searches. Each active edge has three possibilities $(-a,0,+a)$. For one data site, group the other edges by their amplitudes $a_g$. For a group form the Laurent polynomial
+\[
+ F_g(z)=\prod_{i\in g}(\pi_{i,-}z^{-1}+\pi_{i,0}+\pi_{i,+}z).
+\]
+The coefficient $[z^j]F_g$ is the probability of signed count $j$ under independent incoming messages. For a target edge omitted from the products its message at value $s\in\{-a,0,a\}$ is proportional to
+\begin{equation}
+ \sum_{j_1,\ldots,j_G}\left(\prod_g[z^{j_g}]F_g\right)
+ \exp\!\left[-\frac{(y_t-s-\sum_g a_gj_g)^2}{2v_t}\right].
+\end{equation}
+Here $y_t,v_t$ already account for off-list means and variances. A forward product and reverse accumulation give all leave-one-edge messages. This integrates \emph{all listed rivals at a site} exactly for the supplied independent weights. Overlapping placements create loops, so iterating these messages is an approximation to the full posterior.
+
+\lead{Why there is still a code step.} The polynomial permits arbitrary sign choices across sites. We must feed back evidence that the signs belong to the same payload. That is where a whole-word hypothesis helps.
+\source{052, \file{trim.py} and \file{stable.py}. 053, \file{joint53.py}, \file{channel}, and \file{sites.cpp}.}
+
+\topic{Comparing a word with a cloud of alternatives}{jointword}
+For one placement let $\lambda_j(-),\lambda_j(0),\lambda_j(+)$ be the three incoming \emph{log} likelihoods from \sref{joint}. Define
+\[
+ x_j=\tfrac12[\lambda_j(+)-\lambda_j(-)],\quad
+ I_j=\log\frac{e^{\lambda_j(+)}+e^{\lambda_j(-)}}{2e^{\lambda_j(0)}},\quad
+ b_j(s)=s_jx_j-\log\cosh x_j .
+\]
+Then $I_j+b_j(s)=\lambda_j(s_j)-\lambda_j(0)$. This separates evidence that \emph{something} is present from evidence for its particular signs.
+
+\sub{A small explicit list and a remainder}
+Let $\mathcal H$ collect proposed sign words, each given prior mass $2^{-b}$ conditional on the placement. The remaining mass $r_0=1-|\mathcal H|2^{-b}$ is represented by the relaxed mask model. The approximate log weight of $s\in\mathcal H$ relative to the remainder is
+\[
+ d(s)=\sum_j b_j(s)-b\log2-\log r_0-\log Z_{\mathcal D}.
+\]
+To send a message back to site $j$, omit both $b_j$ and the pair factor at $j$ in this ratio. Call the new value $d_{-j}(s)$. Let $q$ be the occupancy predicted by the mask model without that site, using log odds $\log(r/P)+\sum_{i\ne j}I_i+\log Z_{\mathcal D,-j}$, with $r\ge1$ the estimated number still to find. If $\mu$ is its extrinsic mean sign, the unnormalised outgoing probabilities are
+\[
+ \begin{aligned}
+ w_0&=1-q,\\
+ w_\pm&=q\left[\frac{1\pm\mu}{2}
+              +\sum_{s\in\mathcal H:s_j=\pm1}e^{d_{-j}(s)}\right].
+ \end{aligned}
+\]
+Normalise by $w_0+w_++w_-$. In particular the same proposed word informs all the sites it spans. This mixture approximates the unlisted population. It does not exactly remove the listed words from the relaxed distribution.
+
+\sub{What makes it into the output?}
+Over 16 sweeps, alternate a CRC-valid SCL proposal with reliable-basis proposals for at most the first 120 placements. Each placement's strongest word must beat both absence, with the $B\log2-\log r$ penalty, and the aggregate of the other words plus the remainder. For the latter require $d(s)>\log(1+\sum_{s'\ne s} e^{d(s')})$. Use the resulting list to restart ordinary peeling and review.
+
+For counts $c$ with total $R$, the physical comparison score is
+\[
+ \Psi(c)=\log(R!)-\sum_w\log(c_w!)-RB\log2
+  -\frac n2\log\norm{y-\sum_wc_wx(w)}^2 .
+\]
+The first terms are the multinomial prior given $R$, the last profiles the Gaussian scale at residual energy divided by $n$. With a flat prior on $R$, accept the joint alternative only if longer, higher scoring and silence-certified.
+\source{053, \file{joint53.py}, \file{component}, \file{graph} and \file{extend}. 052, \file{physical_score.py}.}
+
+
+\topic{What must we choose before deployment?}{design}
+A transmitter cannot choose a different waveform after hearing how many other people spoke. A network designer can decide in advance how much traffic the installation should support. These are different kinds of information.
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Given before deployment & Information bits, frame length, antenna count, channel law, maximum supported activity and reliability target.\\
+Variable within service & Actual traffic, messages, channel realisations, noise level.\\
+Optimise & Required transmit $\Eb$ at the chosen error, including performance away from the design ceiling.\\
+Check in practice & Peak packet energy, peak active-site power $e_p/L$, search work, false returns and catastrophic failures.\\\bottomrule
+\end{tabularx}
+
+\sub{Spend the message bits where they help}
+If the receiver returns at most one word per placement, even perfect decoding loses a copy for every packet beyond the first at a placement. A particular placement is empty with probability $(1-1/P)^K$. By linearity the expected lost fraction is at least
+\begin{equation}
+ c(J,K)=1-\frac{P}{K}\left[1-(1-1/P)^K\right].
+\end{equation}
+At 320 devices, $J=14,15,16$ give $0.967\%,0.485\%,0.243\%$. A half-percent allowance suggests 15 bits. Each extra bit doubles the number of placements to screen. Repeated-placement review can beat this one-answer limit. We keep it as a conservative design charge. Next, \eqref{eq:bound} ties the check length to the search. Together these choices fix the dimension $B-J+r$ of the polar code.
+
+\sub{Measure the difficulty of reading one clean placement}
+Longer codes give more redundancy but less energy per sign. For each feasible $L\in\{128,256,512\}$, simulate $L$ real rows with unit white noise in $2M$ dimensions and mean $\sqrt\theta$ in the first coordinate. This represents a fixed line after rotating coordinates and absorbing true signs into symmetric noise.
+
+At 32 logarithmically spaced strengths, run 128 trials each. Count a success if the line passes its gate and the list contains the all-zero information vector up to orientation, with path cost at most $L\log 2-55b/85$. Fit nondecreasing success probabilities by least squares. Invert on log strength at the midpoints of 128 equal probability intervals. Call a uniform draw from these values $Q$.
+
+Thus $\Pr(Q\le\theta)$ approximates isolated success. This is the empirical input to the calculation. It omits placement competition, incorrect cancellations and adaptation. The installed quiet fraction near $1{,}024/30{,}000$ is also a design choice.
+\source{054, \file{predict.py}, \file{collisions}, \file{isolate} and \file{quantiles}.}
+
+\topic{Why the preferred power spread changes}{power}
+Let $G=\norm{h}^2/M$. Each squared complex gain is exponential with mean one, so $MG$ is Gamma with shape $M$ and unit rate. For packet energy $e$ write $X=eG$. If the total complex disturbance power per site and antenna is $z$, a real component has variance $z/2$. The squared length of the whitened line is
+\[
+ \theta=\frac{2MX}{Lz}.
+\]
+Model successful decoding by $\theta\ge Q$. Equivalently, the packet tolerates disturbance up to $A=2MX/(LQ)$. Hold $Q$ fixed across rounds, independent of gain and energy.
+
+\sub{How many packets remain and how loud are they?}
+Let $w_j$ be the fraction of placements with energy $e_j$, with $\sum_j w_j e_j=1$. Write $F_m$ for a unit-rate Gamma CDF of shape $m$, and $x_j=zLQ/(2e_j)$. Then
+\begin{align}
+ C(z)&=\Pr(A<z)=\sum_jw_j\E_Q F_M(x_j),\\
+ U(z)&=\E[X\,{\bf1}\{A<z\}]=\sum_jw_je_j\E_Q F_{M+1}(x_j).
+\end{align}
+The second line uses $(t/M)f_M(t)=f_{M+1}(t)$ for the Gamma densities, obtained directly from $\Gamma(M+1)=M\Gamma(M)$. Weak packets contribute less interference. Counting what remains and measuring its energy are distinct operations.
+
+\sub{Two reasons cancellation can fail}
+Approximate the other devices by their mean uncancelled energy per site. For a calibration factor $\eta$, let $\beta=\eta(K-1)/n_d$. Starting with everyone present gives
+\[
+ z_0=\infty,\qquad z_{i+1}=N_0+\beta U(z_i).
+\]
+The map is continuous and nondecreasing. The iterates decrease, stay above every fixed point and converge to the largest one. Choose $s$ with $C(s)=\epsilon$ for the allowed miss fraction. Put $H(z)=z-\beta U(z)$. The supremum of tolerable noise is
+\begin{equation}
+ N_*=\min_{z\ge s}H(z).\label{eq:min}
+\end{equation}
+Indeed a fixed point above $s$ is a crossing of $H(z)=N_0$ there. Below the minimum there is none. Above it there is one since $H(z)\to\infty$. Equality can already stall at an interior minimiser. A nonpositive minimum indicates a service the model cannot support at positive noise.
+
+A minimum at $s$ means the last weak packets set the limit. A lower interior minimum means the cascade stops with too much unresolved energy, even though the last packets could have been read in a cleaner frame.
+\source{056, \file{allocation.md} and \file{sensitivity.py}. This is a population model, with perfect removal on success.}
+
+\topic{When does a little extra spread help?}{split}
+\sub{A criterion for the change of regime}
+The weak packets set the limit exactly when $H(z)\ge H(s)$ for all $z>s$. Rearranging gives $\beta[U(z)-U(s)]\le z-s$. Thus, for a fixed power table,
+\begin{equation}
+ K\le K_{\rm switch}=1+\frac{n_d}{\eta}
+ \left[\sup_{z>s}\frac{U(z)-U(s)}{z-s}\right]^{-1}.
+\end{equation}
+At eight antennas, $\eta=0.97$ and a $7.5\%$ miss allowance, the calculation gives about 287 devices at equal energy and 329 for the four levels of \sref{encoder}. At $\eta=0.876$ the equal-power estimate moves to 317. The mechanism is easier to trust than the exact switch point.
+
+\sub{Split each level into two equally likely children}
+Multiply $e$ by $J_h=1\pm h$ with equal probability. This preserves the mean. Assume the law of $Q$ stays fixed and both new energies are feasible. Since $A$ and $X$ both scale by $J_h$,
+\[
+ C_h(z)=\E C(z/J_h),\qquad H_h(z)=\E[J_h H(z/J_h)].
+\]
+For $g(j)=jH(z/j)$, differentiation gives $g'(j)=H(z/j)-(z/j)H'(z/j)$ and $g''(1)=z^2H''(z)$. Averaging the two Taylor expansions cancels the linear terms. At a unique strict interior minimum $z_*$ with positive curvature the minimiser shifts by $O(h^2)$. Its shift changes the value only at higher order because $H'(z_*)=0$. Hence
+\begin{equation}
+ \boxed{N_*(h)-N_*(0)=\tfrac12 h^2z_*^2 H''(z_*)+o(h^2)>0}
+\end{equation}
+for sufficiently small nonzero $h$. More tolerable noise means less required energy. A small spread helps in this regime even if the starting table already has several levels.
+
+\sub{Why this is not a universal prescription}
+At a unique cutoff minimum with $H'(s)>0$, the cutoff itself moves. Assume $C'(s)>0$. Expanding $C_h(s_h)=\epsilon$ gives
+\[
+ s_h-s=-h^2\left(s+\frac{s^2 C''(s)}{2C'(s)}\right)+o(h^2).
+\]
+The coefficient in the noise change is now $\tfrac12 s^2H''(s)-H'(s)(s+s^2 C''(s)/(2C'(s)))$. It can be negative. We paid for stronger packets by weakening the very packets we need to finish. At a tie consider both minima. Finite populations and a finite pass limit give another reason to check the result in a complete receiver.
+\source{056, \file{allocation.md}. The derivative calculation applies to the smooth population curves of \sref{power}.}
+
+\topic{A power calculation without fading}{stages}
+There is a simpler way to see the energy trade-off when every device has unit gain. It gives a useful lower bound for a prescribed sequence of ideal stages. We can derive it without simulating the polar decoder.
+
+\sub{Work backwards from the last group}
+Number groups in their intended decoding order, strongest first. Give group $j$ fraction $p_j>0$ and energy $e_j$. Assume perfect removal of earlier groups, uniform mean energy density over $n$ real uses and incoherent interference. Write $v$ for thermal variance. With $K>1$, divide the residual disturbance by $(K-1)/n$ to obtain
+\[
+ \lambda=\frac{nv}{K-1},\qquad S_j=\sum_{i\ge j}p_i e_i,\qquad
+ R_j=\frac{e_j}{\lambda+S_j}.
+\]
+Here $R_j$ is a normalised ratio. The active-chip signal-to-disturbance ratio is $nR_j/[L(K-1)]$. In particular, the other users in the current group still count.
+
+Suppose we want $R_j\ge t_j>0$ at every stage. With $x_j=p_j e_j$, $b_j=p_jt_j$,
+\[
+ x_j\ge b_j(\lambda+x_j+S_{j+1})
+ \quad\Longrightarrow\quad x_j\ge\frac{b_j}{1-b_j}(\lambda+S_{j+1}).
+\]
+If any $b_j\ge1$ there is no finite solution. Otherwise equality minimises each $x_j$ given its successors. Increasing a later energy only raises every earlier requirement. Hence equality at each stage, starting with $S_{g+1}=0$ for $g$ groups, minimises the total in this model. Multiplying $\lambda+S_j=(\lambda+S_{j+1})/(1-b_j)$ gives
+\[
+ S_1^{\min}=\lambda\left[\prod_j(1-b_j)^{-1}-1\right].
+\]
+If this exceeds one, the targets are infeasible with our mean energy. If below one, scaling all levels up to mean one preserves the inequalities. Peak and ordering constraints must be checked separately.
+
+\sub{Where the simple model ends}
+Actual decoders can interleave groups. They make mistakes and see particular overlaps. Below are measured dB at 5\% membership misses in the same dense Gaussian receiver. Only the table and its associated calibration change.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Devices & Equal & Half spread & Full spread\\\midrule
+150&\textbf{0.72}&0.95&1.76\\
+200&1.57&\textbf{1.25}&1.77\\
+250&3.00&2.60&\textbf{2.16}\\\bottomrule
+\end{tabular}
+\end{center}
+Choosing the best column after seeing each row would give the transmitter unavailable information. Choose a column for the service before traffic arrives.
+\source{050, \file{report.tex}, ideal stages. 058, \file{findings.md}, single antenna without fading.}
+
+\topic{Accounting for a finite number of passes}{finite}
+For a simulated population draw $(e_i,G_i,Q_i)$ for each device. Let $A_i=2Me_iG_i/(LQ_i)$ as in \sref{power}. Charge $c_i=\eta e_iG_i/n_d$ interference while packet $i$ is unresolved. If the remaining set is $\mathcal U$, packet $i$ can go when
+\[
+ N_0+\sum_{k\in\mathcal U}c_k-c_i\le A_i.
+\]
+All packets face the same sum once we move their own contribution to the right. Sort by $t_i=A_i+c_i$ in increasing order. Every pass removes a suffix of this ordering. With $\ell$ left, define $C_\ell=\sum_{i\le\ell}c_i$. Rank $j$ passes exactly when $N_0\le t_j-C_\ell$.
+
+\sub{Compute every noise limit together}
+Let $D_s(j)$ be the largest noise permitting fewer than $j$ survivors after $s$ simultaneous passes. Extend the comparison to signed noise limits, so a nonpositive value flags failure at positive noise. Set $D_s(K+1)=+\infty$. Then
+\begin{align}
+ D_1(j)&=t_j-C_K,\\
+ D_{s+1}(j)&=\max\left\{D_s(j),\
+ \max_{j\le\ell\le K}\min\big[D_s(\ell+1),t_j-C_\ell\big]\right\}.
+\end{align}
+Either rank $j$ already passed, or we reach at most $\ell$ survivors and then pass rank $j$. The smaller limit enforces both conditions. Maximising over $\ell$ includes the actual survivor count, proving necessity as well as sufficiency. $D_s(\ell+1)$ increases with $\ell$ while $t_j-C_\ell$ decreases. The crossing and its neighbour suffice. Since $t_j$ is ordered, the crossing moves only forward as $j$ grows, giving linear work per pass after sorting.
+
+\lead{Example.} Take $t=(3,4,6)$ and $c=(1,1,1)$. The limits are $(0,1,3)$ after one pass, $(1,2,3)$ after two and $(2,2,3)$ after three. At noise 2, the strongest packet goes alone, then the middle one, then the weakest. A one-pass design would wrongly declare the weakest unreachable at any positive noise.
+
+\sub{Convert a collection of ranks into an energy forecast}
+For the 10\% service reserve 2\% for false returns and use $\alpha=0.08-c(J,K)$ for modelled misses. Pool all $FK$ limits for $F$ frames. A packet misses only if its limit is strictly below $N_0$. The zero-based order statistic at $\lfloor\alpha FK\rfloor$ therefore gives the largest allowed noise. Convert it to $-10\log_{10}(BN_0)$ dB. A nonpositive limit gives an infinite requirement. This is exact for the simulated threshold model. The receiver can also run out of checks or cancel a wrong word.
+\source{057, \file{finite57.py}, \file{thresholds} and \file{forecast}, with the sorted recurrence in \file{ranks.cpp}.}
+
+\topic{Why can a fixed design beat the calculator?}{selector}
+One design must work in many conditions. A per-condition winner can be impossible to install. Even a feasible predicted winner can lose when a surrogate omits an important source of failure.
+
+\sub{Separate the two effects}
+For each candidate $d$ and scenario $s$ let $E_{ds}$ be the forecast in dB. Include the fixed reference $f$. Use loads $10,50,100,150,200,250,300,320$ up to the service ceiling, multipliers $\eta=0.90,0.94,0.97$, and two independent batches of 256 populations. Pair the draws across candidates. Among candidates finite everywhere, define
+\[
+ D_d=\max_{s:E_{fs}<\infty}(E_{ds}-E_{fs}),\qquad
+ R_d=\max_s\left(E_{ds}-\min_a E_{as}\right).
+\]
+$D_d$ measures the worst loss to the reference. $R_d$ measures the worst distance to the best prediction in each column. Where possible require $D_d\le0$, then minimise $R_d$, breaking ties by worst absolute requirement and then $D_d$. If no such design covers all scenarios, minimise the same quantities among feasible designs and disclose the compromise.
+
+If the fixed design covers all scenarios it qualifies with $D_f=0$. We therefore cannot lose to it in the forecast. If every finite forecast differs from the actual requirement by at most $\xi$ dB, the true loss in a common scenario is at most $D_d+2\xi$, by adding the two errors. We have no general bound on $\xi$. Changing the objective to peak performance alone also removes the protection away from the peak.
+
+\sub{Two tests of the distinction}
+\lead{Four antennas.} The transferred reference missed 10\% even at $+8$ dB with 320 devices. A forecast proposal with $9/16$ of placements at $0.50$ and the rest at $23/14$ saved $0.22$ and $0.29$ dB at 100 and 200 against the symmetric $0.45/1.55$ split, but cost $0.73$ dB at 320. These comparisons precede the adaptive search. Keep the symmetric split for a service through 320 and test both with the same adaptation.
+
+\lead{128 bits, eight antennas.} At 320 and 10\%, the proposed table required $-2.18$ dB versus $-3.35$ for the retained $0.60/1.40$ split with 512 signs. At 2\%, the order of that split and four levels reversed on fresh frames. A forecast can shortlist designs. A complete receiver test across the stated range is part of selecting one.
+
+\lead{What the rule delivers.} Fix the transmitter once. Let the receiver adapt its effort to the observed difficulty. This permits different installations for different promises while keeping the realised traffic hidden from both ends.
+\source{058, \file{design58.py}, \file{menu}, \file{forecast}, \file{regret} and \file{choose}. Matched measurements in \file{findings.md}.}
+
+\topic{How the search changes with array size}{special}
+Keep independent Rayleigh gains. A larger array gives more evidence for the spatial direction. At the same time it makes the covariance matrices larger and changes the distribution of the largest noise eigenvalue. Increasing $M$ also concentrates $G$, since $\var G=1/M$. These changes affect different parts of the receiver.
+
+\sub{Direct spectral screening at 12, 16 and 50 antennas}
+A preliminary ranking can throw away a good line. For an aligned whitened matrix $Z_p$ let $S_p=Z_p\T Z_p/L$. For any real unit vector $u$, its projected energy is $u\T S_p u$. Taking the maximum gives the exact equivalence
+\[
+ s_{\rm pk}<\tau\quad\Longleftrightarrow\quad (1+\tau)I-S_p\ \text{is positive definite}.
+\]
+Try a Cholesky factorisation. If it succeeds, we can usually discard the placement without computing an eigenvector. The code first uses single precision with $\tau-10^{-4}$ to favour retention near the boundary. It then computes double-precision strengths and directions for survivors, keeps up to 1,024 and applies the original gate. The equivalence is exact in real arithmetic. The floating-point margin is a precaution.
+
+Use one joint tentative fit (\sref{cavity}). Subtract the sum of the predicted \emph{other} contributions using that common fit, then apply the direction correction. Skip the correction if the total predicted squared norm exceeds the observed whitened energy. This cheaper subtraction retains an indirect dependence on the current candidate through the fit. These receivers keep the standard list, retry and review.
+
+\sub{At 50 antennas, share a physical pattern four ways}
+The top 13 prefix bits select sites and quarter-turns. The remaining two select one of four public sign sequences, each with its own tag table. Their outer products coincide. Do one spectral test per group and keep up to 256 groups. If $l_a$ is the approximate polar log evidence of unclaimed option $a$ and $\mu_a$ its physical sign mean, use
+\[
+ \bar\mu=\frac{\sum_a e^{l_a}\mu_a}{\sum_a e^{l_a}}
+\]
+in the common fit. Search the individual signs afterwards. This models alternatives within a group. Two simultaneously active options can violate that simplification.
+
+For $R$ accepted independent columns, take ordinary least-squares residual $Y_\perp$ on the data sites. Replace $X\HH X$ in the cancellation fit by $X\HH X+\nu I$, with
+\[
+ \nu=\max\left\{2\hat v,\frac{\norm{Y_\perp}_F^2}{M(n_d-R)}\right\}.
+\]
+The denominator counts remaining complex dimensions. This ridge term is the Gaussian unit-channel prior penalty for a plug-in residual variance. All three larger installations use equal energies and 256 signs. The 50-antenna search has 20 ordinary passes, the other two have 32.
+\source{056, \file{screen.py}, \file{feedback.py}, \file{moment.py} and \file{scramble.py}.}
+
+\topic{What can one fading antenna still see?}{scalar}
+One complex antenna gives two real components. A constant complex channel still defines a line, although the squared gain has no averaging across antennas. The scalar study uses 100 bits, 30,000 complex uses, 1,024 quiet uses, 512 signs, equal energy and the same 15-bit prefix and 18-bit tag. This is a separate experiment from the real channel of \sref{real}.
+
+\sub{Avoid spending the budget before the first refit}
+Rank by whitened energy summed over the placement. Keep 1,024, sort by line strength and apply the $0.235624$ gate. Search just the first 64 ranked candidates on the opening pass. Thereafter allow the full shortlist for up to 20 passes in total, width 32 and weighted budget 2,560. Refit accepted packets between passes. Here the activity estimate is diagnostic. The early refit does not depend on it.
+
+For strengths $s_p\ge0.35$ use a local variance correction. Set $d_p=s_p\,\operatorname{clip}((s_p-0.35)/0.2,0,1)$, zero below threshold. Let $u_{pt}$ be the unit line at site $t$ in received coordinates. A rival $q$ adds projected variance $d_q(u_{pt}\T u_{qt})^2$. With $a=L\sum_p d_p/(2n_d)$ and $\rho$ the quiet variance divided by mean real data variance, set $b_0=\max(0.04,\min(1,\rho),1-a)$. Divide the raw LLR by
+\[
+ b_0+\frac{1-b_0}{\max(a,10^{-10})}\sum_{q\ne p:t\in q}d_q(u_{pt}\T u_{qt})^2 .
+\]
+The estimated background and shrinkage are heuristic. At ten devices and 18 dB, moving the first refit earlier reduced combined error from $5.73\%$ to $1.83\%$ on 64 frames. Budget exhaustion fell from 61 frames to zero.
+
+\sub{Two words at an unexplained placement}
+After at least 64 reports, review claimed placements. With space for two, also try up to four unclaimed placements with energy above the mean residual per site times the upper $0.01/P$ quantile of a unit-rate Gamma variable of shape $L$. In a local model $y=aS+bT+w$ with independent fair signs and independent circular Gaussian noise, $\E w^k=0$ for positive integers $k$. Thus
+\[
+ m=\E y^2=a^2+b^2,\qquad \E y^4-m^2=4a^2b^2 .
+\]
+Use sample moments. The square roots of $m\pm\sqrt{\E y^4-m^2}$ recover $a+b$ and $a-b$ up to signs and order. For $S$ sum the Gaussian likelihoods over both values of $T$ as in \sref{rival}, then reverse roles. Require two distinct checked words. A successful pair or review can trigger one cleanup pass. Nearly coincident roots and correlated coded signs limit this estimate. Equation \eqref{eq:bound} was for the array schedule and needs separate accounting here.
+\source{054, \file{fading.py} and \file{service54.py}. 057, \file{repeat57.py} and \file{readback/scalar.py}.}
+
+\topic{What the experiments establish}{claims}
+\sub{Which additions move the threshold?}
+Fix 100 bits, 3,200 complex uses, eight independent fading antennas, 320 devices and the wide table. The first row below starts from a polar decoder following just one path. Each subsequent row retains the preceding additions. Values are required transmit $\Eb$ at 10\% combined error on the same 24 frames across eight public books in Job 057. Lower is better.
+
+\begin{center}
+\begin{tabularx}{.96\linewidth}{@{}Yr@{}}\toprule
+Receiver & dB\\\midrule
+Successive cancellation, one polar path & $+0.15$\\
+Keep a list and verify before cancellation & $-4.00$\\
+Use tentative signs for one interference fit & $-4.48$\\
+Repeat the fit three times & $-4.53$\\
+Retry after a stall & $-4.57$\\
+Revisit claimed placements & $-4.58$\\
+Last search of unclaimed placements & $-4.60$\\\bottomrule
+\end{tabularx}
+\end{center}
+The list and the first tentative fit dominate this sequence at 10\%. At 2\%, removing revisit alone from the full receiver cost $0.26$ dB. Small gains in one column can hide a different function at another reliability level. The effects depend on the order of removal.
+
+\sub{Can the receiver compensate for its transmitter?}
+A separate deployment comparison used 32 paired books at the same load. The local pilot reconstruction has the true $K$ and noise power. Our receivers estimate both. There is no published pilot point at 320.
+\begin{center}
+\begin{tabularx}{.96\linewidth}{@{}Yrr@{}}\toprule
+Receiver & 10\% (dB) & 2\% (dB)\\\midrule
+Local \"Ozates pilot reconstruction & $-1.67$ & $+1.59$\\
+Three fits and recovery, wide & $-4.74$ & $-3.64$\\
+Three fits and recovery, equal & $-4.46$ & $-4.11$\\
+Adaptive search, wide & $\mathbf{-4.90}$ & $-3.66$\\
+Adaptive search, equal & $-4.78$ & $\mathbf{-4.17}$\\\bottomrule
+\end{tabularx}
+\end{center}
+Adaptive wide saved 3.23 dB against the local pilot at 10\%. Adaptive equal saved 5.75 dB at 2\% using unrounded crossings. These are two transmitter choices. The $0.12$ dB wide advantage at 10\% is sensitive to interpolation. Equal saves $0.51$ dB at 2\%.
+
+With wide powers at $-4.90$ dB, adaptation lowered combined error from $17.37\%$ to $9.91\%$, while mean time rose from 22.9 to 36.9 seconds per frame. With the adaptive receiver at $-3.60$ dB the weakest third still missed $3.03\%$ versus $0.85\%$ for those messages at equal power. The receiver can change what it tries next. It cannot give energy back to a weak transmission.
+\source{057 and 058, \file{findings.md}. Interpolate in dB from the last failure to the next success on the measured grid.}
+
+\topic{What belongs in the main argument?}{story}
+\sub{One principle in two channels}
+The core idea is to use structure that survives the unknowns. In a fading array, a change of polar sign leaves the line unchanged. In the real unit-gain system, a shared sign survives every suffix and a predictable product survives much of the unknown codeword. Both receivers can therefore say something useful about a packet before they know its bits.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Question & Unit gain, real samples & Independent complex fading\\\midrule
+What stays visible? & Shared sign, sign products, residual energy & Repeated direction, quiet noise, residual energy\\
+What is uncertain? & Occupancy, signs and noise & Occupancy, gains, signs and noise\\
+How to use a guess? & Average over admissible products, subtract other means, keep variance & Average soft polar paths, fit channels, exclude the packet being read\\
+What permits removal? & CRC and residual evidence & Public tag and signal evidence\\
+What can change? & Interference fit, search depth, restart and review & Interference fit, direction, search depth and review\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\sub{An important qualification for the real channel}
+At 5\% membership misses, the compact receiver with restart at 50, 100 and 150 devices required $0.10,0.23,0.63$ dB against $0.23,0.43,1.07$ for the local informed reconstruction. At 200, half spread with the dense receiver reached $1.25$ versus $1.90$ dB. At 250, full spread reached $2.16$ versus $3.31$ dB. Those five points span \emph{three} transmitters. They cannot be joined and offered as the curve of one blind system. A dense installation prepared for 320 devices pays a real price at light loads.
+
+\sub{How far does the mathematics go?}
+The polar orientation identity, the count variance, the projected likelihood and the Schur complement can be checked directly. The false-report bound needs the specified random ensemble and check protocol. The power result needs a disturbance model. The soft posterior, trigger constants and cancellation recovery are receiver choices. Their value is measured by matched runs.
+
+That leaves a focused experimental question. With a \emph{fixed} transmitter, does changing search when progress slows outperform the same scoring rule at fixed depth, and does it avoid the cost of widening every eligible round? Job 059 separates those effects. It also repeats the peak-load comparison and fills the adaptive load curves. No Job 059 outcome is assumed here.
+\source{058, \file{findings.md} and \file{adaptive.md}. 059, \file{README.md}, prospective checks.}
+
+\topic{Replaying the 320-device example}{replay}
+Run the following in the repository root using the installed project environment and a C++ compiler. The script generates the book and observations from seeds. It needs no downloaded HPC results. The example corresponds to the Job 058 receiver at repository revision \file{1bbbd95}. The temporary folder holds compiled kernels.
+
+\begingroup\small
+\begin{verbatim}
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PYTHONPATH=jobs/058_capacity uv run --no-sync python - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import grid58, arrays58 as a, cluster57
+
+p = next(p for p in grid58.panels()
+         if p.name == 'm8k320' and p.kind == 'adaptive')
+seed, public = p.seeds(0)
+arm = 'adapt_wide'
+plan = a.plan(p.key, arm)
+bank = a.s.geometry(plan, public)
+frame, truth, v = a.s.transmit(plan, bank, seed, p.k, -4.9)
+with TemporaryDirectory() as folder:
+    a.t.job.pbs.build(Path(folder))
+    answers, meta = a.run(frame, arm=arm)
+
+print(seed, public, truth[0] >> 85, truth[0] in answers)
+print(cluster57.score(p, 0, list(answers)))
+print(meta['rounds'], meta['spent'])
+PY
+\end{verbatim}
+\endgroup
+
+The first line should give \file{5970801 5980001 23341 True}. The next reports 54 membership misses, 54 missing copies, zero false copies and length 266. The local replay's first round is $(151,42)$ and its weighted expenditure is about $211.24$. Compare the returned multiset first. Floating-point eigensystems, tied paths and ordering can affect a replay. The local and archived expenditures here were $211.24$ and $211.57$ respectively.
+
+\sub{Follow the variables into the code}
+\begin{enumerate}
+\item In \file{jobs/058_capacity/grid58.py}, the panel supplies simulator inputs. In \file{arrays58.py}, \file{plan} chooses the public design. Only \file{frame} and the policy name are passed to the receiver. The labels in \file{truth} and true component variance \file{v} are kept by the simulator.
+\item In \file{jobs/054_fading/service54.py}, follow \file{geometry}, \file{waveform} and \file{transmit} from prefix to samples. In \file{jobs/056_feedback/feedback.py}, follow \file{proposed}, \file{run} and \file{cancel} from samples to verified words.
+\item In \file{jobs/058_capacity/adaptive58.py}, \file{run} temporarily replaces the direction and list routines and records progress. Read \file{directions}, \file{shortlist} and \file{widen} alongside \sref{adapt} and \sref{decide}. The return value is a count map plus diagnostics.
+\end{enumerate}
+
+\lead{A useful check.} Change the policy name to \file{adapt_flat} and regenerate the observation. Keeping the old observation would give the receiver a mismatched public table. For a receiver-only comparison hold the observation fixed and use \file{adaptive58.run(frame, policy="profile")} after importing \file{adaptive58}. A single replay explains mechanics. Claims about reliability require many independent frames.
+\end{document}
