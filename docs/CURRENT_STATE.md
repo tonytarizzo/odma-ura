@@ -2,6 +2,8 @@
 
 [Research tasks](TODO.md) · [Experiment bank](EXPERIMENT_BANK.md) · [Supervisor briefing](../output/pdf/odma-polar-supervisor-update.pdf)
 
+**[059 prepared](../jobs/059_confirmation/README.md).** Complete the adaptive curves and test the power choices on new books. Use the 058 results until confirmation arrives.
+
 **23 December 2026 · [058 verified](../jobs/058_capacity/findings.md).** All 418 tasks passed. The merge scored 14,712 decisions and 9,950 paired controls. Fix the transmitter by maximum supported load and error target before deployment. Estimate activity, noise and any channel gains anew each frame. [Remaining measurements](TODO.md)
 
 ## Independent Rayleigh fading

@@ -2,9 +2,8 @@
 
 ## To do
 
-- Complete the adaptive eight-antenna curves and confirm the 320-device comparison on new books.
-- Check GMAC half spread at 10 and 50 devices and bracket the crossovers near 175 and 225.
-- Test the capacity forecast on unseen books with adaptive search at four antennas and 128 bits.
+- Verify 059, finish the adaptive load curves and check the Gaussian crossovers.
+- Compare the frozen forecasts with independent installations and isolate the effect of widening.
 - Write up the fixed service choices, power trade-offs, receiver ablations and paper comparisons.
 
 ## Later
