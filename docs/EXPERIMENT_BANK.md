@@ -1,6 +1,6 @@
 # Experiment bank
 
-Updated **22 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
+Updated **23 December 2026** · [Current decisions](CURRENT_STATE.md) · [Research tasks](TODO.md) · [Mathematical references](README.md#mathematical-references)
 
 Use the job manifests and commands for exact run definitions. Dated plans are historical. Local results do not establish live scheduler status.
 
@@ -17,8 +17,8 @@ Use the job manifests and commands for exact run definitions. Dated plans are hi
 | [055 transfer](../jobs/055_comparisons/transfer.md#results) | How do fixed and calculated designs transfer? | Load curves at 10% and 2%, weak packets at four antennas, repeated placements on one. [Missing Li decisions and bounds](../jobs/055_comparisons/transfer.md#data-check). |
 | [056 feedback](../jobs/056_feedback/README.md) | Do uncertain packets help each other under independent Rayleigh fading? | [1,896 decisions verified](../jobs/056_feedback/README.md#confirmed-results). Target-dependent gains at eight antennas and 0.58–0.63 dB at 50. |
 | [056 power design](../jobs/056_feedback/allocation.md) | When does power variation help? | Load transition, power optimization and a finite-load miss bound. [Receiver tests at 10% and 2%](../jobs/056_feedback/README.md#power-and-reliability). |
-| [058 adaptive](../jobs/058_capacity/adaptive.md) | Can a blind receiver restart cancellation? | Sign-pair feedback, a conditional restart and two array directions. Local gains at the transition, persistent failures under overload. |
-| [058 capacity](../jobs/058_capacity/README.md) | Why did fixed win at lighter loads? | Paired fallback, power and length controls. The 418-task array includes the adaptive controls. |
+| [058 adaptive](../jobs/058_capacity/findings.md) | Can a blind receiver restart cancellation? | 418 tasks and 24,662 scored lists with controls. [Two directions](../jobs/058_capacity/adaptive.md) saved 0.42 / 0.16 dB at four / eight antennas and 320 devices at 10%. |
+| [058 capacity](../jobs/058_capacity/findings.md#choosing-a-transmitter-before-deployment) | When should the transmitter change? | Power crossover on the Gaussian channel, equal energy for strict eight-antenna service and [forecast errors](../jobs/058_capacity/README.md) at peak load. |
 | [057 confirmation](../jobs/057_design/findings.md) | Which service choices and receiver operations transfer? | 765 tasks and 48,636 scored lists including controls. Capacity trade-offs, codebook sensitivity, staged ablations and a separate early scalar refit. |
 | [057 design](../jobs/057_design/README.md#results) | How should peak load affect public packet energies? | Finite-load model, capacity controls, repeated installations and checks on two new services. |
 | [057 repeated placements](../jobs/057_design/README.md#two-messages-on-the-same-placement) | Can two reports on the same mask be recovered? | Single-antenna review, joint pair estimates, matched cleanup and parity-checked Yan controls. |

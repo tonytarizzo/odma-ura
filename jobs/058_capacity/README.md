@@ -1,6 +1,6 @@
 # Job 058 · Choosing once for a promised capacity
 
-**Prepared, 22 December 2026.** Test the capacity calculation and [adaptive receivers](adaptive.md) together. Keep the [057 deployments](../057_design/findings.md) pending confirmation. The public transmitter stays fixed for the chosen service. A receiver may use its own measured activity, noise and progress.
+**[Verified results, 23 December 2026](findings.md).** All 418 tasks passed. Choose the transmitter by capacity and error target. The receiver can adapt using its own activity, noise and progress estimates. The design notes and [local trials](adaptive.md) below preceded confirmation.
 
 ## Why the fixed design could win
 
@@ -62,7 +62,7 @@ These are interpolated dB at 5% membership misses. Requiring at most 5% missed c
 
 ## Confirmation
 
-Run one array and its dependent integrity check. The estimate is 46.5 CPU hours across 418 uncapped tasks with one CPU, 8 GB and a two-hour limit each. Timings vary on stalled frames. No previous result directory is required on HPC. From the same checkout used for 057, send the updated files locally.
+The completed array requested one CPU, 8 GB and two hours per task. Reproduction needs no previous result directory on HPC. To repeat the array from the same checkout used for 057, send the updated files locally.
 
 ```bash
 rsync -avR --exclude '__pycache__/' jobs/057_design/readback/scalar.py jobs/057_design/report57.py jobs/058_capacity/ \
@@ -74,7 +74,11 @@ On HPC from the repository root run `bash jobs/058_capacity/curves.sh submit`. A
 ```bash
 rsync -avP --exclude logs/ at5424@login.cx3.hpc.ic.ac.uk:/rds/general/user/at5424/home/odma-ura/results/dec58_capacity/cluster/ results/dec58_capacity/cluster/
 bash jobs/058_capacity/curves.sh merge
+uv run --no-sync python jobs/058_capacity/analysis58.py
+uv run --no-sync python jobs/058_capacity/plots58.py
 ```
+
+The local merge uses the validated archives through 057. The additional analysis needs the [057 transfer table](../057_design/findings.md#audit-and-reproduction) from `readback/evidence.py`. Outputs stay in the release's `analysis/` directory.
 
 * **GMAC.** Fresh 10, 50 and 100, including the paper at 50 and 100, hard and soft ranking, and the 12-bit control. Reweight 053 through 250 and stress equal power at 320. Test the 512-sign design at 150 and in silence. Treat the two 320 points as stress checks.
 * **Blind Gaussian feedback.** On the identical compact transmitter use sign-pair inference and final review at 0, 10, 50, 100, 150 and 200 devices. At 50–200 also record the conditional restart. It reuses the initial list and includes both attempts in its time. The two recorded times overlap.

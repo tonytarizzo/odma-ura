@@ -1,5 +1,7 @@
 # Can a blind receiver restart cancellation?
 
+[Job 058 confirmation and updated choices](findings.md) · The results below are the separate development study.
+
 **Local evidence, 22 December 2026.** Keep the public waveform fixed. At the base station, fit the interference again as the list changes, try a second interpretation when progress slows, and check weak decisions against what remains. The proposed receivers start cold on each frame, without the messages, realized load, noise variance or fading coefficients. [Comparison figure](../../results/dec58_capacity/adaptive/summary.png) · [Reproduction](README.md#local-reproduction)
 
 ## One antenna with unit gain

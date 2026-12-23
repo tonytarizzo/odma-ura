@@ -2,19 +2,16 @@
 
 ## To do
 
-- Run and verify 058 against the paired 057 archives.
-- Choose fixed GMAC transmitters by capacity after checking the crossover and false returns.
-- Compare the revised screen with fixed and retained designs at each capacity.
-- Decide eight-antenna equal power, the 128-bit split and the early scalar refit.
-- Check whether adaptive searches save energy and prevent collapses on new banks.
-- Recheck the capacity calculation if the new opening search changes the preferred power table.
-- Write up the capacity trade-offs, ablations and paper comparisons.
+- Complete the adaptive eight-antenna curves and confirm the 320-device comparison on new books.
+- Check GMAC half spread at 10 and 50 devices and bracket the crossovers near 175 and 225.
+- Test the capacity forecast on unseen books with adaptive search at four antennas and 128 bits.
+- Write up the fixed service choices, power trade-offs, receiver ablations and paper comparisons.
 
 ## Later
 
 - Check Li’s shortlist and output rule against author code if available.
 - Separate pilot detection instability from the antenna effect in Li’s transfer.
-- Reduce false returns from the original scalar search with one active device.
+- Resolve the 128-bit power choice at 2% if a strict service is needed.
 - Test whether the 512-sign feedback search can open reliably at 250 devices.
 - Identify how Yan breaks the first scrambling tie if implementation details emerge.
 - Compare direct transfer with equal-budget retuning on unseen systems.
